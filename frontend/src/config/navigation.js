@@ -8,6 +8,12 @@
  */
 export const navigation = [
   { label: '工作台', icon: 'home', to: '/', screen: 'HOME-01' },
+  { label: '核准作業', icon: 'check', to: '/approvals', screen: 'APR-01', approval: true },
+  {
+    label: '客戶管理',
+    icon: 'user',
+    children: [{ label: '客戶', to: '/customers', screen: 'MDM-01', permission: 'CUSTOMER_VIEW' }],
+  },
   {
     label: '使用者與權限',
     icon: 'gear',

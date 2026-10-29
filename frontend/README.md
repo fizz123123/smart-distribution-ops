@@ -22,13 +22,13 @@ npm run dev
 
 ## 指令
 
-| 指令 | 用途 |
-| --- | --- |
-| `npm run dev` | 啟動開發伺服器 |
-| `npm run build` | 建置正式版到 `dist/` |
-| `npm run preview` | 在本機預覽建置結果 |
-| `npm run lint` | ESLint 檢查並自動修正 |
-| `npm run format` | Prettier 排版 `src/` |
+| 指令              | 用途                  |
+| ----------------- | --------------------- |
+| `npm run dev`     | 啟動開發伺服器        |
+| `npm run build`   | 建置正式版到 `dist/`  |
+| `npm run preview` | 在本機預覽建置結果    |
+| `npm run lint`    | ESLint 檢查並自動修正 |
+| `npm run format`  | Prettier 排版 `src/`  |
 
 ## 目錄結構
 
@@ -46,12 +46,16 @@ src/
 ├─ config/
 │  ├─ navigation.js  側邊選單與畫面權限（畫面編號對應 docs/12 第 3 節）
 │  ├─ status.js      狀態代碼 → 中文與色調，StatusTag 使用
-│  └─ identity.js    角色、權限的中文名稱與使用者清單設定
+│  ├─ identity.js    角色、權限的中文名稱與使用者清單設定
+│  ├─ customers.js   付款條件中文與客戶清單設定
+│  └─ approvals.js   核准申請類型中文與核准作業清單設定
 ├─ layouts/        登入後的版面：側邊選單、右上角工具、帳號選單、全站搜尋
 ├─ components/     共用元件：AppIcon、ListPage、StatusTag、ReasonDialog…
-│  └─ users/       使用者與權限專用的對話框
-├─ composables/    可重用的邏輯：useAsync（載入資料）、useSidebar、useLogin
-├─ views/          畫面；依模組分資料夾，例如 views/users/
+│  ├─ users/       使用者與權限專用的對話框
+│  ├─ customers/   客戶專用的對話框與區塊
+│  └─ approvals/   核准作業專用的對話框與送審內容
+├─ composables/    可重用的邏輯：useAsync（載入資料）、useSidebar、useLogin、useCustomerForm、useCustomerCommands
+├─ views/          畫面；依模組分資料夾，例如 views/users/、views/customers/、views/approvals/
 ├─ styles/         設計 token（tokens.css）、Element Plus 主題（element-theme.css）、全站樣式（base.css）
 └─ utils/          時間與數字格式、清單篩選、提示訊息（notify）
 ```
@@ -88,8 +92,8 @@ src/
 
 ## 環境變數
 
-| 變數 | 說明 | 本機預設 |
-| --- | --- | --- |
+| 變數                | 說明                        | 本機預設                       |
+| ------------------- | --------------------------- | ------------------------------ |
 | `VITE_API_BASE_URL` | 後端 API 位址，含 `/api/v1` | `http://localhost:8080/api/v1` |
 
 `.env.local` 不進 Git。部署時改為 `https://api.<domain>/api/v1`（docs/13）。

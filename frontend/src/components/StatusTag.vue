@@ -37,6 +37,7 @@ const info = computed(() => {
   width: 8px;
   height: 8px;
   flex: none;
+  border-radius: 50%;
   background: currentColor;
 }
 

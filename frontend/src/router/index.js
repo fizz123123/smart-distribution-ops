@@ -35,6 +35,30 @@ const routes = [
         meta: { title: '工作台' },
       },
       {
+        path: 'approvals',
+        name: 'approvals',
+        component: () => import('@/views/approvals/ApprovalListView.vue'),
+        meta: { title: '核准作業', navigation: findNavigationItem('APR-01') },
+      },
+      {
+        path: 'approvals/:id(\\d+)',
+        name: 'approvalDetail',
+        component: () => import('@/views/approvals/ApprovalDetailView.vue'),
+        meta: { title: '申請詳情', navigation: findNavigationItem('APR-01') },
+      },
+      {
+        path: 'customers',
+        name: 'customers',
+        component: () => import('@/views/customers/CustomerListView.vue'),
+        meta: { title: '客戶清單', navigation: findNavigationItem('MDM-01') },
+      },
+      {
+        path: 'customers/:id(\\d+)',
+        name: 'customerDetail',
+        component: () => import('@/views/customers/CustomerDetailView.vue'),
+        meta: { title: '客戶詳情', navigation: findNavigationItem('MDM-01') },
+      },
+      {
         path: 'admin/users',
         name: 'users',
         component: () => import('@/views/users/UserListView.vue'),

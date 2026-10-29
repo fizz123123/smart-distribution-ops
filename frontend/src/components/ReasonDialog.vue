@@ -13,6 +13,7 @@ const props = defineProps({
   danger: { type: Boolean, default: false },
   isSubmitting: { type: Boolean, default: false },
   error: { type: Object, default: null },
+  maxlength: { type: Number, default: 500 }, // 後端原因欄位多為 500 字
 })
 
 const emit = defineEmits(['confirm'])
@@ -51,7 +52,7 @@ function confirm() {
           v-model="reason"
           type="textarea"
           :rows="3"
-          maxlength="200"
+          :maxlength="maxlength"
           show-word-limit
           :placeholder="placeholder"
         />
