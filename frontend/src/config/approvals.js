@@ -9,6 +9,9 @@ export const TARGET_TYPE_LABELS = {
   COMPANY_ITEM: '公司料號',
   CUSTOMER_ITEM_MAPPING: '客戶料號',
   CUSTOMER_PRICE: '客戶價格',
+  SALES_ORDER: '銷售訂單',
+  SO_CANCELLATION: '餘量取消',
+  PURCHASE_ORDER: '採購單',
 }
 
 export const targetTypeLabel = (type) => TARGET_TYPE_LABELS[type] ?? type
@@ -23,9 +26,18 @@ export const ACTION_LABELS = {
 // 目標類型 → 詳情頁的路由；還沒有畫面的類型不提供連結
 const TARGET_ROUTES = {
   CUSTOMER: (id) => ({ name: 'customerDetail', params: { id } }),
+  SUPPLIER: (id) => ({ name: 'supplierDetail', params: { id } }),
+  COMPANY_ITEM: (id) => ({ name: 'companyItemDetail', params: { id } }),
+  CUSTOMER_ITEM_MAPPING: (id) => ({ name: 'customerItemMappingDetail', params: { id } }),
 }
 
 export const targetRoute = (type, id) => TARGET_ROUTES[type]?.(id) ?? null
+
+// 價格覆核的「退回」即為駁回：價格轉為已駁回、不能重新送審，要另外新增（後端 REJECTED）
+export const isRejectOnly = (type) => type === 'CUSTOMER_PRICE'
+
+export const actionLabel = (action, type) =>
+  action === 'RETURN' && isRejectOnly(type) ? '駁回' : (ACTION_LABELS[action] ?? action)
 
 // 清單用的顯示列
 export const toApprovalRow = (request) => ({

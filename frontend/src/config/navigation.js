@@ -12,7 +12,29 @@ export const navigation = [
   {
     label: '客戶管理',
     icon: 'user',
-    children: [{ label: '客戶', to: '/customers', screen: 'MDM-01', permission: 'CUSTOMER_VIEW' }],
+    children: [
+      { label: '客戶', to: '/customers', screen: 'MDM-01', permission: 'CUSTOMER_VIEW' },
+      {
+        label: '客戶料號與價格',
+        to: '/customer-item-mappings',
+        screen: 'MDM-03',
+        permission: 'CUSTOMER_ITEM_MAPPING_VIEW',
+      },
+    ],
+  },
+  {
+    label: '商品管理',
+    icon: 'tag',
+    to: '/company-items',
+    screen: 'MDM-02',
+    permission: 'COMPANY_ITEM_VIEW',
+  },
+  {
+    label: '供應商管理',
+    icon: 'factory',
+    to: '/suppliers',
+    screen: 'MDM-04',
+    permission: 'SUPPLIER_VIEW',
   },
   {
     label: '使用者與權限',

@@ -59,6 +59,42 @@ const routes = [
         meta: { title: '客戶詳情', navigation: findNavigationItem('MDM-01') },
       },
       {
+        path: 'customer-item-mappings',
+        name: 'customerItemMappings',
+        component: () => import('@/views/customerItemMappings/CustomerItemMappingListView.vue'),
+        meta: { title: '客戶料號與價格', navigation: findNavigationItem('MDM-03') },
+      },
+      {
+        path: 'customer-item-mappings/:id(\\d+)',
+        name: 'customerItemMappingDetail',
+        component: () => import('@/views/customerItemMappings/CustomerItemMappingDetailView.vue'),
+        meta: { title: '客戶料號詳情', navigation: findNavigationItem('MDM-03') },
+      },
+      {
+        path: 'company-items',
+        name: 'companyItems',
+        component: () => import('@/views/companyItems/CompanyItemListView.vue'),
+        meta: { title: '商品管理', navigation: findNavigationItem('MDM-02') },
+      },
+      {
+        path: 'company-items/:id(\\d+)',
+        name: 'companyItemDetail',
+        component: () => import('@/views/companyItems/CompanyItemDetailView.vue'),
+        meta: { title: '商品詳情', navigation: findNavigationItem('MDM-02') },
+      },
+      {
+        path: 'suppliers',
+        name: 'suppliers',
+        component: () => import('@/views/suppliers/SupplierListView.vue'),
+        meta: { title: '供應商管理', navigation: findNavigationItem('MDM-04') },
+      },
+      {
+        path: 'suppliers/:id(\\d+)',
+        name: 'supplierDetail',
+        component: () => import('@/views/suppliers/SupplierDetailView.vue'),
+        meta: { title: '供應商詳情', navigation: findNavigationItem('MDM-04') },
+      },
+      {
         path: 'admin/users',
         name: 'users',
         component: () => import('@/views/users/UserListView.vue'),
