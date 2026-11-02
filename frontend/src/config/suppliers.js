@@ -1,0 +1,65 @@
+// 供應商的顯示設定：清單設定、可用操作。
+import { by } from '@/utils/filters'
+
+// 清單用的顯示列
+export const toSupplierRow = (supplier) => ({
+  ...supplier,
+  contact: [supplier.contactName, supplier.phone].filter(Boolean).join('・') || '—',
+  taxIdText: supplier.taxId || '—',
+  emailText: supplier.email || '—',
+})
+
+export const suppliersList = {
+  title: '供應商管理',
+  description: '建立供應商資料、送審，以及啟用或停用供應商。',
+  searchPlaceholder: '編號、名稱或統編',
+  primaryAction: '新增供應商',
+  statusMap: 'master',
+  tabs: [
+    { label: '全部' },
+    { label: '啟用', filter: by('status', 'ACTIVE') },
+    { label: '待核准', filter: by('status', 'PENDING_APPROVAL') },
+    { label: '草稿・退回', filter: by('status', 'DRAFT', 'RETURNED') },
+    { label: '停用', filter: by('status', 'INACTIVE') },
+  ],
+  columns: [
+    { key: 'supplierCode', label: '供應商編號', type: 'doc' },
+    { key: 'name', label: '名稱', type: 'text', sub: 'contact' },
+    { key: 'taxIdText', label: '統編', type: 'mono' },
+    { key: 'emailText', label: 'Email', type: 'mono' },
+    { key: 'status', label: '狀態', type: 'status' },
+  ],
+  rowLink: (row) => ({ name: 'supplierDetail', params: { id: row.id } }),
+}
+
+/**
+ * 供應商在目前狀態下、目前使用者能做哪些操作（MDM-04）。清單的「⋯」選單和詳情頁共用。
+ * 依後端規則：草稿與退回可改全部欄位、可送審；啟用中只能改聯絡資料、可停用；
+ * 停用中可重新啟用；待核准期間不能改。
+ */
+export function supplierActions(supplier, authStore) {
+  if (!supplier) return {}
+  const status = supplier.status
+  const can = (permission) => authStore.hasPermission(permission)
+  return {
+    edit: ['DRAFT', 'RETURNED', 'ACTIVE'].includes(status) && can('SUPPLIER_UPDATE'),
+    submit: ['DRAFT', 'RETURNED'].includes(status) && can('SUPPLIER_SUBMIT'),
+    deactivate: status === 'ACTIVE' && can('SUPPLIER_STATUS_MANAGE'),
+    activate: status === 'INACTIVE' && can('SUPPLIER_STATUS_MANAGE'),
+  }
+}
+
+// 清單「⋯」選單的項目
+export function supplierMenuItems(supplier, authStore) {
+  const actions = supplierActions(supplier, authStore)
+  return [
+    actions.edit && { key: 'edit', label: '編輯', icon: 'edit' },
+    actions.submit && {
+      key: 'submit',
+      label: supplier.status === 'RETURNED' ? '重新送審' : '送審',
+      icon: 'send',
+    },
+    actions.activate && { key: 'activate', label: '重新啟用', icon: 'play' },
+    actions.deactivate && { key: 'deactivate', label: '停用', icon: 'pause', danger: true },
+  ].filter(Boolean)
+}
