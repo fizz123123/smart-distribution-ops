@@ -1,11 +1,13 @@
 <script setup>
+import { RouterLink } from 'vue-router'
+
 import { fetchCustomerItemMappings } from '@/api/customerItemMappings'
 import AppIcon from '@/components/AppIcon.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import { useAsync } from '@/composables/useAsync'
 
 // 客戶詳情 →「料號與價格」：只列這位客戶的客戶料號對應（GET /customer-item-mappings?customerId=）。
-// 價格要逐筆查詢，這裡先不顯示；價格在客戶料號的詳情裡看。
+// 這裡只看不新增；點客戶料號進入詳情，價格在那裡看與新增。
 const props = defineProps({
   customerId: { type: Number, required: true },
 })
@@ -47,7 +49,14 @@ const { data, isLoading, error, reload } = useAsync(() =>
             <td colspan="4" class="state">載入中…</td>
           </tr>
           <tr v-for="m in data?.content ?? []" :key="m.id">
-            <td class="mono">{{ m.customerItemCode }}</td>
+            <td class="mono">
+              <RouterLink
+                :to="{ name: 'customerItemMappingDetail', params: { id: m.id } }"
+                class="doc-link"
+              >
+                {{ m.customerItemCode }}
+              </RouterLink>
+            </td>
             <td class="mono">{{ m.companyItem.itemCode }}</td>
             <td>{{ m.companyItem.name }}</td>
             <td><StatusTag map="master" :code="m.status" /></td>
@@ -77,6 +86,16 @@ const { data, isLoading, error, reload } = useAsync(() =>
 
 .state.error {
   color: var(--danger);
+}
+
+.doc-link {
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.doc-link:hover {
+  text-decoration: underline;
 }
 
 .table th:first-child,
