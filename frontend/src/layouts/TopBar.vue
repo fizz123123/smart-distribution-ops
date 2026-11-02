@@ -2,6 +2,7 @@
 import AppIcon from '@/components/AppIcon.vue'
 import AccountMenu from './AccountMenu.vue'
 import GlobalSearch from './GlobalSearch.vue'
+import NotificationBell from './NotificationBell.vue'
 import { useAppStore } from '@/stores/app'
 import { formatTime } from '@/utils/format'
 
@@ -22,10 +23,8 @@ const appStore = useAppStore()
       >
         <AppIcon name="refresh" />
       </button>
-      <!-- 通知：圖示先保留，未讀數量等後端有 API 再接 -->
-      <button class="icon-btn bell" type="button" aria-label="通知">
-        <AppIcon name="bell" />
-      </button>
+      <!-- 通知：目前只有被退回、被駁回，由前端查各清單整理 -->
+      <NotificationBell />
     </div>
 
     <div class="account-cell">
@@ -48,28 +47,6 @@ const appStore = useAppStore()
   align-items: center;
   gap: 8px;
   padding-right: 12px;
-}
-
-.bell {
-  position: relative;
-}
-
-.bell em {
-  position: absolute;
-  top: -2px;
-  right: -3px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  border: 2px solid #fff;
-  background: var(--danger);
-  color: #fff;
-  font-style: normal;
-  font-size: 11px;
-  font-weight: 700;
 }
 
 /* 頭像前一條細分隔線，跟工具圖示分開 */
