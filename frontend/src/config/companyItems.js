@@ -1,0 +1,102 @@
+// 商品（公司料號）的顯示設定：清單設定、表單文字。
+import { by } from '@/utils/filters'
+
+// 單位代碼 → 中文名稱（單位清單由 GET /units 取得）
+export const unitLabel = (units, code) => units?.find((u) => u.code === code)?.name ?? code ?? '—'
+
+// 清單用的顯示列；後端清單只給基準單位代碼，由畫面換成中文
+export const toCompanyItemRow = (item, units) => ({
+  ...item,
+  baseUnitText: unitLabel(units, item.baseUnit),
+})
+
+export const companyItemsList = {
+  title: '商品管理',
+  description: '業務建立商品並送審，業務主管核准後才能在訂單與採購單中使用。',
+  searchPlaceholder: '公司料號或品名',
+  primaryAction: '新增商品',
+  statusMap: 'master',
+  tabs: [
+    { label: '全部' },
+    { label: '啟用', filter: by('status', 'ACTIVE') },
+    { label: '待核准', filter: by('status', 'PENDING_APPROVAL') },
+    { label: '草稿・退回', filter: by('status', 'DRAFT', 'RETURNED') },
+    { label: '停用', filter: by('status', 'INACTIVE') },
+  ],
+  columns: [
+    { key: 'itemCode', label: '公司料號', type: 'doc', width: '22%' },
+    { key: 'name', label: '品名', type: 'text', width: '42%' },
+    { key: 'baseUnitText', label: '庫存基準單位', type: 'text' },
+    { key: 'status', label: '狀態', type: 'status' },
+  ],
+  rowLink: (row) => ({ name: 'companyItemDetail', params: { id: row.id } }),
+}
+
+// 數量顯示：最多 3 位小數，去掉多餘的 0
+export const formatFactor = (value) =>
+  value === null || value === undefined
+    ? '—'
+    : Number(value).toLocaleString('en-US', { maximumFractionDigits: 3 })
+
+// 偏好供應商的顯示文字（詳情才有供應商代碼與名稱）
+export const preferredSupplierText = (item) =>
+  item?.preferredSupplier
+    ? `${item.preferredSupplier.supplierCode} ${item.preferredSupplier.name}`
+    : '未設定'
+
+// 單位換算表單的一列：1 個 unit ＝ factor 個庫存基準單位
+export const emptyConversion = () => ({ unit: '', factor: undefined })
+
+/**
+ * 單位換算送出前的檢查（後端仍會再驗證一次）。全部通過回傳空字串，否則回傳第一個錯誤。
+ * 規則：單位必填、不可等於庫存基準單位、不可重複；倍率大於 0、最多 3 位小數。
+ */
+export function conversionError(rows, baseUnit) {
+  const seen = new Set()
+  for (const row of rows) {
+    if (!row.unit) return '請選擇換算單位'
+    if (row.unit === baseUnit) return '換算單位不能和庫存基準單位相同'
+    if (seen.has(row.unit)) return '同一個單位只能設定一次'
+    seen.add(row.unit)
+    if (!(Number(row.factor) > 0)) return '換算數量必須大於 0'
+    if ((String(row.factor).split('.')[1]?.length ?? 0) > 3) return '換算數量最多 3 位小數'
+  }
+  return ''
+}
+
+export const conversionPayload = (rows) =>
+  rows.map((row) => ({ unit: row.unit, factor: Number(row.factor) }))
+
+/**
+ * 商品在目前狀態下、目前使用者能做哪些操作（MDM-02）。清單的「⋯」選單和詳情頁共用。
+ * 依後端規則：草稿與退回可改料號、品名、基準單位並送審；啟用中鎖定這三項，但可改單位換算、可停用；
+ * 待核准與停用期間不能改單位換算；停用中可重新啟用。安全庫存不限狀態，只看權限（採購主管）。
+ * 偏好供應商目前暫時不能選（業務沒有查看供應商的權限），所以啟用中的基本資料沒有可改的欄位。
+ */
+export function companyItemActions(item, authStore) {
+  if (!item) return {}
+  const status = item.status
+  const can = (permission) => authStore.hasPermission(permission)
+  return {
+    edit: ['DRAFT', 'RETURNED'].includes(status) && can('COMPANY_ITEM_UPDATE'),
+    editConversions: ['DRAFT', 'RETURNED', 'ACTIVE'].includes(status) && can('COMPANY_ITEM_UPDATE'),
+    submit: ['DRAFT', 'RETURNED'].includes(status) && can('COMPANY_ITEM_SUBMIT'),
+    deactivate: status === 'ACTIVE' && can('COMPANY_ITEM_STATUS_MANAGE'),
+    activate: status === 'INACTIVE' && can('COMPANY_ITEM_STATUS_MANAGE'),
+    safetyStock: can('INVENTORY_POLICY_MANAGE'),
+  }
+}
+
+// 清單「⋯」選單的項目
+export function companyItemMenuItems(item, authStore) {
+  const actions = companyItemActions(item, authStore)
+  return [
+    actions.submit && {
+      key: 'submit',
+      label: item.status === 'RETURNED' ? '重新送審' : '送審',
+      icon: 'send',
+    },
+    actions.activate && { key: 'activate', label: '重新啟用', icon: 'play' },
+    actions.deactivate && { key: 'deactivate', label: '停用', icon: 'pause', danger: true },
+  ].filter(Boolean)
+}
