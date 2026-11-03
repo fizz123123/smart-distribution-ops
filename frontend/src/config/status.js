@@ -66,6 +66,7 @@ export const statusMaps = {
     RETURNED: { label: '已退回', tone: 'neutral' },
   },
   user: {
+    PENDING: { label: '待啟用', tone: 'warning' },
     ACTIVE: { label: '啟用', tone: 'success' },
     DISABLED: { label: '停用', tone: 'neutral' },
   },
