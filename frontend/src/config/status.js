@@ -26,9 +26,15 @@ export const statusMaps = {
   },
   so: {
     ...common,
-    APPROVED: { label: '已核准', tone: 'info' },
+    APPROVED: { label: '已核准', tone: 'success' },
     CLOSED: { label: '已結案', tone: 'strong' },
     CANCELLED: { label: '已放棄', tone: 'neutral' },
+  },
+  // 未出貨餘量取消（後端 SalesOrderCancellationStatus）
+  soCancellation: {
+    ...common,
+    APPROVED: { label: '已核准', tone: 'success' },
+    WITHDRAWN: { label: '已撤回', tone: 'neutral' },
   },
   po: {
     ...common,

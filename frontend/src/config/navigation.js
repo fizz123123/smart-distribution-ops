@@ -36,6 +36,7 @@ export const navigation = [
     screen: 'MDM-04',
     permission: 'SUPPLIER_VIEW',
   },
+  { label: '銷售管理', icon: 'doc', to: '/sales-orders', screen: 'SAL-01', permission: 'SO_VIEW' },
   {
     label: '使用者與權限',
     icon: 'gear',

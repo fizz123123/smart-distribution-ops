@@ -95,6 +95,18 @@ const routes = [
         meta: { title: '供應商詳情', navigation: findNavigationItem('MDM-04') },
       },
       {
+        path: 'sales-orders',
+        name: 'salesOrders',
+        component: () => import('@/views/salesOrders/SalesOrderListView.vue'),
+        meta: { title: '銷售管理', navigation: findNavigationItem('SAL-01') },
+      },
+      {
+        path: 'sales-orders/:id(\\d+)',
+        name: 'salesOrderDetail',
+        component: () => import('@/views/salesOrders/SalesOrderDetailView.vue'),
+        meta: { title: '訂單詳情', navigation: findNavigationItem('SAL-01') },
+      },
+      {
         path: 'admin/users',
         name: 'users',
         component: () => import('@/views/users/UserListView.vue'),
