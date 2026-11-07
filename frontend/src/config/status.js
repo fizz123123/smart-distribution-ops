@@ -34,7 +34,8 @@ export const statusMaps = {
   soCancellation: {
     ...common,
     APPROVED: { label: '已核准', tone: 'success' },
-    WITHDRAWN: { label: '已撤回', tone: 'neutral' },
+    // 畫面沒有撤回按鈕；撤回只發生在退回後重新申請時，所以這些紀錄都是被退回的申請
+    WITHDRAWN: { label: '已退回', tone: 'danger' },
   },
   po: {
     ...common,
