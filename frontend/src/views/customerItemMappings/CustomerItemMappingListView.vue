@@ -19,14 +19,14 @@ import { useAsync } from '@/composables/useAsync'
 import {
   customerItemMappingMenuItems,
   customerItemMappingsList,
-  toMappingRow,
+  toMappingRows,
 } from '@/config/customerItemMappings'
 import { useAuthStore } from '@/stores/auth'
 import { notify } from '@/utils/notify'
 
 // 客戶料號與價格清單（MDM-03）：GET /api/v1/customer-item-mappings。
 // 一次取回（最多 100 筆），篩選與搜尋（客戶、客戶料號、公司料號、品名）由前端處理。
-// 「生效價格」「價格審核」兩欄：另外取回生效中與待覆核的價格，由前端對到每一筆客戶料號。
+// 「單位」「未稅單價」「價格審核」三欄：另外取回生效中與待覆核的價格，由前端對到每一筆客戶料號，一個單位一列。
 const router = useRouter()
 const authStore = useAuthStore()
 const listPage = ref(null)
@@ -49,7 +49,7 @@ async function loadMappings() {
     fetchUnits(),
   ])
   const prices = [...active.content, ...pending.content]
-  return { ...page, content: page.content.map((m) => toMappingRow(m, prices, units)) }
+  return { ...page, content: page.content.flatMap((m) => toMappingRows(m, prices, units)) }
 }
 
 // 新增對話框的選項：只能選已啟用的客戶與公司料號

@@ -17,6 +17,9 @@ import { formatMoney, pad2 } from '@/utils/format'
 // rowMenu(row) 回傳「⋯」選單項目 [{ key, label, icon?, danger? }]，選了會發出 menu-select(key, row)。
 // rowAction 可以是字串（每列一樣），或函式 row => ({ label, primary })（依資料列狀態不同）
 // 欄位型別：doc、text、mono、date、money、num、status、flags、progress、tag、warning
+// 篩選分頁可設 groupStart：從這個分頁開始是新的一組，前面會畫分隔線。
+// doc 欄可設 plainFont：連結用一般字體，適合中文名稱（預設是等寬字，適合編號）。
+// rowKey(row) 是這一列的唯一值；同一筆資料拆成多列時才需要，沒有就用 row.id。
 // 欄位可設 width（例如 "38%"）；沒設的欄位平分剩下的寬度。sub 是第二行小字，太長會顯示「…」，滑過看全文。
 const props = defineProps({
   config: { type: Object, required: true },
@@ -87,6 +90,7 @@ defineExpose({ reload })
             :key="t.label"
             type="button"
             class="chip"
+            :class="{ 'group-start': t.groupStart }"
             :aria-pressed="activeTabIndex === i"
             @click="activeTabIndex = i"
           >
@@ -157,7 +161,11 @@ defineExpose({ reload })
             <tr v-if="isLoading && !allRows.length">
               <td :colspan="columnCount" class="state">載入中…</td>
             </tr>
-            <tr v-for="row in rows" :key="row.id" :class="{ 'is-overdue': isOverdue(row) }">
+            <tr
+              v-for="row in rows"
+              :key="config.rowKey ? config.rowKey(row) : row.id"
+              :class="{ 'is-overdue': isOverdue(row) }"
+            >
               <td
                 v-for="c in config.columns"
                 :key="c.key"
@@ -174,6 +182,7 @@ defineExpose({ reload })
                       v-if="config.rowLink"
                       :to="config.rowLink(row)"
                       class="doc-id doc-link"
+                      :class="{ 'plain-font': c.plainFont }"
                     >
                       {{ row[c.key] }}
                     </RouterLink>
@@ -295,6 +304,24 @@ defineExpose({ reload })
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.doc-id.plain-font {
+  font-family: var(--font-sans);
+}
+
+.chip.group-start {
+  position: relative;
+  margin-left: 13px;
+}
+
+.chip.group-start::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: -11px;
+  border-left: 1px solid var(--line);
 }
 
 .filter {
