@@ -9,15 +9,16 @@ export const CHANNEL_LABELS = { WEB: '網頁', LINE_AI: 'LINE AI' }
 export const DELIVERY_METHOD_LABELS = { DELIVERY: '貨運', CUSTOMER_PICKUP: '客戶自取' }
 
 // 供應狀態（核准後才有值，皆為庫存基準單位）
+// 順序：手上有多少、還缺多少、採購進度、出貨進度、取消；「尚待規劃」沿用後端訊息的用詞
 export const SUPPLY_COLUMNS = [
-  { key: 'reservedQty', label: '已預留' },
-  { key: 'plannedNotOrderedQty', label: '已規劃未下單' },
+  { key: 'reservedQty', label: '庫存預留' },
+  { key: 'unplannedQty', label: '尚待規劃' },
+  { key: 'plannedNotOrderedQty', label: '採購待下單' },
   { key: 'inTransitQty', label: '採購在途' },
-  // 已排進出貨單、還沒過帳的數量（後端算好，前端直接顯示）
-  { key: 'deliveringQty', label: '出貨中' },
+  // 已排進出貨單、還沒過帳的數量，包含在庫存預留裡（後端算好，前端直接顯示）
+  { key: 'deliveringQty', label: '排定出貨' },
   { key: 'shippedQty', label: '已出貨' },
   { key: 'cancelledQty', label: '已取消' },
-  { key: 'unplannedQty', label: '尚待規劃' },
 ]
 
 // 清單用的顯示列
