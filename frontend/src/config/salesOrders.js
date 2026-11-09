@@ -13,6 +13,8 @@ export const SUPPLY_COLUMNS = [
   { key: 'reservedQty', label: '已預留' },
   { key: 'plannedNotOrderedQty', label: '已規劃未下單' },
   { key: 'inTransitQty', label: '採購在途' },
+  // 已排進出貨單、還沒過帳的數量（後端算好，前端直接顯示）
+  { key: 'deliveringQty', label: '出貨中' },
   { key: 'shippedQty', label: '已出貨' },
   { key: 'cancelledQty', label: '已取消' },
   { key: 'unplannedQty', label: '尚待規劃' },
@@ -98,11 +100,6 @@ export function cancellableLines(order, units) {
     })
     .filter((line) => line.cancellable > 0)
 }
-
-// 已經有出貨，而且還有未出貨的數量（可以申請餘量取消的時機）
-export const isPartiallyShipped = (order, units) =>
-  order.lines.some((l) => Number(l.supply?.shippedQty) > 0) &&
-  cancellableLines(order, units).length > 0
 
 /**
  * 詳情頁上方的進度條：建立 → 送審 → 核准 → 結案（SAL-02）。

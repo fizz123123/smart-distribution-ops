@@ -16,13 +16,11 @@ import { useAsync } from '@/composables/useAsync'
 import { formatFactor, unitLabel } from '@/config/companyItems'
 import { paymentTermLabel } from '@/config/customers'
 import {
-  CHANNEL_LABELS,
   DELIVERY_METHOD_LABELS,
   SUPPLY_COLUMNS,
   salesOrderActions,
   amountsAfterCancellation,
   cancelledRows,
-  isPartiallyShipped,
   salesOrderSteps,
 } from '@/config/salesOrders'
 import { useAuthStore } from '@/stores/auth'
@@ -50,12 +48,11 @@ const { data: cancellations, reload: loadCancellations } = useAsync(
   () => fetchSalesOrderCancellations(orderId.value),
   { immediate: false },
 )
-// 已有出貨且還沒出完才能申請；待核准中不能再申請。已退回的那筆只留紀錄，可以重新申請
+// 已核准的訂單就能申請；待核准中不能再申請。已退回的那筆只留紀錄，可以重新申請
 const canRequestCancellation = computed(
   () =>
     actions.value.requestCancellation &&
     cancellations.value &&
-    isPartiallyShipped(order.value, units.value) &&
     !cancellations.value.some((c) => c.status === 'PENDING_APPROVAL'),
 )
 // 已核准的取消用紅字列在明細下面，合計改成扣掉取消後的金額
@@ -321,10 +318,8 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
               <td>{{ isPickup ? '—' : order.deliveryAddress || '—' }}</td>
             </tr>
             <tr>
-              <th scope="row">建立管道</th>
-              <td>{{ CHANNEL_LABELS[order.channel] ?? order.channel }}</td>
               <th scope="row">備註</th>
-              <td>{{ order.remark || '—' }}</td>
+              <td colspan="3">{{ order.remark || '—' }}</td>
             </tr>
           </tbody>
         </table>
@@ -449,7 +444,6 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
         <div class="card-head">
           <h3 id="supply-title"><AppIcon name="box" />供應狀態</h3>
           <div class="head-tools">
-            <span class="head-note">數量為庫存基準單位</span>
             <button
               v-if="canRequestCancellation"
               type="button"
@@ -461,7 +455,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           </div>
         </div>
         <div class="table-wrap">
-          <table class="table">
+          <table class="table supply-table">
             <caption class="sr-only">
               每筆明細的供應狀態
             </caption>
@@ -490,6 +484,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
             </tbody>
           </table>
         </div>
+        <p class="supply-note">數量為庫存基準單位</p>
 
         <template v-if="cancellations?.length">
           <h4 class="cancel-title"><AppIcon name="ret" :size="16" />餘量取消申請</h4>
@@ -909,6 +904,20 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   font-size: 12px;
   font-weight: 600;
   color: var(--danger);
+}
+
+/* 供應狀態的欄與欄之間用灰線分開 */
+.supply-table th + th,
+.supply-table td + td {
+  border-left: 1px solid var(--line-soft);
+}
+
+.supply-note {
+  margin: 0;
+  padding: 8px 20px 12px;
+  font-size: 12.5px;
+  text-align: right;
+  color: var(--ink-3);
 }
 
 .head-tools {
