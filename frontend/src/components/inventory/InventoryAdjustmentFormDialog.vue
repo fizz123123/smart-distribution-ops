@@ -369,7 +369,7 @@ defineExpose({ open: openDialog })
           <AppIcon
             name="alert"
             :size="15"
-          />確認後將立即更新庫存，且無法修改。如需更正，請至異動歷程對該筆調整執行更正。
+          />確認後將立即更新庫存，且無法直接修改。若整筆登錄有誤，請至異動歷程執行更正；若僅部分內容有誤，請另行建立庫存調整單補正差額。
         </p>
         <el-button text :disabled="isSubmitting" @click="step = 'edit'">上一步</el-button>
         <el-button type="primary" :loading="isSubmitting" @click="submit">確認調整</el-button>
@@ -534,12 +534,12 @@ defineExpose({ open: openDialog })
 
 .notice {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
+  align-items: flex-start;
   gap: 6px;
   margin-bottom: 10px;
   font-size: 13.5px;
-  font-weight: 600;
+  line-height: 1.5;
+  text-align: left;
 }
 
 .notice.danger {
@@ -548,6 +548,7 @@ defineExpose({ open: openDialog })
 
 .notice .icon {
   flex: none;
+  margin-top: 2px;
 }
 
 .facts {
