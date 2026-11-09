@@ -19,19 +19,30 @@ export function priceReviewOf(mapping, prices) {
   return hasPending ? 'ACTIVE_WITH_PENDING' : 'ACTIVE'
 }
 
-// 清單用的顯示列（搜尋只比對字串欄位，所以把客戶與公司料號攤平）
-export const toMappingRow = (mapping, prices, units) => {
-  const own = prices.filter((p) => p.customerItemMappingId === mapping.id)
-  const active = own.filter((p) => p.status === 'ACTIVE')
-  return {
+// 清單用的顯示列：一個計價單位一列，還沒有價格時也佔一列（搜尋只比對字串欄位，所以把客戶與公司料號攤平）
+export const toMappingRows = (mapping, prices, units) => {
+  const base = {
     ...mapping,
     customerName: mapping.customer.name,
     customerCode: mapping.customer.customerCode,
     itemCode: mapping.companyItem.itemCode,
     itemName: mapping.companyItem.name,
-    activePriceText: active.length ? active.map((p) => priceText(p, units)).join('、') : '—',
-    priceReview: priceReviewOf(mapping, own),
   }
+  const own = prices.filter((p) => p.customerItemMappingId === mapping.id)
+  const unitCodes = [...new Set(own.map((p) => p.pricingUnit))]
+  if (!unitCodes.length) {
+    return [{ ...base, unit: '—', unitPrice: null, priceReview: priceReviewOf(mapping, own) }]
+  }
+  return unitCodes.map((pricingUnit) => {
+    const sameUnit = own.filter((p) => p.pricingUnit === pricingUnit)
+    return {
+      ...base,
+      pricingUnit,
+      unit: unitLabel(units, pricingUnit),
+      unitPrice: sameUnit.find((p) => p.status === 'ACTIVE')?.unitPriceExcludingTax ?? null,
+      priceReview: priceReviewOf(mapping, sameUnit),
+    }
+  })
 }
 
 export const customerItemMappingsList = {
@@ -41,20 +52,23 @@ export const customerItemMappingsList = {
   primaryAction: '新增客戶料號',
   statusMap: 'master',
   tabs: [
-    { label: '全部' },
     { label: '啟用', filter: by('status', 'ACTIVE') },
-    { label: '待核准', filter: by('status', 'PENDING_APPROVAL') },
-    { label: '草稿・退回', filter: by('status', 'DRAFT', 'RETURNED') },
     { label: '停用', filter: by('status', 'INACTIVE') },
+    { label: '草稿', filter: by('status', 'DRAFT'), groupStart: true },
+    { label: '待核准', filter: by('status', 'PENDING_APPROVAL') },
+    { label: '已退回', filter: by('status', 'RETURNED') },
+    { label: '全部', groupStart: true },
   ],
   columns: [
-    { key: 'customerName', label: '客戶', type: 'text', sub: 'customerCode' },
     { key: 'customerItemCode', label: '客戶料號', type: 'doc' },
     { key: 'itemCode', label: '公司料號・品名', type: 'text', sub: 'itemName' },
-    { key: 'activePriceText', label: '生效價格', type: 'text' },
+    { key: 'customerName', label: '客戶', type: 'text', sub: 'customerCode' },
+    { key: 'unit', label: '單位', type: 'text', width: '8%' },
+    { key: 'unitPrice', label: '未稅單價', type: 'money', width: '11%' },
     { key: 'priceReview', label: '價格審核', type: 'status', map: 'price' },
     { key: 'status', label: '狀態', type: 'status' },
   ],
+  rowKey: (row) => `${row.id}-${row.pricingUnit ?? ''}`,
   rowLink: (row) => ({ name: 'customerItemMappingDetail', params: { id: row.id } }),
 }
 

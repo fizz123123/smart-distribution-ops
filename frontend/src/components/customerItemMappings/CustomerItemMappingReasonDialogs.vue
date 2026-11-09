@@ -22,7 +22,7 @@ const setOpen = (name, open) => (openDialog.value = open ? name : '')
   <ReasonDialog
     :open="isOpen('deactivate')"
     title="停用客戶料號"
-    :description="`停用後，新訂單不能選用「${mapping?.customerItemCode ?? ''}」，舊訂單與價格歷史都會保留。之後可以重新啟用。`"
+    :description="`停用後，新訂單不能選用「${mapping?.customerItemCode ?? ''}」，這個料號的所有單位都會一起停用；舊訂單與價格歷史都會保留。之後可以重新啟用。`"
     confirm-label="確認停用"
     danger
     :is-submitting="isSubmitting"

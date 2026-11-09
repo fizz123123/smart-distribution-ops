@@ -3,9 +3,9 @@ import { by } from '@/utils/filters'
 
 // 付款條件（後端 PaymentTerm）。新客戶預設 DUE_0，只有財務主管能修改
 export const paymentTermOptions = [
-  { value: 'DUE_0', label: '現結（DUE_0）' },
-  { value: 'NET_30', label: '30 天（NET_30）' },
-  { value: 'NET_60', label: '60 天（NET_60）' },
+  { value: 'DUE_0', label: '現結' },
+  { value: 'NET_30', label: '30 天' },
+  { value: 'NET_60', label: '60 天' },
 ]
 
 export const paymentTermLabel = (code) =>
@@ -14,9 +14,10 @@ export const paymentTermLabel = (code) =>
 // 清單用的顯示列
 export const toCustomerRow = (customer) => ({
   ...customer,
-  contact: [customer.contactName, customer.phone].filter(Boolean).join('・') || '—',
+  contactText: customer.contactName || '—',
+  phoneText: customer.phone || '—',
   taxIdText: customer.taxId || '—',
-  paymentTermText: paymentTermLabel(customer.paymentTerm),
+  addressText: customer.address || '—',
 })
 
 export const customersList = {
@@ -26,18 +27,21 @@ export const customersList = {
   primaryAction: '新增客戶',
   statusMap: 'master',
   tabs: [
-    { label: '全部' },
     { label: '啟用', filter: by('status', 'ACTIVE') },
-    { label: '待核准', filter: by('status', 'PENDING_APPROVAL') },
-    { label: '草稿・退回', filter: by('status', 'DRAFT', 'RETURNED') },
     { label: '停用', filter: by('status', 'INACTIVE') },
+    { label: '草稿', filter: by('status', 'DRAFT'), groupStart: true },
+    { label: '待核准', filter: by('status', 'PENDING_APPROVAL') },
+    { label: '已退回', filter: by('status', 'RETURNED') },
+    { label: '全部', groupStart: true },
   ],
   columns: [
-    { key: 'customerCode', label: '客戶編號', type: 'doc' },
-    { key: 'name', label: '名稱', type: 'text', sub: 'contact' },
-    { key: 'taxIdText', label: '統編', type: 'mono' },
-    { key: 'paymentTermText', label: '付款條件', type: 'text' },
-    { key: 'status', label: '狀態', type: 'status' },
+    { key: 'customerCode', label: '客戶編號', type: 'mono', width: '136px' },
+    { key: 'name', label: '客戶名稱', type: 'doc', plainFont: true, width: '19%' },
+    { key: 'contactText', label: '聯絡人', type: 'text', width: '100px' },
+    { key: 'phoneText', label: '電話', type: 'mono', width: '136px' },
+    { key: 'taxIdText', label: '統編', type: 'mono', width: '100px' },
+    { key: 'addressText', label: '地址', type: 'text' },
+    { key: 'status', label: '狀態', type: 'status', width: '96px' },
   ],
   rowLink: (row) => ({ name: 'customerDetail', params: { id: row.id } }),
 }

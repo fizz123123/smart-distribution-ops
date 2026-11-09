@@ -10,6 +10,7 @@ import {
   submitCustomer,
 } from '@/api/customers'
 import AppIcon from '@/components/AppIcon.vue'
+import RecordInfo from '@/components/RecordInfo.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import CustomerFormDialog from '@/components/customers/CustomerFormDialog.vue'
 import CustomerItemsSection from '@/components/customers/CustomerItemsSection.vue'
@@ -17,7 +18,6 @@ import CustomerReasonDialogs from '@/components/customers/CustomerReasonDialogs.
 import { useAsync } from '@/composables/useAsync'
 import { customerActions, paymentTermLabel } from '@/config/customers'
 import { useAuthStore } from '@/stores/auth'
-import { formatDate } from '@/utils/format'
 import { notify } from '@/utils/notify'
 
 // 客戶詳情（MDM-01）：基本資料、操作按鈕、料號與價格。
@@ -118,10 +118,11 @@ function handleSaved(saved) {
         <nav class="crumb" aria-label="頁面位置">
           <RouterLink :to="{ name: 'customers' }">客戶清單</RouterLink>
           <span aria-hidden="true">›</span>
-          <span class="mono" aria-current="page">{{ customer.customerCode }}</span>
+          <span aria-current="page">客戶資料</span>
         </nav>
         <h1>
           {{ customer.name }}
+          <span class="mono code">{{ customer.customerCode }}</span>
           <StatusTag map="master" :code="customer.status" />
         </h1>
         <!-- 狀態提示用一行彩色字，不用底色框；退回意見目前沒有提供給建立者的 API，先請使用者洽核准主管 -->
@@ -136,11 +137,8 @@ function handleSaved(saved) {
         </p>
       </header>
 
-      <section class="card info" aria-labelledby="info-title">
+      <section class="card info" aria-label="客戶資料">
         <div class="info-head">
-          <div class="title-group">
-            <h2 id="info-title" class="section-title">基本資料</h2>
-          </div>
           <div class="actions">
             <button
               v-if="actions.deactivate"
@@ -177,54 +175,64 @@ function handleSaved(saved) {
           </div>
         </div>
 
-        <!-- 排法和新增／編輯視窗一樣，欄位位置固定 -->
-        <dl class="facts">
-          <div class="full">
-            <dt>名稱</dt>
-            <dd>{{ customer.name }}</dd>
-          </div>
-          <div>
-            <dt>統一編號</dt>
-            <dd class="mono">{{ customer.taxId || '—' }}</dd>
-          </div>
-          <div>
-            <dt>付款條件</dt>
-            <dd>
-              {{ paymentTermLabel(customer.paymentTerm) }}
-              <button
-                v-if="actions.paymentTerm"
-                type="button"
-                class="link-btn"
-                @click="open('paymentTerm')"
-              >
-                修改<span class="sr-only">付款條件</span>
-              </button>
-            </dd>
-          </div>
-          <div>
-            <dt>聯絡人</dt>
-            <dd>{{ customer.contactName || '—' }}</dd>
-          </div>
-          <div>
-            <dt>電話</dt>
-            <dd class="mono">{{ customer.phone || '—' }}</dd>
-          </div>
-          <div class="full">
-            <dt>Email</dt>
-            <dd class="mono">{{ customer.email || '—' }}</dd>
-          </div>
-          <div class="full">
-            <dt>地址</dt>
-            <dd>{{ customer.address || '—' }}</dd>
-          </div>
-          <div>
-            <dt>建立日期</dt>
-            <dd class="mono">{{ formatDate(customer.createdAt) }}</dd>
-          </div>
-          <div>
-            <dt>最後更新</dt>
-            <dd class="mono">{{ formatDate(customer.updatedAt) }}</dd>
-          </div>
+        <!-- 基本資料、聯絡資訊左右並排，窄螢幕改上下排 -->
+        <div class="groups">
+          <section class="group" aria-labelledby="basic-title">
+            <h3 id="basic-title" class="group-title">基本資料</h3>
+            <dl class="pairs">
+              <div>
+                <dt>客戶編號</dt>
+                <dd class="mono">{{ customer.customerCode }}</dd>
+              </div>
+              <div>
+                <dt>客戶名稱</dt>
+                <dd>{{ customer.name }}</dd>
+              </div>
+              <div>
+                <dt>統一編號</dt>
+                <dd class="nums">{{ customer.taxId || '—' }}</dd>
+              </div>
+              <div>
+                <dt>付款條件</dt>
+                <dd>
+                  {{ paymentTermLabel(customer.paymentTerm) }}
+                  <button
+                    v-if="actions.paymentTerm"
+                    type="button"
+                    class="link-btn"
+                    @click="open('paymentTerm')"
+                  >
+                    修改<span class="sr-only">付款條件</span>
+                  </button>
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <section class="group" aria-labelledby="contact-title">
+            <h3 id="contact-title" class="group-title">聯絡資訊</h3>
+            <dl class="pairs">
+              <div>
+                <dt>聯絡人</dt>
+                <dd>{{ customer.contactName || '—' }}</dd>
+              </div>
+              <div>
+                <dt>電話</dt>
+                <dd class="nums">{{ customer.phone || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Email</dt>
+                <dd>{{ customer.email || '—' }}</dd>
+              </div>
+              <div>
+                <dt>地址</dt>
+                <dd>{{ customer.address || '—' }}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+
+        <dl class="record-line">
+          <RecordInfo :created-at="customer.createdAt" :updated-at="customer.updatedAt" />
         </dl>
       </section>
 
@@ -288,6 +296,12 @@ function handleSaved(saved) {
   color: var(--accent-strong);
 }
 
+.page-head h1 .code {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
 .notice {
   display: flex;
   align-items: center;
@@ -314,16 +328,8 @@ function handleSaved(saved) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.section-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ink);
 }
 
 .actions {
@@ -345,43 +351,66 @@ function handleSaved(saved) {
   gap: 6px;
 }
 
-.title-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
-}
-
 .head-note {
   font-size: 12.5px;
   color: var(--ink-3);
 }
 
-/* 跟新增／編輯視窗一樣的兩欄表單排法；太寬時不再拉長，避免左右離太遠 */
-.facts {
+.groups {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  max-width: 760px;
-  gap: 18px 40px;
-  margin: 18px 0 0;
+  margin-top: 18px;
 }
 
-.facts .full {
-  grid-column: 1 / -1;
+.group:first-child {
+  padding-right: 28px;
 }
 
-.facts dt {
-  margin-bottom: 4px;
+.group + .group {
+  padding-left: 28px;
+  border-left: 1px solid var(--line);
+}
+
+.group-title {
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pairs {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.pairs > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+}
+
+.pairs dt {
   font-size: 12px;
   color: var(--ink-3);
 }
 
-.facts dd {
+.pairs dd {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--ink);
   overflow-wrap: anywhere;
+}
+
+/* 一般字體搭配等寬數字：電話、統編的數字對齊，但不像代碼那麼硬 */
+.nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.record-line {
+  margin: 12px 0 0;
 }
 
 .link-btn {
@@ -410,8 +439,20 @@ function handleSaved(saved) {
 }
 
 @media (max-width: 640px) {
-  .facts {
+  .groups {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .group:first-child {
+    padding-right: 0;
+    padding-bottom: 16px;
+  }
+
+  .group + .group {
+    padding-top: 16px;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
   }
 }
 </style>
