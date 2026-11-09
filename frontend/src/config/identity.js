@@ -32,6 +32,13 @@ export const RESOURCE_LABELS = {
   INVENTORY_TRANSACTION: '庫存異動',
   INVENTORY_RESERVATION: '庫存預留',
   INVENTORY_ADJUSTMENT: '庫存調整',
+  PO: '採購單',
+  PO_DOCUMENT: '採購單 PDF',
+  GOODS_RECEIPT: '收貨入庫',
+  DO: '出貨單',
+  DO_DOCUMENT: '出貨單 PDF',
+  RECEIVABLE: '應收',
+  PAYMENT: '收款',
 }
 
 export const ACTION_LABELS = {
@@ -45,10 +52,15 @@ export const ACTION_LABELS = {
   MANAGE: '管理',
   REVOKE: '撤銷',
   POST: '過帳',
+  CLOSE: '取消與短收結案', // PO_CLOSE：取消已核准的採購單、短收結案
+  READY: '完成揀貨',
+  VOID: '作廢',
+  CONFIRM: '確認',
+  INVOICE_CORRECT: '更正發票',
 }
 
 // 有效權限表的欄標題較窄，只在這裡用短名稱；權限名稱（清單、送出視窗）仍用完整名稱
-const GRID_ACTION_LABELS = { PAYMENT_TERM_MANAGE: '付款條件' }
+const GRID_ACTION_LABELS = { PAYMENT_TERM_MANAGE: '付款條件', CLOSE: '結案' }
 
 export const permissionLabel = (p) =>
   `${RESOURCE_LABELS[p.resource] ?? p.resource}・${ACTION_LABELS[p.action] ?? p.action}`
