@@ -114,6 +114,18 @@ const routes = [
         meta: { title: '訂單詳情', navigation: findNavigationItem('SAL-01') },
       },
       {
+        path: 'purchase-orders',
+        name: 'purchaseOrders',
+        component: () => import('@/views/purchaseOrders/PurchaseOrderListView.vue'),
+        meta: { title: '採購管理', navigation: findNavigationItem('PUR-01') },
+      },
+      {
+        path: 'purchase-orders/:id(\\d+)',
+        name: 'purchaseOrderDetail',
+        component: () => import('@/views/purchaseOrders/PurchaseOrderDetailView.vue'),
+        meta: { title: '採購單詳情', navigation: findNavigationItem('PUR-01') },
+      },
+      {
         path: 'inventory',
         name: 'inventory',
         component: () => import('@/views/inventory/InventoryListView.vue'),

@@ -1,0 +1,123 @@
+// 採購單的顯示設定：清單設定、可用操作、進度條。
+import { by } from '@/utils/filters'
+import { formatDate } from '@/utils/format'
+
+// 清單用的顯示列
+export const toPurchaseOrderRow = (po) => ({
+  ...po,
+  supplierText: po.supplierName ?? '—',
+  supplierCodeText: po.supplierCode ?? '',
+  creatorText: po.createdByName ?? '—',
+  arrivalText: po.expectedArrivalDate ? formatDate(po.expectedArrivalDate) : '—',
+})
+
+// 分頁依 12 號文件 PUR-01「採購規劃、待核准、在途與結案」，分組方式同客戶清單；第一個分頁是預設
+export const purchaseOrdersList = {
+  title: '採購管理',
+  description: '採購單（PO）。採購主管核准後才產生正式 PDF，算是向供應商下單。',
+  searchPlaceholder: 'PO 編號、供應商或建立人',
+  statusMap: 'po',
+  tabs: [
+    { label: '在途', filter: by('status', 'APPROVED', 'PARTIALLY_RECEIVED') },
+    { label: '已結案・取消', filter: by('status', 'CLOSED', 'CANCELLED') },
+    { label: '草稿', filter: by('status', 'DRAFT'), groupStart: true },
+    { label: '已退回', filter: by('status', 'RETURNED') },
+    { label: '待核准', filter: by('status', 'PENDING_APPROVAL') },
+    { label: '全部', groupStart: true },
+  ],
+  columns: [
+    { key: 'poNumber', label: 'PO 編號', type: 'doc' },
+    { key: 'supplierText', label: '供應商', type: 'text', sub: 'supplierCodeText' },
+    { key: 'creatorText', label: '建立人', type: 'text' },
+    { key: 'arrivalText', label: '預計到貨', type: 'mono' },
+    { key: 'untaxedAmount', label: '未稅總額', type: 'money' },
+    { key: 'status', label: '狀態', type: 'status' },
+  ],
+  rowLink: (row) => ({ name: 'purchaseOrderDetail', params: { id: row.id } }),
+}
+
+/**
+ * 採購單在目前狀態下、目前使用者能做哪些操作（PUR-01、PUR-02）。清單的「⋯」選單和詳情頁共用。
+ * 依後端規則：草稿與退回可送審、放棄；核准與退回走核准作業；
+ * 已下單且還沒收貨可以取消，部分到貨可以短收結案；核准後才有正式 PDF。
+ */
+export function purchaseOrderActions(po, authStore) {
+  if (!po) return {}
+  const status = po.status
+  const can = (permission) => authStore.hasPermission(permission)
+  const draftLike = ['DRAFT', 'RETURNED'].includes(status)
+  return {
+    edit: draftLike && can('PO_UPDATE'),
+    submit: draftLike && can('PO_SUBMIT'),
+    cancelDraft: draftLike && can('PO_UPDATE'),
+    approve: status === 'PENDING_APPROVAL' && can('PO_APPROVE'),
+    cancel: status === 'APPROVED' && can('PO_CLOSE'),
+    closeShort: status === 'PARTIALLY_RECEIVED' && can('PO_CLOSE'),
+    document: !!po.approvedAt && can('PO_DOCUMENT_VIEW'),
+  }
+}
+
+// 清單「⋯」選單的項目
+export function purchaseOrderMenuItems(po, authStore) {
+  const actions = purchaseOrderActions(po, authStore)
+  return [
+    actions.submit && {
+      key: 'submit',
+      label: po.status === 'RETURNED' ? '重新送審' : '送審',
+      icon: 'send',
+    },
+    actions.cancelDraft && { key: 'cancelDraft', label: '放棄草稿', icon: 'trash', danger: true },
+  ].filter(Boolean)
+}
+
+/**
+ * 詳情頁上方的進度條：建立 → 送審 → 核准下單 → 結案（PUR-02），畫法同銷售訂單。
+ * state：done 已完成、current 進行中、bad 退回或取消、off 不會再走到、todo 還沒到。
+ * 草稿被放棄與已下單後取消都是 CANCELLED，用有沒有核准時間分辨。
+ */
+export function purchaseOrderSteps(po) {
+  const status = po.status
+  const approved = !!po.approvedAt
+  const submitStep =
+    {
+      DRAFT: { label: '送審', state: 'current', note: '資料確認後送審' },
+      RETURNED: { label: '已退回', state: 'bad', note: '請修改後重新送審' },
+    }[status] ??
+    (status === 'CANCELLED' && !approved
+      ? { label: '已放棄', state: 'bad' }
+      : { label: '送審', state: 'done', time: po.submittedAt })
+  const approveStep =
+    {
+      PENDING_APPROVAL: { state: 'current', note: '等待採購主管核准' },
+    }[status] ??
+    (approved
+      ? { state: 'done', time: po.approvedAt }
+      : { state: status === 'CANCELLED' ? 'off' : 'todo' })
+  const closeStep =
+    {
+      APPROVED: { label: '結案', state: 'todo', note: '全部到貨或短收結案後' },
+      PARTIALLY_RECEIVED: { label: '結案', state: 'current', note: '部分到貨' },
+      CLOSED: { label: '結案', state: 'done', time: po.shortClose?.at },
+    }[status] ??
+    (status === 'CANCELLED'
+      ? approved
+        ? { label: '已取消', state: 'bad', time: po.cancellation?.at }
+        : { label: '結案', state: 'off' }
+      : { label: '結案', state: 'todo' })
+  return [
+    { key: 'create', label: '建立', state: 'done', time: po.createdAt },
+    { key: 'submit', ...submitStep },
+    { key: 'approve', label: '核准下單', ...approveStep },
+    { key: 'close', ...closeStep },
+  ]
+}
+
+// 空白的明細列；source 是關聯的訂單明細（一般補庫為 null），historyPrice 是帶入的最近一次核准單價
+export const emptyPurchaseLine = () => ({
+  companyItemId: null,
+  source: null,
+  quantity: undefined,
+  unit: '',
+  unitPriceExcludingTax: undefined,
+  historyPrice: null,
+})

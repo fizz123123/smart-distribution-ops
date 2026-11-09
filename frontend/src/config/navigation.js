@@ -38,6 +38,13 @@ export const navigation = [
   },
   { label: '銷售管理', icon: 'doc', to: '/sales-orders', screen: 'SAL-01', permission: 'SO_VIEW' },
   {
+    label: '採購管理',
+    icon: 'cart',
+    to: '/purchase-orders',
+    screen: 'PUR-01',
+    permission: 'PO_VIEW',
+  },
+  {
     label: '庫存管理',
     icon: 'box',
     to: '/inventory',
