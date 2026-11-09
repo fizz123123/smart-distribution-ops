@@ -107,6 +107,18 @@ const routes = [
         meta: { title: '訂單詳情', navigation: findNavigationItem('SAL-01') },
       },
       {
+        path: 'inventory',
+        name: 'inventory',
+        component: () => import('@/views/inventory/InventoryListView.vue'),
+        meta: { title: '庫存管理', navigation: findNavigationItem('WH-02') },
+      },
+      {
+        path: 'inventory/:id(\\d+)',
+        name: 'inventoryItem',
+        component: () => import('@/views/inventory/InventoryItemView.vue'),
+        meta: { title: '商品庫存', navigation: findNavigationItem('WH-02') },
+      },
+      {
         path: 'admin/users',
         name: 'users',
         component: () => import('@/views/users/UserListView.vue'),

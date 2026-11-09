@@ -90,7 +90,7 @@ export const statusMaps = {
     OVERDUE: { label: '逾期', tone: 'danger' },
     DUE_SOON: { label: '即將到期', tone: 'warning' },
     SHORTAGE: { label: '缺料', tone: 'danger' },
-    LOW_STOCK: { label: '低於安全庫存', tone: 'warning' },
+    LOW_STOCK: { label: '低於安全庫存', tone: 'danger' },
     MISSING_PRICE: { label: '缺少價格', tone: 'warning' },
   },
 }
