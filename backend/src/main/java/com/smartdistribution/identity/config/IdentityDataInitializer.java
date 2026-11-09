@@ -99,7 +99,19 @@ public class IdentityDataInitializer implements ApplicationRunner {
             new PermissionSeed("PO", "CLOSE"),
             new PermissionSeed("PO_DOCUMENT", "VIEW"),
             new PermissionSeed("GOODS_RECEIPT", "VIEW"),
-            new PermissionSeed("GOODS_RECEIPT", "POST")
+            new PermissionSeed("GOODS_RECEIPT", "POST"),
+            new PermissionSeed("DO", "VIEW"),
+            new PermissionSeed("DO", "CREATE"),
+            new PermissionSeed("DO", "VOID"),
+            new PermissionSeed("DO", "READY"),
+            new PermissionSeed("DO", "POST"),
+            new PermissionSeed("DO_DOCUMENT", "VIEW"),
+            new PermissionSeed("RECEIVABLE", "VIEW"),
+            new PermissionSeed("RECEIVABLE", "CONFIRM"),
+            new PermissionSeed("RECEIVABLE", "INVOICE_CORRECT"),
+            new PermissionSeed("PAYMENT", "VIEW"),
+            new PermissionSeed("PAYMENT", "CONFIRM"),
+            new PermissionSeed("PAYMENT", "VOID")
     );
 
     private static final List<String> APP_ADMIN_PERMISSIONS = List.of(
@@ -129,7 +141,10 @@ public class IdentityDataInitializer implements ApplicationRunner {
             "SO_UPDATE",
             "SO_SUBMIT",
             "SO_CANCELLATION_CREATE",
-            "SO_CANCELLATION_SUBMIT"
+            "SO_CANCELLATION_SUBMIT",
+            "DO_VIEW",
+            "DO_CREATE",
+            "DO_DOCUMENT_VIEW"
     );
 
     //業務主管包含業務的全部權限（啟動時一併指派，對照見 RoleInclusions），這裡只列主管額外的權限
@@ -179,7 +194,12 @@ public class IdentityDataInitializer implements ApplicationRunner {
             "INVENTORY_TRANSACTION_VIEW",
             "INVENTORY_RESERVATION_VIEW",
             "GOODS_RECEIPT_VIEW",
-            "GOODS_RECEIPT_POST"
+            "GOODS_RECEIPT_POST",
+            "DO_VIEW",
+            "DO_VOID",
+            "DO_READY",
+            "DO_POST",
+            "DO_DOCUMENT_VIEW"
     );
 
     //倉管主管包含倉管的全部權限，這裡只列主管額外的權限
@@ -187,9 +207,20 @@ public class IdentityDataInitializer implements ApplicationRunner {
             "INVENTORY_ADJUSTMENT_POST"
     );
 
-    private static final List<String> FINANCE_MANAGER_PERMISSIONS = List.of(
+    private static final List<String> FINANCE_PERMISSIONS = List.of(
+            //登錄收款時要選客戶
             "CUSTOMER_VIEW",
-            "CUSTOMER_PAYMENT_TERM_MANAGE"
+            "RECEIVABLE_VIEW",
+            "RECEIVABLE_CONFIRM",
+            "PAYMENT_VIEW",
+            "PAYMENT_CONFIRM"
+    );
+
+    //財務主管包含財務的全部權限，這裡只列主管額外的權限
+    private static final List<String> FINANCE_MANAGER_PERMISSIONS = List.of(
+            "CUSTOMER_PAYMENT_TERM_MANAGE",
+            "RECEIVABLE_INVOICE_CORRECT",
+            "PAYMENT_VOID"
     );
 
     //營運主管可以替代核准所有類型，主管自己建立的資料由營運主管核准
@@ -213,7 +244,11 @@ public class IdentityDataInitializer implements ApplicationRunner {
             "PO_VIEW",
             "PO_DOCUMENT_VIEW",
             "PO_APPROVE",
-            "GOODS_RECEIPT_VIEW"
+            "GOODS_RECEIPT_VIEW",
+            "DO_VIEW",
+            "DO_DOCUMENT_VIEW",
+            "RECEIVABLE_VIEW",
+            "PAYMENT_VIEW"
     );
 
     private final RoleRepository roleRepository;
@@ -288,6 +323,18 @@ public class IdentityDataInitializer implements ApplicationRunner {
                 rolesByCode.get("WAREHOUSE_MANAGER"),
                 permissionsByCode,
                 WAREHOUSE_MANAGER_PERMISSIONS
+        );
+
+        assignPermissions(
+                rolesByCode.get("FINANCE"),
+                permissionsByCode,
+                FINANCE_PERMISSIONS
+        );
+
+        assignPermissions(
+                rolesByCode.get("FINANCE_MANAGER"),
+                permissionsByCode,
+                FINANCE_PERMISSIONS
         );
 
         assignPermissions(
