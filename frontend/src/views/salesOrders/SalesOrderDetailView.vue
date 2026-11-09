@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, shallowRef, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { fetchMyPendingApprovals } from '@/api/approvals'
 import { fetchCustomers } from '@/api/customers'
@@ -10,6 +10,7 @@ import { fetchUnits } from '@/api/units'
 import AppIcon from '@/components/AppIcon.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import PurchaseOrderTransferDialog from '@/components/purchaseOrders/PurchaseOrderTransferDialog.vue'
 import SalesOrderCancellationDialog from '@/components/salesOrders/SalesOrderCancellationDialog.vue'
 import SalesOrderFormDialog from '@/components/salesOrders/SalesOrderFormDialog.vue'
 import { useAsync } from '@/composables/useAsync'
@@ -31,6 +32,7 @@ import { notify } from '@/utils/notify'
 // 依 12 號文件 §6.1 的區塊排列；後端還沒提供資料的區塊（關聯採購單、出貨單、來源紀錄）先標「待確認」。
 // 核准與退回走核准作業；待核准時給有權核准的人一個「前往核准」連結。
 const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
 const orderId = computed(() => Number(route.params.id))
 
@@ -155,6 +157,14 @@ function handleCancellationSaved(saved, { submitFailure }) {
     notify.success(`${number} 已送審，等待業務主管核准`)
   }
   loadCancellations()
+}
+
+// 轉採購單：存成草稿後到採購單補資料、送審
+const transferDialog = ref(null)
+
+function handleTransferred(saved, { added }) {
+  notify.success(added ? `已加入 ${saved.poNumber}` : `已建立 ${saved.poNumber} 草稿`)
+  router.push({ name: 'purchaseOrderDetail', params: { id: saved.id } })
 }
 
 async function handleSubmit() {
@@ -445,6 +455,14 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           <h3 id="supply-title"><AppIcon name="box" />供應狀態</h3>
           <div class="head-tools">
             <button
+              v-if="actions.transferToPurchase"
+              type="button"
+              class="btn"
+              @click="transferDialog.open()"
+            >
+              <span class="lead"><AppIcon name="cart" :size="15" />轉採購單</span>
+            </button>
+            <button
               v-if="canRequestCancellation"
               type="button"
               class="btn"
@@ -553,6 +571,13 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
     :cancellations="cancellations ?? []"
     @saved="handleCancellationSaved"
     @changed="loadCancellations"
+  />
+
+  <PurchaseOrderTransferDialog
+    ref="transferDialog"
+    :order="order"
+    :units="units ?? []"
+    @saved="handleTransferred"
   />
 
   <ConfirmDialog
