@@ -20,7 +20,7 @@ import { customerActions, paymentTermLabel } from '@/config/customers'
 import { useAuthStore } from '@/stores/auth'
 import { notify } from '@/utils/notify'
 
-// 客戶詳情（MDM-01）：基本資料、操作按鈕、料號與價格。
+// 客戶詳情（MDM-01）：基本資料、操作按鈕、料號。
 // 依「狀態＋權限」決定可用操作，規則和清單的「⋯」選單共用 customerActions。
 const route = useRoute()
 const authStore = useAuthStore()
