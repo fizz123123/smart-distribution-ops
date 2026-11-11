@@ -28,8 +28,8 @@ import { useAuthStore } from '@/stores/auth'
 import { formatDate, formatDateTime, formatMoney } from '@/utils/format'
 import { notify } from '@/utils/notify'
 
-// 銷售訂單詳情（SAL-02）：進度條、訂單內容（基本資料與明細同一張單）、供應狀態與餘量取消、關聯單據。
-// 依 12 號文件 §6.1 的區塊排列；後端還沒提供資料的區塊（關聯採購單、出貨單、來源紀錄）先標「待確認」。
+// 銷售訂單詳情（SAL-02）：進度條、訂單內容（基本資料與明細同一張單）、供應狀態、餘量取消。
+// 依 12 號文件 §6.1 的區塊排列；關聯單據（採購單、出貨單、來源紀錄）後端還沒提供查詢，先不顯示。
 // 核准與退回走核准作業；待核准時給有權核准的人一個「前往核准」連結。
 const route = useRoute()
 const router = useRouter()
@@ -449,7 +449,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
         </div>
       </section>
 
-      <!-- 供應狀態與餘量取消：核准後才有，數量皆為庫存基準單位；有申請時才列在供應表格下方 -->
+      <!-- 供應狀態：核准後才有，數量皆為庫存基準單位 -->
       <section v-if="hasSupply" class="card" aria-labelledby="supply-title">
         <div class="card-head">
           <h3 id="supply-title"><AppIcon name="box" />供應狀態</h3>
@@ -503,55 +503,36 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           </table>
         </div>
         <p class="supply-note">數量為庫存基準單位</p>
-
-        <template v-if="cancellations?.length">
-          <h4 class="cancel-title"><AppIcon name="ret" :size="16" />餘量取消申請</h4>
-          <div class="table-wrap">
-            <table class="table">
-              <caption class="sr-only">
-                這張訂單的餘量取消申請
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">申請編號</th>
-                  <th scope="col">狀態</th>
-                  <th scope="col">原因</th>
-                  <th scope="col">日期</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="c in cancellations" :key="c.id">
-                  <td class="mono">{{ c.cancellationNumber }}</td>
-                  <td><StatusTag map="soCancellation" :code="c.status" /></td>
-                  <td>{{ c.reason }}</td>
-                  <td class="mono">{{ formatDate(c.approvedAt ?? c.createdAt) }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </template>
       </section>
 
-      <!-- 關聯單據：後端還沒提供依訂單查詢的資料，先標「待確認」 -->
-      <section class="card info" aria-labelledby="related-title">
-        <h2 id="related-title" class="section-title">關聯單據</h2>
-        <dl class="related">
-          <div>
-            <dt>採購單</dt>
-            <dd><span class="pending-tag">待確認</span>依訂單查詢採購單的方式還在確認中</dd>
-          </div>
-          <div>
-            <dt>出貨單</dt>
-            <dd><span class="pending-tag">待確認</span>出貨功能（M05）完成後顯示</dd>
-          </div>
-          <div>
-            <dt>來源紀錄</dt>
-            <dd v-if="order.channel === 'WEB'">網頁建立，沒有來源紀錄</dd>
-            <dd v-else>
-              <span class="pending-tag">待確認</span>LINE AI 來源紀錄的查詢方式還在確認中
-            </dd>
-          </div>
-        </dl>
+      <!-- 餘量取消：有申請時才出現；申請按鈕放在供應狀態 -->
+      <section v-if="cancellations?.length" class="card" aria-labelledby="cancel-title">
+        <div class="card-head">
+          <h3 id="cancel-title"><AppIcon name="ret" />餘量取消</h3>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="sr-only">
+              這張訂單的餘量取消申請
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">申請編號</th>
+                <th scope="col">狀態</th>
+                <th scope="col">原因</th>
+                <th scope="col">日期</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="c in cancellations" :key="c.id">
+                <td class="mono">{{ c.cancellationNumber }}</td>
+                <td><StatusTag map="soCancellation" :code="c.status" /></td>
+                <td>{{ c.reason }}</td>
+                <td class="mono">{{ formatDate(c.approvedAt ?? c.createdAt) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
     </template>
 
@@ -958,52 +939,9 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   justify-content: center;
 }
 
-.cancel-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 16px 8px;
-  border-top: 1px solid var(--line-soft);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink);
-}
-
 .shortage {
   font-weight: 700;
   color: var(--danger);
-}
-
-.related {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin: 16px 0 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--line-soft);
-}
-
-.related dt {
-  margin-bottom: 4px;
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-.related dd {
-  margin: 0;
-  font-size: 14px;
-  color: var(--ink-2);
-}
-
-/* 還沒定案的區塊 */
-.pending-tag {
-  margin-right: 8px;
-  padding: 1px 8px;
-  border-radius: var(--r-xs);
-  background: var(--warning-soft);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--warning);
 }
 
 .state {
