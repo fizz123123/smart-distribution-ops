@@ -14,7 +14,7 @@ import { useAuthStore } from '@/stores/auth'
 import { notify } from '@/utils/notify'
 
 // 銷售訂單清單（SAL-01）：GET /api/v1/sales-orders。
-// 一次取回（最多 100 筆），篩選與搜尋（SO 編號、客戶單號、客戶）由前端處理。
+// 分頁、搜尋（後端只比對 SO 編號、客戶單號）與狀態篩選都交給後端。
 // 點 SO 編號進入詳情；「⋯」選單只放送審與放棄，編輯在詳情頁做。
 const router = useRouter()
 const authStore = useAuthStore()
@@ -28,8 +28,8 @@ const config = {
   rowMenu: (row) => salesOrderMenuItems(row, authStore),
 }
 
-async function loadSalesOrders() {
-  const page = await fetchSalesOrders({ page: 0, size: 100 })
+async function loadSalesOrders(params) {
+  const page = await fetchSalesOrders(params)
   return { ...page, content: page.content.map(toSalesOrderRow) }
 }
 

@@ -1,5 +1,4 @@
 // 供應商的顯示設定：清單設定、可用操作。
-import { by } from '@/utils/filters'
 
 // 清單用的顯示列
 export const toSupplierRow = (supplier) => ({
@@ -12,15 +11,17 @@ export const toSupplierRow = (supplier) => ({
 export const suppliersList = {
   title: '供應商管理',
   description: '建立供應商資料、送審，以及啟用或停用供應商。',
-  searchPlaceholder: '編號、名稱或統編',
+  searchPlaceholder: '編號或名稱',
   primaryAction: '新增供應商',
   statusMap: 'master',
+  paged: true, // 分頁、搜尋、狀態交給後端（一個分頁籤一個狀態）
   tabs: [
     { label: '全部' },
-    { label: '啟用', filter: by('status', 'ACTIVE') },
-    { label: '待核准', filter: by('status', 'PENDING_APPROVAL') },
-    { label: '草稿・退回', filter: by('status', 'DRAFT', 'RETURNED') },
-    { label: '停用', filter: by('status', 'INACTIVE') },
+    { label: '啟用', status: 'ACTIVE', groupStart: true },
+    { label: '停用', status: 'INACTIVE' },
+    { label: '草稿', status: 'DRAFT', groupStart: true },
+    { label: '待核准', status: 'PENDING_APPROVAL' },
+    { label: '已退回', status: 'RETURNED' },
   ],
   columns: [
     { key: 'supplierCode', label: '供應商編號', type: 'doc' },

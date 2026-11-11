@@ -1,5 +1,4 @@
 // 採購單的顯示設定：清單設定、可用操作、進度條。
-import { by } from '@/utils/filters'
 import { formatDate } from '@/utils/format'
 
 // 清單用的顯示列
@@ -11,19 +10,22 @@ export const toPurchaseOrderRow = (po) => ({
   arrivalText: po.expectedArrivalDate ? formatDate(po.expectedArrivalDate) : '—',
 })
 
-// 分頁依 12 號文件 PUR-01「採購規劃、待核准、在途與結案」，分組方式同客戶清單；第一個分頁是預設
+// 分頁依 12 號文件 PUR-01「採購規劃、待核准、在途與結案」，「全部」放第一個（預設），其餘分組方式同客戶清單
 export const purchaseOrdersList = {
   title: '採購管理',
   description: '採購單（PO）。採購主管核准後才產生正式 PDF，算是向供應商下單。',
-  searchPlaceholder: 'PO 編號、供應商或建立人',
+  searchPlaceholder: 'PO 編號',
   statusMap: 'po',
+  paged: true, // 分頁、搜尋、狀態交給後端（一個分頁籤一個狀態）
   tabs: [
-    { label: '在途', filter: by('status', 'APPROVED', 'PARTIALLY_RECEIVED') },
-    { label: '已結案・取消', filter: by('status', 'CLOSED', 'CANCELLED') },
-    { label: '草稿', filter: by('status', 'DRAFT'), groupStart: true },
-    { label: '已退回', filter: by('status', 'RETURNED') },
-    { label: '待核准', filter: by('status', 'PENDING_APPROVAL') },
-    { label: '全部', groupStart: true },
+    { label: '全部' },
+    { label: '已下單', status: 'APPROVED', groupStart: true },
+    { label: '部分到貨', status: 'PARTIALLY_RECEIVED' },
+    { label: '已結案', status: 'CLOSED' },
+    { label: '已取消', status: 'CANCELLED' },
+    { label: '草稿', status: 'DRAFT', groupStart: true },
+    { label: '已退回', status: 'RETURNED' },
+    { label: '待核准', status: 'PENDING_APPROVAL' },
   ],
   columns: [
     { key: 'poNumber', label: 'PO 編號', type: 'doc' },

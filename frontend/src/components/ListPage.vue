@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 import StatusTag from './StatusTag.vue'
@@ -21,30 +21,108 @@ import { formatMoney, pad2 } from '@/utils/format'
 // doc 欄可設 plainFont：連結用一般字體，適合中文名稱（預設是等寬字，適合編號）。
 // rowKey(row) 是這一列的唯一值；同一筆資料拆成多列時才需要，沒有就用 row.id。
 // 欄位可設 width（例如 "38%"）；沒設的欄位平分剩下的寬度。sub 是第二行小字，太長會顯示「…」，滑過看全文。
+//
+// 兩種清單：
+// - 一般（預設）：load() 一次取回，分頁籤用 filter(row)、搜尋比對整列文字，都在前端處理。
+// - 後端分頁（config.paged）：分頁、搜尋、狀態都交給後端。load({ page, size, keyword, status }) 回傳後端分頁結果；
+//   分頁籤設 status（一個分頁籤一個狀態，沒有 status 就是全部）。分頁籤的筆數各查一次 size=1 取 totalElements，
+//   查筆數用 count（沒給就用 load）；load 會另外查其他資料時，傳只查清單的 count 比較省。
 const props = defineProps({
   config: { type: Object, required: true },
   load: { type: Function, required: true },
+  count: { type: Function, default: null },
 })
 
 const emit = defineEmits(['primary', 'row-action', 'open-row', 'menu-select'])
 const appStore = useAppStore()
 
-const { data, isLoading, error, reload } = useAsync(async () => {
-  const page = await props.load()
+const PAGE_SIZE = 20 // 後端預設一頁 20 筆
+const activeTabIndex = ref(0)
+const searchKeyword = ref('')
+const appliedKeyword = ref('') // 停止輸入後才送給後端的關鍵字
+const currentPage = ref(1) // 畫面從 1 開始，後端從 0 開始
+const tabCounts = ref([])
+
+const queryOf = (index, page, size) => ({
+  page,
+  size,
+  keyword: appliedKeyword.value || undefined,
+  status: props.config.tabs[index]?.status,
+})
+
+const {
+  data,
+  isLoading,
+  error,
+  reload: reloadRows,
+} = useAsync(async () => {
+  const page = props.config.paged
+    ? await props.load(queryOf(activeTabIndex.value, currentPage.value - 1, PAGE_SIZE))
+    : await props.load()
   appStore.markSynced()
   return page
 })
 const allRows = computed(() => data.value?.content ?? [])
+const totalElements = computed(() => data.value?.totalElements ?? 0)
 
-const activeTabIndex = ref(0)
-const searchKeyword = ref('')
+async function loadCounts() {
+  if (!props.config.paged) return
+  const count = props.count ?? props.load
+  try {
+    const pages = await Promise.all(props.config.tabs.map((_, i) => count(queryOf(i, 0, 1))))
+    tabCounts.value = pages.map((p) => p.totalElements)
+  } catch {
+    tabCounts.value = [] // 筆數查不到不影響清單本身
+  }
+}
+loadCounts()
+
+function reload() {
+  reloadRows()
+  loadCounts()
+}
+
+// 操作後這一頁空了（例如最後一筆被送審移到別的分頁籤），退回最後一頁
+watch(data, (page) => {
+  if (!props.config.paged || !page || page.content.length || currentPage.value === 1) return
+  currentPage.value = Math.max(page.totalPages, 1)
+  reloadRows()
+})
+
+function selectTab(index) {
+  activeTabIndex.value = index
+  if (!props.config.paged) return
+  currentPage.value = 1
+  reloadRows()
+}
+
+function changePage(page) {
+  currentPage.value = page
+  reloadRows()
+}
+
+// 後端搜尋：停止輸入 300 毫秒後才查詢，回到第一頁，分頁籤筆數也跟著搜尋結果
+let searchTimer = null
+watch(searchKeyword, (value) => {
+  if (!props.config.paged) return
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    appliedKeyword.value = value.trim()
+    currentPage.value = 1
+    reload()
+  }, 300)
+})
+onBeforeUnmount(() => clearTimeout(searchTimer))
 
 function tabRows(index) {
   const t = props.config.tabs[index]
   return t?.filter ? allRows.value.filter(t.filter) : allRows.value
 }
 
+const tabCount = (index) => (props.config.paged ? tabCounts.value[index] : tabRows(index).length)
+
 const rows = computed(() => {
+  if (props.config.paged) return allRows.value
   const kw = searchKeyword.value.trim().toLowerCase()
   const base = tabRows(activeTabIndex.value)
   if (!kw) return base
@@ -92,9 +170,9 @@ defineExpose({ reload })
             class="chip"
             :class="{ 'group-start': t.groupStart }"
             :aria-pressed="activeTabIndex === i"
-            @click="activeTabIndex = i"
+            @click="selectTab(i)"
           >
-            {{ t.label }} <span>{{ pad2(tabRows(i).length) }}</span>
+            {{ t.label }} <span v-if="tabCount(i) != null">{{ pad2(tabCount(i)) }}</span>
           </button>
         </div>
         <div class="head-tools">
@@ -248,6 +326,17 @@ defineExpose({ reload })
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <div v-if="config.paged && !error && totalElements" class="pager">
+        <el-pagination
+          :current-page="currentPage"
+          :page-size="PAGE_SIZE"
+          :total="totalElements"
+          layout="total, prev, pager, next"
+          :disabled="isLoading"
+          @current-change="changePage"
+        />
       </div>
     </section>
   </div>
@@ -411,5 +500,12 @@ defineExpose({ reload })
 
 .state.error .icon {
   margin: 0;
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
 }
 </style>

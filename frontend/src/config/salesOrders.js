@@ -1,5 +1,4 @@
 // 銷售訂單的顯示設定：代碼中文、清單設定、可用操作。
-import { by } from '@/utils/filters'
 import { formatDate } from '@/utils/format'
 
 // 建立管道（後端 SalesOrderChannel）
@@ -34,16 +33,18 @@ export const toSalesOrderRow = (order) => ({
 export const salesOrdersList = {
   title: '銷售管理',
   description: '銷售訂單（SO）。業務主管核准後才會預留庫存。',
-  searchPlaceholder: 'SO 編號、客戶單號或客戶',
+  searchPlaceholder: 'SO 編號或客戶單號',
   primaryAction: '新增訂單',
   statusMap: 'so',
+  paged: true, // 分頁、搜尋、狀態交給後端（一個分頁籤一個狀態）
   tabs: [
     { label: '全部' },
-    { label: '草稿・退回', filter: by('status', 'DRAFT', 'RETURNED') },
-    { label: '待核准', filter: by('status', 'PENDING_APPROVAL') },
-    { label: '已核准', filter: by('status', 'APPROVED') },
-    { label: '已結案', filter: by('status', 'CLOSED') },
-    { label: '已放棄', filter: by('status', 'CANCELLED') },
+    { label: '已核准', status: 'APPROVED', groupStart: true },
+    { label: '已結案', status: 'CLOSED' },
+    { label: '已放棄', status: 'CANCELLED' },
+    { label: '草稿', status: 'DRAFT', groupStart: true },
+    { label: '已退回', status: 'RETURNED' },
+    { label: '待核准', status: 'PENDING_APPROVAL' },
   ],
   columns: [
     { key: 'soNumber', label: 'SO 編號', type: 'doc', sub: 'orderNumberText' },

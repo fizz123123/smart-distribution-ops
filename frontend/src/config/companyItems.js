@@ -1,5 +1,4 @@
 // 商品（公司料號）的顯示設定：清單設定、表單文字。
-import { by } from '@/utils/filters'
 
 // 單位代碼 → 中文名稱（單位清單由 GET /units 取得）
 export const unitLabel = (units, code) => units?.find((u) => u.code === code)?.name ?? code ?? '—'
@@ -16,12 +15,14 @@ export const companyItemsList = {
   searchPlaceholder: '公司料號或品名',
   primaryAction: '新增商品',
   statusMap: 'master',
+  paged: true, // 分頁、搜尋、狀態交給後端（一個分頁籤一個狀態）
   tabs: [
     { label: '全部' },
-    { label: '啟用', filter: by('status', 'ACTIVE') },
-    { label: '待核准', filter: by('status', 'PENDING_APPROVAL') },
-    { label: '草稿・退回', filter: by('status', 'DRAFT', 'RETURNED') },
-    { label: '停用', filter: by('status', 'INACTIVE') },
+    { label: '啟用', status: 'ACTIVE', groupStart: true },
+    { label: '停用', status: 'INACTIVE' },
+    { label: '草稿', status: 'DRAFT', groupStart: true },
+    { label: '待核准', status: 'PENDING_APPROVAL' },
+    { label: '已退回', status: 'RETURNED' },
   ],
   columns: [
     { key: 'itemCode', label: '公司料號', type: 'doc', width: '22%' },

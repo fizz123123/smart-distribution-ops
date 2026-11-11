@@ -16,7 +16,7 @@ import { useAuthStore } from '@/stores/auth'
 import { notify } from '@/utils/notify'
 
 // 供應商管理（MDM-04）：GET /api/v1/suppliers。
-// 一次取回（最多 100 筆），篩選與搜尋（編號、名稱、統編）由前端處理。
+// 分頁、搜尋（後端只比對編號、名稱）與狀態篩選都交給後端。
 // 點供應商編號進入詳情；「⋯」選單的規則和詳情頁共用 supplierActions。
 const router = useRouter()
 const authStore = useAuthStore()
@@ -30,8 +30,8 @@ const config = {
   rowMenu: (row) => supplierMenuItems(row, authStore),
 }
 
-async function loadSuppliers() {
-  const page = await fetchSuppliers({ page: 0, size: 100 })
+async function loadSuppliers(params) {
+  const page = await fetchSuppliers(params)
   return { ...page, content: page.content.map(toSupplierRow) }
 }
 

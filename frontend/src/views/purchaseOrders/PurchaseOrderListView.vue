@@ -22,7 +22,7 @@ import { useAuthStore } from '@/stores/auth'
 import { notify } from '@/utils/notify'
 
 // 採購單清單（PUR-01）：GET /api/v1/purchase-orders。
-// 一次取回（最多 100 筆），篩選與搜尋（PO 編號、供應商、建立人）由前端處理。
+// 分頁、搜尋（後端只比對 PO 編號）與狀態篩選都交給後端。
 // 點 PO 編號進入詳情；「⋯」選單只放送審與放棄草稿，編輯在詳情頁做。
 const router = useRouter()
 const authStore = useAuthStore()
@@ -43,8 +43,8 @@ const { data: supplierPage } = useAsync(() =>
 const { data: units } = useAsync(fetchUnits)
 const suppliers = computed(() => supplierPage.value?.content ?? [])
 
-async function loadPurchaseOrders() {
-  const page = await fetchPurchaseOrders({ page: 0, size: 100 })
+async function loadPurchaseOrders(params) {
+  const page = await fetchPurchaseOrders(params)
   return { ...page, content: page.content.map(toPurchaseOrderRow) }
 }
 
