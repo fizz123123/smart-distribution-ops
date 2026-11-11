@@ -200,7 +200,6 @@ defineExpose({ reload })
         <AppIcon name="alert" :size="22" />
         <div>
           <b>{{ error.message }}</b>
-          <div v-if="error.traceId" class="sub mono">追蹤碼：{{ error.traceId }}</div>
         </div>
         <button type="button" class="btn" @click="reload">
           重新載入<span class="arrow" aria-hidden="true">↻</span>

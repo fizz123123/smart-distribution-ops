@@ -356,7 +356,6 @@ defineExpose({ open: openDialog })
 
     <p v-if="error" class="error" role="alert">
       {{ error.message }}
-      <span v-if="error.traceId" class="mono">（追蹤碼 {{ error.traceId }}）</span>
     </p>
 
     <template #footer>
