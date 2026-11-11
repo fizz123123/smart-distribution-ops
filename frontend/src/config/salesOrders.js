@@ -81,34 +81,6 @@ export function salesOrderActions(order, authStore) {
 }
 
 /**
- * 餘量取消視窗的明細：可取消量＝基準數量－已出貨－已取消（文件 11 號 §5），換回訂購單位並無條件捨去到單位允許的小數位。
- * 只回傳還能取消的明細；送出時後端會再檢查一次。
- */
-export function cancellableLines(order, units) {
-  const toOrderUnit = (baseQty, line) => Number(baseQty) / Number(line.conversionFactor)
-  return order.lines
-    .map((line) => {
-      const decimals = units?.find((u) => u.code === line.unit)?.decimalPlaces ?? 0
-      const shipped = Number(line.supply?.shippedQty ?? 0)
-      const cancelled = Number(line.supply?.cancelledQty ?? 0)
-      const scale = 10 ** decimals
-      const remaining = toOrderUnit(Number(line.baseQty) - shipped - cancelled, line)
-      return {
-        id: line.id,
-        lineNo: line.lineNo,
-        customerItemCode: line.customerItemCode,
-        unit: line.unit,
-        decimals,
-        quantity: Number(line.quantity),
-        shipped: toOrderUnit(shipped, line),
-        cancelled: toOrderUnit(cancelled, line),
-        cancellable: Math.floor(remaining * scale + 1e-9) / scale,
-      }
-    })
-    .filter((line) => line.cancellable > 0)
-}
-
-/**
  * 詳情頁上方的進度條：建立 → 送審 → 核准 → 結案（SAL-02）。
  * state：done 已完成、current 進行中、bad 退回或放棄、off 不會再走到、todo 還沒到。
  * 後端只有建立、送審、核准時間；退回與結案沒有時間，只顯示說明文字。
