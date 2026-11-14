@@ -26,6 +26,11 @@ export function formatDate(value) {
   return dayjs.utc(value).tz(DISPLAY_TIMEZONE).format('YYYY-MM-DD')
 }
 
+// 今天的台北日期「2026-03-12」，和日期欄位同格式，可以直接比較前後
+export function todayDate() {
+  return dayjs().tz(DISPLAY_TIMEZONE).format('YYYY-MM-DD')
+}
+
 // 「14:05」：頂部列的資料更新時間；傳入 Date 或 ISO 字串
 export function formatTime(value) {
   return value ? dayjs(value).tz(DISPLAY_TIMEZONE).format('HH:mm') : EMPTY

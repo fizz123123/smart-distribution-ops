@@ -38,6 +38,7 @@ const actions = computed(() => purchaseOrderActions(po.value, authStore))
 const isDraftLike = computed(() => ['DRAFT', 'RETURNED'].includes(po.value?.status))
 const steps = computed(() => (po.value ? purchaseOrderSteps(po.value) : []))
 const canViewOrders = authStore.hasPermission('SO_VIEW')
+const canViewReceipts = authStore.hasPermission('GOODS_RECEIPT_VIEW')
 
 // 待核准時，找出這張採購單對應的核准申請（只有有權核准的人查得到）
 const { data: pendingPage, reload: loadPending } = useAsync(
@@ -450,7 +451,16 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
             </thead>
             <tbody>
               <tr v-for="r in po.receipts" :key="r.id">
-                <td class="mono">{{ r.receiptNumber }}</td>
+                <td>
+                  <RouterLink
+                    v-if="canViewReceipts"
+                    :to="{ name: 'goodsReceiptDetail', params: { id: r.id } }"
+                    class="doc-link mono"
+                  >
+                    {{ r.receiptNumber }}
+                  </RouterLink>
+                  <span v-else class="mono">{{ r.receiptNumber }}</span>
+                </td>
                 <td class="mono">{{ formatDate(r.receivedDate) }}</td>
               </tr>
               <tr v-if="!po.receipts.length">

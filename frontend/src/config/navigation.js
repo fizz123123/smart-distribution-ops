@@ -45,11 +45,19 @@ export const navigation = [
     permission: 'PO_VIEW',
   },
   {
+    // 收貨入庫（WH-01）分成兩頁：待收貨只做收貨，收貨單查已過帳的紀錄；兩頁權限相同
     label: '庫存管理',
     icon: 'box',
-    to: '/inventory',
-    screen: 'WH-02',
-    permission: 'INVENTORY_VIEW',
+    children: [
+      { label: '庫存查詢', to: '/inventory', screen: 'WH-02', permission: 'INVENTORY_VIEW' },
+      { label: '待收貨', to: '/receiving', screen: 'WH-01', permission: 'GOODS_RECEIPT_VIEW' },
+      {
+        label: '收貨單',
+        to: '/goods-receipts',
+        screen: 'WH-01',
+        permission: 'GOODS_RECEIPT_VIEW',
+      },
+    ],
   },
   {
     label: '使用者與權限',
