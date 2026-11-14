@@ -156,6 +156,18 @@ const routes = [
         meta: { title: '商品庫存', navigation: findNavigationItem('WH-02') },
       },
       {
+        path: 'delivery-orders',
+        name: 'deliveryOrders',
+        component: () => import('@/views/deliveryOrders/DeliveryOrderListView.vue'),
+        meta: { title: '出貨單', navigation: findNavigationItem('WH-03') },
+      },
+      {
+        path: 'delivery-orders/:id(\\d+)',
+        name: 'deliveryOrderDetail',
+        component: () => import('@/views/deliveryOrders/DeliveryOrderDetailView.vue'),
+        meta: { title: '出貨單詳情', navigation: findNavigationItem('WH-03') },
+      },
+      {
         path: 'admin/users',
         name: 'users',
         component: () => import('@/views/users/UserListView.vue'),

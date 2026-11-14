@@ -60,6 +60,13 @@ export const navigation = [
     ],
   },
   {
+    label: '出貨管理',
+    icon: 'truck',
+    to: '/delivery-orders',
+    screen: 'WH-03',
+    permission: 'DO_VIEW',
+  },
+  {
     label: '使用者與權限',
     icon: 'gear',
     to: '/admin/users',

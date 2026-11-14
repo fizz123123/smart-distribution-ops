@@ -72,6 +72,8 @@ export function salesOrderActions(order, authStore) {
     cancel: draftLike && can('SO_UPDATE'),
     approve: status === 'PENDING_APPROVAL' && can('SO_APPROVE'),
     requestCancellation: status === 'APPROVED' && can('SO_CANCELLATION_CREATE'),
+    // 通知出貨由業務負責（docs/11 §7），只限已核准的訂單
+    notifyDelivery: status === 'APPROVED' && can('DO_CREATE'),
     // 轉採購單由採購負責（docs/11：建立關聯 PO 草稿），還要有尚待規劃的數量
     transferToPurchase:
       status === 'APPROVED' &&
