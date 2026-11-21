@@ -4,11 +4,12 @@ import { emptyLine } from '@/config/salesOrders'
 import { formatMoney } from '@/utils/format'
 
 // 訂單明細的編輯列：客戶料號、數量、單位，顯示目前生效的未稅單價與小計（只負責畫面）。
-// 選項由訂單對話框準備：itemOptions＝這位客戶啟用中的客戶料號，每筆附可用單位與生效價格。
+// 選項由訂單對話框準備：itemOptions＝這位客戶啟用中的客戶料號，每筆附可用單位、換算與生效價格。
+// 單位旁的小標籤是商品主檔的換算，例如箱旁邊的「50 支」；基準單位沒有標籤。
 const rows = defineModel({ type: Array, required: true })
 
 const props = defineProps({
-  itemOptions: { type: Array, default: () => [] }, // [{ id, label, units: [{ value, label, price }] }]
+  itemOptions: { type: Array, default: () => [] }, // [{ id, label, units: [{ value, label, factorText, price }] }]
   disabled: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
 })
@@ -70,16 +71,24 @@ const remove = (index) => rows.value.splice(index, 1)
           :disabled="disabled || !row.customerItemMappingId"
           :aria-label="`第 ${index + 1} 行單位`"
         >
+          <template #label="{ label }">
+            <span class="unit">
+              {{ label }}
+              <span v-if="unitOf(row)?.factorText" class="factor">{{
+                unitOf(row).factorText
+              }}</span>
+            </span>
+          </template>
           <el-option
             v-for="u in optionOf(row)?.units ?? []"
             :key="u.value"
             :label="u.label"
             :value="u.value"
           >
-            <span>{{ u.label }}</span>
-            <span class="option-hint">{{
-              u.price == null ? '無生效價格' : formatMoney(u.price)
-            }}</span>
+            <span class="unit in-option">
+              {{ u.label }}
+              <span v-if="u.factorText" class="factor">{{ u.factorText }}</span>
+            </span>
           </el-option>
         </el-select>
         <span class="num mono" :class="{ missing: row.unit && unitOf(row)?.price == null }">
@@ -122,7 +131,8 @@ const remove = (index) => rows.value.splice(index, 1)
 
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 2.4fr) 110px 110px 100px 110px 32px;
+  /* 單位欄要放得下換算標籤，例如「箱 50 支」 */
+  grid-template-columns: minmax(0, 2.4fr) 110px 150px 100px 110px 32px;
   gap: 8px;
   align-items: center;
   margin-bottom: 8px;
@@ -165,11 +175,31 @@ const remove = (index) => rows.value.splice(index, 1)
   color: var(--danger);
 }
 
-.option-hint {
-  float: right;
-  margin-left: 16px;
+/* 單位在左、換算標籤靠右，例如左邊「箱」、右邊「50 支」 */
+.unit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+}
+
+/* 下拉選項右側預留了 32px，標籤往右多推一些，才會貼近邊緣 */
+.unit.in-option {
+  width: calc(100% + 20px);
+  margin-right: -20px;
+}
+
+/* 單位換算的小標籤：微透明的綠底 */
+.factor {
+  flex: none;
+  padding: 0 6px;
+  border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--success) 12%, transparent);
   font-size: 12px;
-  color: var(--ink-3);
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--success);
 }
 
 .icon-btn {
