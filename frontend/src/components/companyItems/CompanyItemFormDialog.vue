@@ -7,6 +7,7 @@ import {
   submitCompanyItem,
   updateCompanyItem,
 } from '@/api/companyItems'
+import { fetchSuppliers } from '@/api/suppliers'
 import UnitConversionsEditor from '@/components/companyItems/UnitConversionsEditor.vue'
 import {
   conversionError,
@@ -14,19 +15,28 @@ import {
   formatFactor,
   preferredSupplierText,
 } from '@/config/companyItems'
+import { useAuthStore } from '@/stores/auth'
 
 // 新增／編輯商品對話框（MDM-02）。父元件用 ref 呼叫 openCreate()／openEdit(item)（item 是詳情資料），儲存成功後收到 saved 事件。
 // 新增、編輯都在同一個對話框改基本資料和單位換算（後端是兩支 API：先存基本資料，再整組取代單位換算）。
-// 編輯時依「狀態＋權限」決定哪些能改，不能改的反灰：草稿、退回可改全部；啟用中只能改單位換算。
+// 編輯時依「狀態＋權限」決定哪些能改，不能改的反灰：草稿、退回可改全部；啟用中只能改偏好供應商和單位換算。
 // 安全庫存不在這裡改，由採購主管在詳情頁另外修改並填原因。
-// 偏好供應商目前不能選，編輯時原值照送（後端收到 null 會清掉）。
+// 偏好供應商只能選啟用中的供應商（後端規則）；沒有查看供應商權限時只顯示目前的設定，原值照送（後端收到 null 會清掉）。
 defineProps({
   units: { type: Array, default: () => [] }, // 單位清單 [{ code, name }]
 })
 
 const emit = defineEmits(['saved'])
 
-const emptyForm = () => ({ itemCode: '', name: '', baseUnit: '', conversions: [] })
+const authStore = useAuthStore()
+
+const emptyForm = () => ({
+  itemCode: '',
+  name: '',
+  baseUnit: '',
+  preferredSupplierId: null,
+  conversions: [],
+})
 
 const isOpen = ref(false)
 const item = shallowRef(null) // null＝新增；有值＝編輯
@@ -37,6 +47,30 @@ const error = shallowRef(null)
 const conversionMessage = ref('')
 const canEditBasic = ref(true) // 公司料號、品名、庫存基準單位
 const canEditConversions = ref(true)
+const canEditSupplier = ref(false)
+
+// 偏好供應商的選項：啟用中的供應商。編輯時原本選的供應商可能已停用，補上才顯示得出名稱
+const suppliers = shallowRef([])
+const isLoadingSuppliers = ref(false)
+const supplierOptions = computed(() => {
+  const current = item.value?.preferredSupplier
+  return current && !suppliers.value.some((s) => s.id === current.id)
+    ? [current, ...suppliers.value]
+    : suppliers.value
+})
+
+async function loadSuppliers() {
+  if (!canEditSupplier.value) return
+  isLoadingSuppliers.value = true
+  try {
+    const page = await fetchSuppliers({ status: 'ACTIVE', page: 0, size: 100 })
+    suppliers.value = page.content
+  } catch (e) {
+    error.value = e
+  } finally {
+    isLoadingSuppliers.value = false
+  }
+}
 
 // 已有單位換算時不能改基準單位（既有倍率都以舊單位計算）
 const isBaseUnitLocked = computed(() => conversionRows(item.value).length > 0)
@@ -74,39 +108,43 @@ const conversionRows = (target) =>
     .filter((c) => !c.baseUnit)
     .map((c) => ({ unit: c.unit, factor: Number(c.factor) }))
 
-function reset(target, { basic = true, conversions = true } = {}) {
+function reset(target, { basic = true, conversions = true, supplier } = {}) {
   item.value = target
   canEditBasic.value = basic
   canEditConversions.value = conversions
+  // 新增時只看權限；編輯時由詳情頁依狀態與權限決定
+  canEditSupplier.value = supplier ?? authStore.hasPermission('SUPPLIER_VIEW')
   Object.assign(form, emptyForm())
   if (target) {
     Object.assign(form, {
       itemCode: target.itemCode,
       name: target.name,
       baseUnit: target.baseUnit,
+      preferredSupplierId: target.preferredSupplier?.id ?? null,
       conversions: conversionRows(target),
     })
   }
   error.value = null
   conversionMessage.value = ''
   isOpen.value = true
+  loadSuppliers()
 }
 
 const openCreate = () => reset(null)
-// editable：{ basic, conversions }，由詳情頁依狀態與權限決定
+// editable：{ basic, conversions, supplier }，由詳情頁依狀態與權限決定
 const openEdit = (target, editable) => reset(target, editable)
 
 const lead = computed(() => {
   if (!item.value) return '商品將先儲存為草稿，送審並經採購主管核准後，即可在訂單與採購單中使用。'
   if (canEditBasic.value) return '修改完成後請送審，經採購主管核准後生效。'
-  return '商品已啟用，公司料號、品名、庫存基準單位不能修改；單位換算的修改會寫入異動紀錄。'
+  return '商品已啟用，公司料號、品名、庫存基準單位不能修改；偏好供應商、單位換算的修改會寫入異動紀錄。'
 })
 
 const payload = () => ({
   itemCode: form.itemCode.trim().toUpperCase(),
   name: form.name.trim(),
   baseUnit: form.baseUnit,
-  preferredSupplierId: item.value?.preferredSupplier?.id ?? null,
+  preferredSupplierId: form.preferredSupplierId,
 })
 
 async function save(submitAfterSave) {
@@ -158,7 +196,7 @@ async function save(submitAfterSave) {
   })
 }
 
-// 編輯：只送有改、而且能改的部分
+// 編輯：只送有改、而且能改的部分。基本資料和偏好供應商是同一支 API（啟用中只能改偏好供應商）
 async function saveEdit() {
   const original = item.value
   const basicChanged =
@@ -166,6 +204,9 @@ async function saveEdit() {
     (payload().itemCode !== original.itemCode ||
       payload().name !== original.name ||
       payload().baseUnit !== original.baseUnit)
+  const supplierChanged =
+    canEditSupplier.value && form.preferredSupplierId !== (original.preferredSupplier?.id ?? null)
+  const infoChanged = basicChanged || supplierChanged
   const conversionsChanged =
     canEditConversions.value &&
     JSON.stringify(conversionPayload(form.conversions)) !==
@@ -179,7 +220,7 @@ async function saveEdit() {
     ? conversionError(form.conversions, form.baseUnit)
     : ''
   if (conversionMessage.value) return
-  if (!basicChanged && !conversionsChanged) {
+  if (!infoChanged && !conversionsChanged) {
     isOpen.value = false
     return
   }
@@ -188,7 +229,7 @@ async function saveEdit() {
   error.value = null
   let saved = original
   try {
-    if (basicChanged) {
+    if (infoChanged) {
       saved = await updateCompanyItem(original.id, { ...payload(), version: saved.version })
     }
   } catch (e) {
@@ -206,7 +247,7 @@ async function saveEdit() {
       })
     } catch (e) {
       // 基本資料沒改時留在對話框讓使用者修正；已存了基本資料就關掉，由詳情頁提示哪一塊沒存成功
-      if (!basicChanged) {
+      if (!infoChanged) {
         error.value = e
         isSubmitting.value = false
         return
@@ -300,10 +341,28 @@ defineExpose({ openCreate, openEdit })
         <el-input id="item-name" v-model="form.name" maxlength="200" :disabled="!canEditBasic" />
       </el-form-item>
 
-      <el-form-item for="item-supplier">
+      <el-form-item for="item-supplier" :error="fieldErrorOf('preferredSupplierId')">
         <template #label>偏好供應商<span class="opt">選填</span></template>
-        <el-input id="item-supplier" :model-value="preferredSupplierText(item)" disabled />
-        <div class="help">作為建立採購單時的預設供應商。目前無法選擇，系統開放後即可設定。</div>
+        <el-select
+          v-if="canEditSupplier"
+          id="item-supplier"
+          v-model="form.preferredSupplierId"
+          placeholder="未設定"
+          filterable
+          clearable
+          :loading="isLoadingSuppliers"
+          style="width: 100%"
+          @clear="form.preferredSupplierId = null"
+        >
+          <el-option
+            v-for="s in supplierOptions"
+            :key="s.id"
+            :label="`${s.supplierCode} ${s.name}`"
+            :value="s.id"
+          />
+        </el-select>
+        <el-input v-else id="item-supplier" :model-value="preferredSupplierText(item)" disabled />
+        <div class="help">作為建立採購單時的預設供應商，只能選啟用中的供應商。</div>
       </el-form-item>
 
       <el-form-item for="item-safety-stock">

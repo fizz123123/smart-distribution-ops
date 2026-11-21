@@ -130,6 +130,7 @@ function openEdit() {
   formDialog.value.openEdit(item.value, {
     basic: actions.value.edit,
     conversions: actions.value.editConversions,
+    supplier: actions.value.editSupplier,
   })
 }
 </script>

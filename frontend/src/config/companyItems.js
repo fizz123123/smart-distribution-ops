@@ -72,7 +72,7 @@ export const conversionPayload = (rows) =>
  * 商品在目前狀態下、目前使用者能做哪些操作（MDM-02）。清單的「⋯」選單和詳情頁共用。
  * 依後端規則：草稿與退回可改料號、品名、基準單位並送審；啟用中鎖定這三項，但可改單位換算、可停用；
  * 待核准與停用期間不能改單位換算；停用中可重新啟用。安全庫存不限狀態，只看權限（採購主管）。
- * 偏好供應商目前暫時不能選（業務沒有查看供應商的權限），所以啟用中的基本資料沒有可改的欄位。
+ * 偏好供應商和單位換算一樣，啟用中也能直接改（後端寫入異動紀錄）；要能查看供應商才選得到。
  */
 export function companyItemActions(item, authStore) {
   if (!item) return {}
@@ -81,6 +81,10 @@ export function companyItemActions(item, authStore) {
   return {
     edit: ['DRAFT', 'RETURNED'].includes(status) && can('COMPANY_ITEM_UPDATE'),
     editConversions: ['DRAFT', 'RETURNED', 'ACTIVE'].includes(status) && can('COMPANY_ITEM_UPDATE'),
+    editSupplier:
+      ['DRAFT', 'RETURNED', 'ACTIVE'].includes(status) &&
+      can('COMPANY_ITEM_UPDATE') &&
+      can('SUPPLIER_VIEW'),
     submit: ['DRAFT', 'RETURNED'].includes(status) && can('COMPANY_ITEM_SUBMIT'),
     deactivate: status === 'ACTIVE' && can('COMPANY_ITEM_STATUS_MANAGE'),
     activate: status === 'INACTIVE' && can('COMPANY_ITEM_STATUS_MANAGE'),
