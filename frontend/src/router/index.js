@@ -81,7 +81,7 @@ const routes = [
         path: 'company-items',
         name: 'companyItems',
         component: () => import('@/views/companyItems/CompanyItemListView.vue'),
-        meta: { title: '商品管理', navigation: findNavigationItem('MDM-02') },
+        meta: { title: '商品清單', navigation: findNavigationItem('MDM-02') },
       },
       {
         path: 'company-items/:id(\\d+)',
@@ -93,7 +93,7 @@ const routes = [
         path: 'suppliers',
         name: 'suppliers',
         component: () => import('@/views/suppliers/SupplierListView.vue'),
-        meta: { title: '供應商管理', navigation: findNavigationItem('MDM-04') },
+        meta: { title: '供應商名單', navigation: findNavigationItem('MDM-04') },
       },
       {
         path: 'suppliers/:id(\\d+)',

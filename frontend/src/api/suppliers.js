@@ -2,7 +2,7 @@
 // 欄位依後端 DTO：SupplierResponse、CreateSupplierRequest、UpdateSupplierRequest…
 import http from './http'
 
-// GET /suppliers?keyword=&status=&page=&size=：供應商管理（分頁，一頁最多 100 筆）
+// GET /suppliers?keyword=&status=&page=&size=：供應商名單（分頁，一頁最多 100 筆）
 export async function fetchSuppliers(params = { page: 0, size: 100 }) {
   const { data } = await http.get('/suppliers', { params })
   return data

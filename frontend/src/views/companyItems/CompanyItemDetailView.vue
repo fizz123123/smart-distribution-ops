@@ -49,7 +49,7 @@ const statusNotice = computed(() => {
     case 'DRAFT':
       return '這是草稿，資料確認後請送審。'
     case 'PENDING_APPROVAL':
-      return '等待業務主管核准。核准前不能修改，核准後才能在訂單與採購單中使用。'
+      return '等待採購主管核准。核准前不能修改，核准後才能在訂單與採購單中使用。'
     case 'INACTIVE':
       return '已停用：新的訂單與採購單不能選用這項商品，舊單據與歷史資料都保留。'
     default:
@@ -91,7 +91,7 @@ const version = () => item.value.version
 async function handleSubmit() {
   await run(
     () => submitCompanyItem(itemId.value, { version: version() }),
-    `${item.value.itemCode} 已送審，等待業務主管核准`,
+    `${item.value.itemCode} 已送審，等待採購主管核准`,
   )
   if (commandError.value) notify.error(commandError.value.message)
 }
@@ -158,7 +158,7 @@ function openEdit() {
           <AppIcon
             name="ret"
             :size="15"
-          />主管已退回，請修改後重新送審。退回原因請洽核准的業務主管。
+          />主管已退回，請修改後重新送審。退回原因請洽核准的採購主管。
         </p>
         <p v-else-if="statusNotice" class="notice" role="status">
           <AppIcon name="info" :size="15" />{{ statusNotice }}

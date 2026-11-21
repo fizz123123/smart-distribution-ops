@@ -104,7 +104,7 @@ function handleSaved(saved) {
     <template v-else-if="supplier">
       <header class="page-head">
         <nav class="crumb" aria-label="頁面位置">
-          <RouterLink :to="{ name: 'suppliers' }">供應商管理</RouterLink>
+          <RouterLink :to="{ name: 'suppliers' }">供應商名單</RouterLink>
           <span aria-hidden="true">›</span>
           <span class="mono" aria-current="page">{{ supplier.supplierCode }}</span>
         </nav>

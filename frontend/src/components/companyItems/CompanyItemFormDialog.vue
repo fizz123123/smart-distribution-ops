@@ -97,8 +97,8 @@ const openCreate = () => reset(null)
 const openEdit = (target, editable) => reset(target, editable)
 
 const lead = computed(() => {
-  if (!item.value) return '商品將先儲存為草稿，送審並經業務主管核准後，即可在訂單與採購單中使用。'
-  if (canEditBasic.value) return '修改完成後請送審，經業務主管核准後生效。'
+  if (!item.value) return '商品將先儲存為草稿，送審並經採購主管核准後，即可在訂單與採購單中使用。'
+  if (canEditBasic.value) return '修改完成後請送審，經採購主管核准後生效。'
   return '商品已啟用，公司料號、品名、庫存基準單位不能修改；單位換算的修改會寫入異動紀錄。'
 })
 
