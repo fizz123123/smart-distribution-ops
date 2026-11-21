@@ -1,8 +1,8 @@
 // 狀態代碼 → 中文標籤與色調。代碼依團隊文件 05、10、11 號。
-// tone：danger 紅、warning 橘、info 藍、success 綠、neutral 灰、strong 深藍。
+// tone：danger 紅、warning 琥珀、info 藍、success 綠、neutral 灰、strong 深藍、draft 草稿藍。
 
 const common = {
-  DRAFT: { label: '草稿', tone: 'neutral' },
+  DRAFT: { label: '草稿', tone: 'draft' },
   PENDING_APPROVAL: { label: '待核准', tone: 'warning' },
   RETURNED: { label: '已退回', tone: 'danger' },
 }
