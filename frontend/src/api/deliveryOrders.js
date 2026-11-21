@@ -31,7 +31,7 @@ export async function withdrawDeliveryOrder(id, { version }) {
   return data
 }
 
-// 作廢：POST /delivery-orders/{id}/void（待揀貨、待交車可以作廢；待交車的出貨單 PDF 一起作廢）
+// 作廢：POST /delivery-orders/{id}/void（待揀貨、待出貨可以作廢；待出貨的出貨單 PDF 一起作廢）
 export async function voidDeliveryOrder(id, { reason, version }) {
   const { data } = await http.post(`/delivery-orders/${id}/void`, { reason, version })
   return data

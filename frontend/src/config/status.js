@@ -53,7 +53,7 @@ export const statusMaps = {
   },
   do: {
     DRAFT: { label: '待揀貨', tone: 'neutral' },
-    READY: { label: '待交車', tone: 'info' },
+    READY: { label: '待出貨', tone: 'info' },
     POSTED: { label: '已出貨', tone: 'strong' },
     VOIDED: { label: '已作廢', tone: 'neutral' },
   },
