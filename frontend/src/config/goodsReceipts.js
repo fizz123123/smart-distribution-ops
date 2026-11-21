@@ -61,8 +61,8 @@ export const goodsReceiptsList = {
   sortFields: [
     { label: '收貨編號', key: 'receiptNumber', asc: '舊→新', desc: '新→舊' },
     { label: '到貨日', key: 'receivedDate', asc: '早→晚', desc: '晚→早' },
-    // 後端欄位是收貨單關聯的採購單編號；同一張採購單分次收的收貨單會排在一起
-    { label: 'PO 編號', key: 'purchaseOrder.poNumber', asc: '舊→新', desc: '新→舊' },
+    // 同一張採購單分次收的收貨單會排在一起
+    { label: 'PO 編號', key: 'poNumber', asc: '舊→新', desc: '新→舊' },
   ],
   defaultSort: { key: 'receiptNumber', direction: 'desc' },
   tabs: [],

@@ -79,11 +79,12 @@ const approvalId = computed(
     )?.id ?? null,
 )
 
-// 關聯單據：這張訂單的出貨單（GET /delivery-orders?salesOrderId=，D-075），依通知先後由後端排序。
-// 要同時能看出貨單才查（採購看得到訂單、看不到出貨單）
+// 關聯單據：這張訂單的出貨單（GET /delivery-orders?salesOrderId=，D-075），依出貨單編號由小到大，
+// 也就是通知先後。要同時能看出貨單才查（採購看得到訂單、看不到出貨單）
 const canViewDeliveries = authStore.hasPermission('DO_VIEW')
 const { data: deliveryPage, reload: loadDeliveries } = useAsync(
-  () => fetchDeliveryOrders({ salesOrderId: orderId.value, page: 0, size: 100, sort: 'id,asc' }),
+  () =>
+    fetchDeliveryOrders({ salesOrderId: orderId.value, page: 0, size: 100, sort: 'doNumber,asc' }),
   { immediate: false },
 )
 

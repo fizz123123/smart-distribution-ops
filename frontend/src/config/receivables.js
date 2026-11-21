@@ -41,8 +41,6 @@ export const receivablesList = {
   sortFields: [
     { label: '到期日', key: 'dueDate', asc: '早→晚', desc: '晚→早' },
     { label: '應收編號', key: 'receivableNumber', asc: '舊→新', desc: '新→舊' },
-    { label: '出貨日', key: 'actualShipmentDate', asc: '早→晚', desc: '晚→早' },
-    { label: '含稅金額', key: 'totalAmount', asc: '小→大', desc: '大→小' },
   ],
   defaultSort: { key: 'dueDate', direction: 'asc' }, // 最該收的排最前面
   columns: [
