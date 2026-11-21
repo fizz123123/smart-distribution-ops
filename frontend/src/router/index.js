@@ -168,6 +168,30 @@ const routes = [
         meta: { title: '出貨單詳情', navigation: findNavigationItem('WH-03') },
       },
       {
+        path: 'receivables',
+        name: 'receivables',
+        component: () => import('@/views/receivables/ReceivableListView.vue'),
+        meta: { title: '應收帳款', navigation: findNavigationItem('FIN-01') },
+      },
+      {
+        path: 'receivables/:id(\\d+)',
+        name: 'receivableDetail',
+        component: () => import('@/views/receivables/ReceivableDetailView.vue'),
+        meta: { title: '應收帳款詳情', navigation: findNavigationItem('FIN-01') },
+      },
+      {
+        path: 'payments',
+        name: 'payments',
+        component: () => import('@/views/payments/PaymentListView.vue'),
+        meta: { title: '收款單', navigation: findNavigationItem('FIN-02') },
+      },
+      {
+        path: 'payments/:id(\\d+)',
+        name: 'paymentDetail',
+        component: () => import('@/views/payments/PaymentDetailView.vue'),
+        meta: { title: '收款單詳情', navigation: findNavigationItem('FIN-02') },
+      },
+      {
         path: 'admin/users',
         name: 'users',
         component: () => import('@/views/users/UserListView.vue'),

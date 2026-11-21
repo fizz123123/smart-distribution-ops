@@ -21,11 +21,12 @@ import { formatMoney, pad2 } from '@/utils/format'
 // doc 欄可設 plainFont：連結用一般字體，適合中文名稱（預設是等寬字，適合編號）。
 // rowKey(row) 是這一列的唯一值；同一筆資料拆成多列時才需要，沒有就用 row.id。
 // 欄位可設 width（例如 "38%"）；沒設的欄位平分剩下的寬度。sub 是第二行小字，太長會顯示「…」，滑過看全文。
+// 欄位可設 tone(row) 回傳 danger 或 warning，這一格的字改成紅色或橘色（例如到期日）。
 //
 // 兩種清單：
 // - 一般（預設）：load() 一次取回，分頁籤用 filter(row)、搜尋比對整列文字，都在前端處理。
 // - 後端分頁（config.paged）：分頁、搜尋、狀態都交給後端。load({ page, size, keyword, status }) 回傳後端分頁結果；
-//   分頁籤設 status（一個分頁籤一個狀態，沒有 status 就是全部）。分頁籤的筆數各查一次 size=1 取 totalElements，
+//   分頁籤設 status（一個分頁籤一個狀態，沒有 status 就是全部）；不是狀態的條件放 params（例如 { dueStatus }）。分頁籤的筆數各查一次 size=1 取 totalElements，
 //   查筆數用 count（沒給就用 load）；load 會另外查其他資料時，傳只查清單的 count 比較省。
 //   config.sortFields [{ label, key, asc, desc }] 會在右上顯示兩個排序下拉選單：依什麼排、順序（asc、desc 是
 //   兩種順序的文字，例如「早→晚」）；config.defaultSort { key, direction } 是預設。load 多收到後端的 sort
@@ -54,6 +55,7 @@ const queryOf = (index, page, size) => ({
   size,
   keyword: appliedKeyword.value || undefined,
   status: props.config.tabs[index]?.status,
+  ...props.config.tabs[index]?.params,
   sort: sortField.value ? `${sortKey.value},${sortDirection.value}` : undefined,
 })
 
@@ -300,6 +302,7 @@ defineExpose({ reload })
                   date: c.type === 'date',
                   'text-right': c.align === 'right',
                   mono: c.type === 'mono' || c.mono,
+                  [`tone-${c.tone?.(row)}`]: c.tone?.(row),
                 }"
               >
                 <template v-if="c.type === 'doc'">
@@ -440,6 +443,16 @@ defineExpose({ reload })
 .btn.add {
   min-width: 0;
   justify-content: center;
+}
+
+td.tone-danger {
+  font-weight: 600;
+  color: var(--danger);
+}
+
+td.tone-warning {
+  font-weight: 600;
+  color: var(--warning);
 }
 
 .tabs {

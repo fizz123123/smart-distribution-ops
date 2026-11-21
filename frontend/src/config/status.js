@@ -66,7 +66,7 @@ export const statusMaps = {
   },
   receivable: {
     PENDING_CONFIRMATION: { label: '待確認', tone: 'warning' },
-    OPEN: { label: '未收', tone: 'info' },
+    OPEN: { label: '未收款', tone: 'info' },
     PARTIALLY_PAID: { label: '部分收款', tone: 'info' },
     PAID: { label: '已結清', tone: 'success' },
   },
