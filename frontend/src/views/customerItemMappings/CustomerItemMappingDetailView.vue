@@ -13,6 +13,7 @@ import { fetchCustomerPrices, revokeCustomerPrice } from '@/api/customerPrices'
 import { fetchCustomers } from '@/api/customers'
 import { fetchUnits } from '@/api/units'
 import AppIcon from '@/components/AppIcon.vue'
+import RecordInfo from '@/components/RecordInfo.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import CustomerItemMappingFormDialog from '@/components/customerItemMappings/CustomerItemMappingFormDialog.vue'
 import CustomerItemMappingReasonDialogs from '@/components/customerItemMappings/CustomerItemMappingReasonDialogs.vue'
@@ -180,6 +181,7 @@ function handlePriceSaved(price) {
         </nav>
         <h1>
           {{ mapping.customer.name }}
+          <span class="mono code">{{ mapping.customerItemCode }}</span>
           <StatusTag map="master" :code="mapping.status" />
         </h1>
         <!-- 狀態提示用一行彩色字，不用底色框；退回意見目前沒有提供給建立者的 API，先請使用者洽核准主管 -->
@@ -194,11 +196,8 @@ function handlePriceSaved(price) {
         </p>
       </header>
 
-      <section class="card info" aria-labelledby="info-title">
+      <section class="card info" aria-label="客戶料號資料">
         <div class="info-head">
-          <div class="title-group">
-            <h2 id="info-title" class="section-title">基本資料</h2>
-          </div>
           <div class="actions">
             <button
               v-if="actions.deactivate"
@@ -230,38 +229,46 @@ function handlePriceSaved(price) {
           </div>
         </div>
 
-        <!-- 只有四個欄位，一排放完，不留大片空白 -->
-        <dl class="facts">
-          <div>
-            <dt>客戶</dt>
-            <dd>
-              {{ mapping.customer.name }}
-              <span class="mono sub">{{ mapping.customer.customerCode }}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>對應商品</dt>
-            <dd>
-              {{ mapping.companyItem.name }}
-              <span class="mono sub">{{ mapping.companyItem.itemCode }}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>客戶料號</dt>
-            <dd class="mono">{{ mapping.customerItemCode }}</dd>
-          </div>
-          <div>
-            <dt>庫存基準單位</dt>
-            <dd>{{ unitLabel(units, mapping.companyItem.baseUnit) }}</dd>
-          </div>
-          <div>
-            <dt>建立日期</dt>
-            <dd class="mono">{{ formatDate(mapping.createdAt) }}</dd>
-          </div>
-          <div>
-            <dt>最後更新</dt>
-            <dd class="mono">{{ formatDate(mapping.updatedAt) }}</dd>
-          </div>
+        <!-- 排法同客戶詳情：客戶、對應商品左右並排，窄螢幕改上下排 -->
+        <div class="groups">
+          <section class="group" aria-labelledby="customer-title">
+            <h3 id="customer-title" class="group-title">客戶</h3>
+            <dl class="pairs">
+              <div>
+                <dt>客戶名稱</dt>
+                <dd>{{ mapping.customer.name }}</dd>
+              </div>
+              <div>
+                <dt>客戶編號</dt>
+                <dd class="mono">{{ mapping.customer.customerCode }}</dd>
+              </div>
+              <div>
+                <dt>客戶料號</dt>
+                <dd class="mono">{{ mapping.customerItemCode }}</dd>
+              </div>
+            </dl>
+          </section>
+          <section class="group" aria-labelledby="item-title">
+            <h3 id="item-title" class="group-title">對應商品</h3>
+            <dl class="pairs">
+              <div>
+                <dt>品名</dt>
+                <dd>{{ mapping.companyItem.name }}</dd>
+              </div>
+              <div>
+                <dt>公司料號</dt>
+                <dd class="mono">{{ mapping.companyItem.itemCode }}</dd>
+              </div>
+              <div>
+                <dt>庫存基準單位</dt>
+                <dd>{{ unitLabel(units, mapping.companyItem.baseUnit) }}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+
+        <dl class="record-line">
+          <RecordInfo :created-at="mapping.createdAt" :updated-at="mapping.updatedAt" />
         </dl>
       </section>
 
@@ -416,6 +423,12 @@ function handlePriceSaved(price) {
   color: var(--accent-strong);
 }
 
+.page-head h1 .code {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
 .info {
   padding: 20px 24px 22px;
 }
@@ -424,16 +437,8 @@ function handlePriceSaved(price) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.section-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ink);
 }
 
 .actions {
@@ -484,26 +489,57 @@ function handlePriceSaved(price) {
   gap: 4px 14px;
 }
 
-/* 四個欄位一排 */
-.facts {
+/* 基本資料：同客戶詳情，兩組左右並排、欄位名在左 */
+.groups {
   display: grid;
-  grid-template-columns: 1.2fr 1.4fr 1fr 0.8fr;
-  gap: 18px 40px;
-  margin: 18px 0 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 18px;
 }
 
-.facts dt {
-  margin-bottom: 4px;
+.group:first-child {
+  padding-right: 28px;
+}
+
+.group + .group {
+  padding-left: 28px;
+  border-left: 1px solid var(--line);
+}
+
+.group-title {
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pairs {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.pairs > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+}
+
+.pairs dt {
   font-size: 12px;
   color: var(--ink-3);
 }
 
-.facts dd {
+.pairs dd {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--ink);
   overflow-wrap: anywhere;
+}
+
+.record-line {
+  margin: 12px 0 0;
 }
 
 .link-btn {
@@ -519,14 +555,6 @@ function handlePriceSaved(price) {
 
 .link-btn:hover {
   text-decoration: underline;
-}
-
-.sub {
-  display: block;
-  margin-top: 2px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--ink-3);
 }
 
 .head-note {
@@ -572,8 +600,20 @@ function handlePriceSaved(price) {
 }
 
 @media (max-width: 640px) {
-  .facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .group:first-child {
+    padding-right: 0;
+    padding-bottom: 16px;
+  }
+
+  .group + .group {
+    padding-top: 16px;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
   }
 }
 </style>
