@@ -24,11 +24,11 @@ export async function createSupplier(body) {
 }
 
 /**
- * 修改供應商：PATCH /suppliers/{id}（須送出全部可編輯欄位；空的欄位送 null）
+ * 修改供應商：PUT /suppliers/{id}（須送出全部可編輯欄位；空的欄位送 null）
  * 草稿、退回可改全部欄位；啟用中只能改聯絡資料，名稱與統編鎖定
  */
 export async function updateSupplier(id, body) {
-  const { data } = await http.patch(`/suppliers/${id}`, body)
+  const { data } = await http.put(`/suppliers/${id}`, body)
   return data
 }
 

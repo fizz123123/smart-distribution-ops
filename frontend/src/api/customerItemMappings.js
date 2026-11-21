@@ -24,9 +24,9 @@ export async function createCustomerItemMapping(body) {
   return data
 }
 
-// 修改客戶料號：PATCH /customer-item-mappings/{id}（只有草稿與退回可以改；啟用後三個欄位都鎖定）
+// 修改客戶料號：PUT /customer-item-mappings/{id}（只有草稿與退回可以改；啟用後三個欄位都鎖定）
 export async function updateCustomerItemMapping(id, body) {
-  const { data } = await http.patch(`/customer-item-mappings/${id}`, body)
+  const { data } = await http.put(`/customer-item-mappings/${id}`, body)
   return data
 }
 

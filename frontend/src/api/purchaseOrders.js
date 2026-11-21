@@ -25,9 +25,9 @@ export async function createPurchaseOrder(body) {
   return data
 }
 
-// 修改草稿：PATCH /purchase-orders/{id}（只限草稿與退回；整份取代，明細全部重新送出）
+// 修改草稿：PUT /purchase-orders/{id}（只限草稿與退回；整份取代，明細全部重新送出）
 export async function updatePurchaseOrder(id, body) {
-  const { data } = await http.patch(`/purchase-orders/${id}`, body)
+  const { data } = await http.put(`/purchase-orders/${id}`, body)
   return data
 }
 

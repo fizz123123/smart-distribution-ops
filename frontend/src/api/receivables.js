@@ -35,12 +35,12 @@ export async function confirmReceivable(
   return data
 }
 
-// 更正外部發票：PATCH /receivables/{id}/external-invoice（已確認後，只能改號碼與日期，要填原因）
+// 更正外部發票：PUT /receivables/{id}/external-invoice（已確認後，只能改號碼與日期，要填原因）
 export async function correctExternalInvoice(
   id,
   { externalInvoiceNumber, externalInvoiceDate, reason, version },
 ) {
-  const { data } = await http.patch(`/receivables/${id}/external-invoice`, {
+  const { data } = await http.put(`/receivables/${id}/external-invoice`, {
     externalInvoiceNumber,
     externalInvoiceDate,
     reason,

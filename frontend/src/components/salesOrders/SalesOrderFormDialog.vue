@@ -207,9 +207,14 @@ async function save(submitAfterSave) {
   const created = !order.value
   let saved
   try {
+    // 修改是整份取代，訂單日期必填；表單還沒有這個欄位，先沿用原本的日期
     saved = created
       ? await createSalesOrder(payload())
-      : await updateSalesOrder(order.value.id, { ...payload(), version: order.value.version })
+      : await updateSalesOrder(order.value.id, {
+          ...payload(),
+          orderDate: order.value.orderDate,
+          version: order.value.version,
+        })
   } catch (e) {
     error.value = e
     isSubmitting.value = false

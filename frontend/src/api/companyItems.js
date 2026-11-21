@@ -24,11 +24,11 @@ export async function createCompanyItem(body) {
 }
 
 /**
- * 修改商品：PATCH /company-items/{id}（須送出全部可編輯欄位；偏好供應商送 null 代表清空）
+ * 修改商品：PUT /company-items/{id}（須送出全部可編輯欄位；偏好供應商送 null 代表清空）
  * 草稿、退回可改料號、品名、基準單位；已設定單位換算時不能改基準單位
  */
 export async function updateCompanyItem(id, body) {
-  const { data } = await http.patch(`/company-items/${id}`, body)
+  const { data } = await http.put(`/company-items/${id}`, body)
   return data
 }
 
