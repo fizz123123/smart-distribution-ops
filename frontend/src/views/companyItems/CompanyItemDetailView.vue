@@ -11,6 +11,7 @@ import {
 } from '@/api/companyItems'
 import { fetchUnits } from '@/api/units'
 import AppIcon from '@/components/AppIcon.vue'
+import RecordInfo from '@/components/RecordInfo.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import CompanyItemFormDialog from '@/components/companyItems/CompanyItemFormDialog.vue'
 import CompanyItemMappingsSection from '@/components/companyItems/CompanyItemMappingsSection.vue'
@@ -23,7 +24,6 @@ import {
   unitLabel,
 } from '@/config/companyItems'
 import { useAuthStore } from '@/stores/auth'
-import { formatDate } from '@/utils/format'
 import { notify } from '@/utils/notify'
 
 // 商品詳情（MDM-02）：基本資料、目前庫存與安全庫存、單位換算、客戶料號對應。
@@ -144,12 +144,13 @@ function openEdit() {
     <template v-else-if="item">
       <header class="page-head">
         <nav class="crumb" aria-label="頁面位置">
-          <RouterLink :to="{ name: 'companyItems' }">商品管理</RouterLink>
+          <RouterLink :to="{ name: 'companyItems' }">商品清單</RouterLink>
           <span aria-hidden="true">›</span>
           <span class="mono" aria-current="page">{{ item.itemCode }}</span>
         </nav>
         <h1>
           {{ item.name }}
+          <span class="mono code">{{ item.itemCode }}</span>
           <StatusTag map="master" :code="item.status" />
         </h1>
         <!-- 狀態提示用一行彩色字，不用底色框；退回意見目前沒有提供給建立者的 API，先請使用者洽核准主管 -->
@@ -164,11 +165,8 @@ function openEdit() {
         </p>
       </header>
 
-      <section class="card info" aria-labelledby="info-title">
+      <section class="card info" aria-label="商品資料">
         <div class="info-head">
-          <div class="title-group">
-            <h2 id="info-title" class="section-title">基本資料</h2>
-          </div>
           <div class="actions">
             <button
               v-if="actions.deactivate"
@@ -205,83 +203,80 @@ function openEdit() {
           </div>
         </div>
 
-        <!-- 排法和新增商品視窗一樣：安全庫存、單位換算也放在這裡，不另外分卡片 -->
-        <!-- 四格一排：一般欄位各佔兩格（跟新增視窗一樣兩欄），庫存四個數字各佔一格排成一排 -->
-        <dl class="facts">
-          <div class="half">
-            <dt>公司料號</dt>
-            <dd class="mono">{{ item.itemCode }}</dd>
-          </div>
-          <div class="half">
-            <dt>庫存基準單位</dt>
-            <dd>{{ baseUnitText }}</dd>
-          </div>
-          <div class="full">
-            <dt>品名</dt>
-            <dd>{{ item.name }}</dd>
-          </div>
-          <div class="half">
-            <dt>偏好供應商</dt>
-            <dd>{{ preferredSupplierText(item) }}</dd>
-          </div>
-          <div class="half">
-            <dt>單位換算</dt>
-            <dd>
-              <template v-if="conversions.length">
-                <span v-for="(c, i) in conversions" :key="c.unit">
-                  <template v-if="i">、</template>1 {{ unitLabel(units, c.unit) }}＝{{
-                    formatFactor(c.factor)
-                  }}
+        <!-- 排法同客戶詳情：基本資料、庫存左右並排，窄螢幕改上下排 -->
+        <div class="groups">
+          <section class="group" aria-labelledby="basic-title">
+            <h3 id="basic-title" class="group-title">基本資料</h3>
+            <dl class="pairs">
+              <div>
+                <dt>公司料號</dt>
+                <dd class="mono">{{ item.itemCode }}</dd>
+              </div>
+              <div>
+                <dt>品名</dt>
+                <dd>{{ item.name }}</dd>
+              </div>
+              <div>
+                <dt>庫存基準單位</dt>
+                <dd>{{ baseUnitText }}</dd>
+              </div>
+              <div>
+                <dt>單位換算</dt>
+                <dd>
+                  <template v-if="conversions.length">
+                    <span v-for="(c, i) in conversions" :key="c.unit">
+                      <template v-if="i">、</template>1 {{ unitLabel(units, c.unit) }}＝{{
+                        formatFactor(c.factor)
+                      }}
+                      {{ baseUnitText }}
+                    </span>
+                  </template>
+                  <span v-else class="muted">尚未設定</span>
+                </dd>
+              </div>
+              <div>
+                <dt>偏好供應商</dt>
+                <dd>{{ preferredSupplierText(item) }}</dd>
+              </div>
+            </dl>
+          </section>
+          <section class="group" aria-labelledby="stock-title">
+            <h3 id="stock-title" class="group-title">庫存</h3>
+            <dl class="pairs">
+              <div>
+                <dt>安全庫存</dt>
+                <dd class="nums">
+                  {{ formatFactor(item.inventoryPolicy?.safetyStockBaseQty ?? 0) }}
                   {{ baseUnitText }}
-                </span>
-              </template>
-              <span v-else class="muted">尚未設定</span>
-            </dd>
-          </div>
-          <div>
-            <dt>安全庫存</dt>
-            <dd>
-              <span class="qty">{{
-                formatFactor(item.inventoryPolicy?.safetyStockBaseQty ?? 0)
-              }}</span>
-              <span class="unit">{{ baseUnitText }}</span>
-              <button
-                v-if="actions.safetyStock"
-                type="button"
-                class="link-btn"
-                @click="open('safetyStock')"
-              >
-                修改<span class="sr-only">安全庫存</span>
-              </button>
-            </dd>
-          </div>
-          <!-- 現有、已預留、可用先固定顯示 0，M03 接上庫存查詢後再顯示實際數量 -->
-          <div>
-            <dt>現有</dt>
-            <dd>
-              <span class="qty">0</span> <span class="unit">{{ baseUnitText }}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>已預留</dt>
-            <dd>
-              <span class="qty">0</span> <span class="unit">{{ baseUnitText }}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>可用</dt>
-            <dd>
-              <span class="qty">0</span> <span class="unit">{{ baseUnitText }}</span>
-            </dd>
-          </div>
-          <div class="half">
-            <dt>建立日期</dt>
-            <dd class="mono">{{ formatDate(item.createdAt) }}</dd>
-          </div>
-          <div class="half">
-            <dt>最後更新</dt>
-            <dd class="mono">{{ formatDate(item.updatedAt) }}</dd>
-          </div>
+                  <button
+                    v-if="actions.safetyStock"
+                    type="button"
+                    class="link-btn"
+                    @click="open('safetyStock')"
+                  >
+                    修改<span class="sr-only">安全庫存</span>
+                  </button>
+                </dd>
+              </div>
+              <!-- 現有、已預留、可用先固定顯示 0，M03 接上庫存查詢後再顯示實際數量 -->
+              <div>
+                <dt>現有</dt>
+                <dd class="nums">0 {{ baseUnitText }}</dd>
+              </div>
+              <div>
+                <dt>已預留</dt>
+                <dd class="nums">0 {{ baseUnitText }}</dd>
+              </div>
+              <div>
+                <dt>可用</dt>
+                <dd class="nums">0 {{ baseUnitText }}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+
+        <dl class="record-line">
+          <RecordInfo :created-at="item.createdAt" :updated-at="item.updatedAt" />
         </dl>
       </section>
 
@@ -350,6 +345,12 @@ function openEdit() {
   color: var(--accent-strong);
 }
 
+.page-head h1 .code {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
 .notice {
   display: flex;
   align-items: center;
@@ -368,18 +369,6 @@ function openEdit() {
   flex: none;
 }
 
-.title-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
-}
-
-.head-note {
-  font-size: 12.5px;
-  color: var(--ink-3);
-}
-
 .info {
   padding: 20px 24px 22px;
 }
@@ -388,16 +377,8 @@ function openEdit() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.section-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ink);
 }
 
 .actions {
@@ -419,46 +400,66 @@ function openEdit() {
   gap: 6px;
 }
 
-.facts {
+/* 基本資料：同客戶詳情，兩組左右並排、欄位名在左 */
+.groups {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  max-width: 760px;
-  gap: 18px 28px;
-  margin: 18px 0 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 18px;
 }
 
-.facts .half {
-  grid-column: span 2;
+.group:first-child {
+  padding-right: 28px;
 }
 
-/* 庫存數字放大、單位小字 */
-.qty {
-  font-size: 20px;
+.group + .group {
+  padding-left: 28px;
+  border-left: 1px solid var(--line);
+}
+
+.group-title {
+  margin-bottom: 12px;
+  font-size: 14px;
   font-weight: 700;
+  color: var(--ink);
 }
 
-.facts .full {
-  grid-column: 1 / -1;
+.pairs {
+  display: grid;
+  gap: 10px;
+  margin: 0;
 }
 
-.muted {
-  font-weight: 500;
-  color: var(--ink-3);
+.pairs > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
 }
 
-/* 目前庫存：灰線下面一行字 */
-.facts dt {
-  margin-bottom: 4px;
+.pairs dt {
   font-size: 12px;
   color: var(--ink-3);
 }
 
-.facts dd {
+.pairs dd {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--ink);
   overflow-wrap: anywhere;
+}
+
+/* 數量用等寬數字對齊 */
+.nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--ink-3);
+}
+
+.record-line {
+  margin: 12px 0 0;
 }
 
 .link-btn {
@@ -476,13 +477,6 @@ function openEdit() {
   text-decoration: underline;
 }
 
-.unit {
-  margin-left: 2px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink-3);
-}
-
 .state {
   padding: 40px 14px;
   text-align: center;
@@ -494,8 +488,20 @@ function openEdit() {
 }
 
 @media (max-width: 640px) {
-  .facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .group:first-child {
+    padding-right: 0;
+    padding-bottom: 16px;
+  }
+
+  .group + .group {
+    padding-top: 16px;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
   }
 }
 </style>
