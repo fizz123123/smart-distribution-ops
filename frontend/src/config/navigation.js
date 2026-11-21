@@ -23,14 +23,14 @@ export const navigation = [
     ],
   },
   {
-    label: '商品管理',
+    label: '商品清單',
     icon: 'tag',
     to: '/company-items',
     screen: 'MDM-02',
     permission: 'COMPANY_ITEM_VIEW',
   },
   {
-    label: '供應商管理',
+    label: '供應商名單',
     icon: 'factory',
     to: '/suppliers',
     screen: 'MDM-04',
@@ -60,7 +60,7 @@ export const navigation = [
     ],
   },
   {
-    label: '出貨管理',
+    label: '出貨單',
     icon: 'truck',
     to: '/delivery-orders',
     screen: 'WH-03',

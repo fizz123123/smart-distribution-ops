@@ -9,7 +9,7 @@ export const toSupplierRow = (supplier) => ({
 })
 
 export const suppliersList = {
-  title: '供應商管理',
+  title: '供應商名單',
   description: '建立供應商資料、送審，以及啟用或停用供應商。',
   searchPlaceholder: '編號或名稱',
   primaryAction: '新增供應商',

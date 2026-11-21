@@ -10,7 +10,7 @@ export const toCompanyItemRow = (item, units) => ({
 })
 
 export const companyItemsList = {
-  title: '商品管理',
+  title: '商品清單',
   description: '業務建立商品並送審，業務主管核准後才能在訂單與採購單中使用。',
   searchPlaceholder: '公司料號或品名',
   primaryAction: '新增商品',
