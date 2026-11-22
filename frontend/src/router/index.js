@@ -54,6 +54,13 @@ const routes = [
         meta: { title: '申請詳情', navigation: findNavigationItem('APR-01') },
       },
       {
+        // 核准結果通知信的連結，轉到對應的詳情頁；送審者不一定有核准權限，所以不綁核准作業的權限
+        path: 'approval-targets/:type([A-Z_]+)/:id(\\d+)',
+        name: 'approvalTarget',
+        component: () => import('@/views/approvals/ApprovalTargetRedirectView.vue'),
+        meta: { title: '前往申請資料' },
+      },
+      {
         path: 'customers',
         name: 'customers',
         component: () => import('@/views/customers/CustomerListView.vue'),

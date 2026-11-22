@@ -9,6 +9,7 @@ export const TARGET_TYPE_LABELS = {
   COMPANY_ITEM: '公司料號',
   CUSTOMER_ITEM_MAPPING: '客戶料號',
   CUSTOMER_PRICE: '客戶價格',
+  STANDARD_PRICE: '標準售價',
   SALES_ORDER: '銷售訂單',
   SO_CANCELLATION: '餘量取消',
   PURCHASE_ORDER: '採購單',
@@ -29,6 +30,7 @@ const TARGET_ROUTES = {
   SUPPLIER: (id) => ({ name: 'supplierDetail', params: { id } }),
   COMPANY_ITEM: (id) => ({ name: 'companyItemDetail', params: { id } }),
   CUSTOMER_ITEM_MAPPING: (id) => ({ name: 'customerItemMappingDetail', params: { id } }),
+  SALES_ORDER: (id) => ({ name: 'salesOrderDetail', params: { id } }),
   PURCHASE_ORDER: (id) => ({ name: 'purchaseOrderDetail', params: { id } }),
 }
 
