@@ -16,6 +16,8 @@ import AppIcon from '@/components/AppIcon.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import ReasonDialog from '@/components/ReasonDialog.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import ApprovalHistorySection from '@/components/approvals/ApprovalHistorySection.vue'
+import ApprovalReturnNotice from '@/components/approvals/ApprovalReturnNotice.vue'
 import ApprovalReviewCard from '@/components/approvals/ApprovalReviewCard.vue'
 import PurchaseOrderFormDialog from '@/components/purchaseOrders/PurchaseOrderFormDialog.vue'
 import { useAsync } from '@/composables/useAsync'
@@ -32,6 +34,7 @@ const authStore = useAuthStore()
 const poId = computed(() => Number(route.params.id))
 
 const { data: po, isLoading, error, reload } = useAsync(() => fetchPurchaseOrder(poId.value))
+const historySection = ref(null)
 const { data: units } = useAsync(fetchUnits)
 
 const actions = computed(() => purchaseOrderActions(po.value, authStore))
@@ -116,6 +119,13 @@ async function handleSubmit() {
     `${po.value.poNumber} 已送審，等待採購主管核准`,
   )
   if (commandError.value) notify.error(commandError.value.message)
+  else historySection.value?.reload()
+}
+
+// 核准或退回後：重新載入資料與核准紀錄
+function handleDecided() {
+  reload()
+  historySection.value?.reload()
 }
 
 function confirmCancelDraft() {
@@ -195,13 +205,12 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
             </span>
           </button>
         </h1>
-        <!-- 狀態提示用一行彩色字；退回意見目前沒有提供給建立者的 API，先請使用者洽核准主管 -->
-        <p v-if="po.status === 'RETURNED'" class="notice danger" role="alert">
-          <AppIcon
-            name="ret"
-            :size="15"
-          />主管已退回，請修改後重新送審。退回原因請洽核准的採購主管。
-        </p>
+        <!-- 狀態提示用一行彩色字，不用底色框；退回時附上核准紀錄裡最新的退回原因 -->
+        <ApprovalReturnNotice
+          v-if="po.status === 'RETURNED'"
+          target-type="PURCHASE_ORDER"
+          :target-id="po.id"
+        />
         <!-- 主管看得到下面的待核准卡片，就不再顯示「等待核准」提示 -->
         <p v-else-if="statusNotice && !actions.approve" class="notice" role="status">
           <AppIcon name="info" :size="15" />{{ statusNotice }}
@@ -218,7 +227,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
         target-type="PURCHASE_ORDER"
         :target-id="po.id"
         :target-label="po.poNumber"
-        @decided="reload"
+        @decided="handleDecided"
       />
 
       <!-- 進度條：建立 → 送審 → 核准下單 → 結案，時間放在每一步下面 -->
@@ -454,6 +463,13 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           </table>
         </div>
       </section>
+
+      <ApprovalHistorySection
+        ref="historySection"
+        target-type="PURCHASE_ORDER"
+        :target-id="po.id"
+        :created-at="po.createdAt"
+      />
     </template>
 
     <p v-else-if="isLoading" class="card state">載入中…</p>
@@ -556,10 +572,6 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
-}
-
-.notice.danger {
-  color: var(--danger);
 }
 
 .notice .icon {

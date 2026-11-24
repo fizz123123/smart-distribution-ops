@@ -15,6 +15,8 @@ import { fetchUnits } from '@/api/units'
 import AppIcon from '@/components/AppIcon.vue'
 import RecordInfo from '@/components/RecordInfo.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import ApprovalHistorySection from '@/components/approvals/ApprovalHistorySection.vue'
+import ApprovalReturnNotice from '@/components/approvals/ApprovalReturnNotice.vue'
 import ApprovalReviewCard from '@/components/approvals/ApprovalReviewCard.vue'
 import CustomerItemMappingFormDialog from '@/components/customerItemMappings/CustomerItemMappingFormDialog.vue'
 import CustomerItemMappingReasonDialogs from '@/components/customerItemMappings/CustomerItemMappingReasonDialogs.vue'
@@ -40,6 +42,7 @@ const {
   error,
   reload,
 } = useAsync(() => fetchCustomerItemMapping(mappingId.value))
+const historySection = ref(null)
 const { data: units } = useAsync(fetchUnits)
 const {
   data: pricePage,
@@ -140,6 +143,13 @@ async function handleSubmit() {
     `${mapping.value.customerItemCode} 已送審，等待業務主管核准`,
   )
   if (commandError.value) notify.error(commandError.value.message)
+  else historySection.value?.reload()
+}
+
+// 核准或退回後：重新載入資料與核准紀錄
+function handleDecided() {
+  reload()
+  historySection.value?.reload()
 }
 
 function handleConfirm(name, reason) {
@@ -193,13 +203,12 @@ function handlePriceSaved(price) {
           <span class="mono code">{{ mapping.customerItemCode }}</span>
           <StatusTag map="master" :code="mapping.status" />
         </h1>
-        <!-- 狀態提示用一行彩色字，不用底色框；退回意見目前沒有提供給建立者的 API，先請使用者洽核准主管 -->
-        <p v-if="mapping.status === 'RETURNED'" class="notice danger" role="alert">
-          <AppIcon
-            name="ret"
-            :size="15"
-          />主管已退回，請修改後重新送審。退回原因請洽核准的業務主管。
-        </p>
+        <!-- 狀態提示用一行彩色字，不用底色框；退回時附上核准紀錄裡最新的退回原因 -->
+        <ApprovalReturnNotice
+          v-if="mapping.status === 'RETURNED'"
+          target-type="CUSTOMER_ITEM_MAPPING"
+          :target-id="mapping.id"
+        />
         <!-- 主管看得到下面的待核准卡片，就不再顯示「等待核准」提示 -->
         <p v-else-if="statusNotice && !actions.review" class="notice" role="status">
           <AppIcon name="info" :size="15" />{{ statusNotice }}
@@ -212,7 +221,7 @@ function handlePriceSaved(price) {
         target-type="CUSTOMER_ITEM_MAPPING"
         :target-id="mapping.id"
         :target-label="mapping.customerItemCode"
-        @decided="reload"
+        @decided="handleDecided"
       />
       <template v-if="actions.reviewPrice">
         <ApprovalReviewCard
@@ -383,6 +392,13 @@ function handlePriceSaved(price) {
           </table>
         </div>
       </section>
+
+      <ApprovalHistorySection
+        ref="historySection"
+        target-type="CUSTOMER_ITEM_MAPPING"
+        :target-id="mapping.id"
+        :created-at="mapping.createdAt"
+      />
     </template>
 
     <p v-else-if="isLoading" class="card state">載入中…</p>
@@ -498,10 +514,6 @@ function handlePriceSaved(price) {
   font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
-}
-
-.notice.danger {
-  color: var(--danger);
 }
 
 .notice .icon {
