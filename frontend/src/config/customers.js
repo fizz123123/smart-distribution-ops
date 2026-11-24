@@ -61,6 +61,8 @@ export function customerActions(customer, authStore) {
     deactivate: status === 'ACTIVE' && can('CUSTOMER_STATUS_MANAGE'),
     activate: status === 'INACTIVE' && can('CUSTOMER_STATUS_MANAGE'),
     paymentTerm: can('CUSTOMER_PAYMENT_TERM_MANAGE'),
+    // 待核准時，業務主管在詳情頁直接核准或退回（不能核准自己的，後端會擋）
+    review: status === 'PENDING_APPROVAL' && can('CUSTOMER_APPROVE'),
   }
 }
 

@@ -2,7 +2,6 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
-import { fetchMyPendingApprovals } from '@/api/approvals'
 import { fetchCustomers } from '@/api/customers'
 import { fetchDeliveryOrders } from '@/api/deliveryOrders'
 import { fetchSalesOrderCancellations } from '@/api/salesOrderCancellations'
@@ -11,6 +10,7 @@ import { fetchUnits } from '@/api/units'
 import AppIcon from '@/components/AppIcon.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import ApprovalReviewCard from '@/components/approvals/ApprovalReviewCard.vue'
 import DeliveryOrderNotifyDialog from '@/components/deliveryOrders/DeliveryOrderNotifyDialog.vue'
 import PurchaseOrderTransferDialog from '@/components/purchaseOrders/PurchaseOrderTransferDialog.vue'
 import SalesOrderCancellationDialog from '@/components/salesOrders/SalesOrderCancellationDialog.vue'
@@ -67,17 +67,16 @@ const afterCancel = computed(() =>
   cancelled.value.length ? amountsAfterCancellation(order.value, cancelled.value) : null,
 )
 
-// 待核准時，找出這張訂單對應的核准申請（只有有權核准的人查得到）
-const { data: pendingPage, reload: loadPending } = useAsync(
-  () => fetchMyPendingApprovals({ page: 0, size: 100 }),
-  { immediate: false },
+// 待核准的餘量取消：主管在這頁直接核准或退回
+const pendingCancellations = computed(() =>
+  (cancellations.value ?? []).filter((c) => c.status === 'PENDING_APPROVAL'),
 )
-const approvalId = computed(
-  () =>
-    pendingPage.value?.content.find(
-      (r) => r.targetType === 'SALES_ORDER' && r.targetId === orderId.value,
-    )?.id ?? null,
-)
+
+// 餘量取消核准或退回後，明細的取消列、合計和取消清單都要更新
+function handleCancellationDecided() {
+  reload()
+  loadCancellations()
+}
 
 // 關聯單據：這張訂單的出貨單（GET /delivery-orders?salesOrderId=，D-075），依出貨單編號由小到大，
 // 也就是通知先後。要同時能看出貨單才查（採購看得到訂單、看不到出貨單）
@@ -93,7 +92,6 @@ watch(
   (status) => {
     if (['APPROVED', 'CLOSED'].includes(status)) loadCancellations()
     if (['APPROVED', 'CLOSED'].includes(status) && canViewDeliveries) loadDeliveries()
-    if (status === 'PENDING_APPROVAL' && actions.value.approve) loadPending()
   },
 )
 
@@ -251,17 +249,39 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
             :size="15"
           />主管已退回，請修改後重新送審。退回原因請洽核准的業務主管。
         </p>
-        <p v-else-if="statusNotice" class="notice" role="status">
+        <!-- 主管看得到下面的待核准卡片，就不再顯示「等待核准」提示 -->
+        <p v-else-if="statusNotice && !actions.approve" class="notice" role="status">
           <AppIcon name="info" :size="15" />{{ statusNotice }}
-          <RouterLink
-            v-if="approvalId"
-            :to="{ name: 'approvalDetail', params: { id: approvalId } }"
-            class="notice-link"
-          >
-            前往核准 →
-          </RouterLink>
         </p>
       </header>
+
+      <!-- 待核准：訂單本身，以及待核准的餘量取消（一筆一張卡片，列出要取消的明細） -->
+      <ApprovalReviewCard
+        v-if="actions.approve"
+        target-type="SALES_ORDER"
+        :target-id="order.id"
+        :target-label="order.soNumber"
+        @decided="reload"
+      />
+      <template v-if="actions.reviewCancellation">
+        <ApprovalReviewCard
+          v-for="c in pendingCancellations"
+          :key="c.id"
+          target-type="SO_CANCELLATION"
+          :target-id="c.id"
+          :target-label="c.cancellationNumber"
+          @decided="handleCancellationDecided"
+        >
+          <span class="mono">{{ c.cancellationNumber }}</span
+          >・{{ c.reason }}
+          <ul class="cancel-lines">
+            <li v-for="l in c.lines" :key="l.id">
+              第 {{ l.lineNo }} 行 <span class="mono">{{ l.customerItemCode }}</span> 取消
+              <b class="mono">{{ qty(l.quantity) }}</b> {{ unitLabel(units, l.unit) }}
+            </li>
+          </ul>
+        </ApprovalReviewCard>
+      </template>
 
       <!-- 草稿與退回：後端列出送審前要處理的問題，例如缺少價格 -->
       <ul v-if="isDraftLike && order.warnings?.length" class="warnings" role="alert">
@@ -717,9 +737,21 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   flex: none;
 }
 
-.notice-link {
-  margin-left: 8px;
-  color: var(--accent-strong);
+/* 待核准餘量取消卡片裡的取消明細 */
+.cancel-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.cancel-lines b {
+  color: var(--danger);
 }
 
 .warnings {

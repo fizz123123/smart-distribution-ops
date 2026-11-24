@@ -70,7 +70,9 @@ export function salesOrderActions(order, authStore) {
     edit: draftLike && can('SO_UPDATE'),
     submit: draftLike && can('SO_SUBMIT'),
     cancel: draftLike && can('SO_UPDATE'),
+    // 待核准時業務主管在詳情頁直接核准；待核准的餘量取消也在這頁核准（不能核准自己的，後端會擋）
     approve: status === 'PENDING_APPROVAL' && can('SO_APPROVE'),
+    reviewCancellation: status === 'APPROVED' && can('SO_CANCELLATION_APPROVE'),
     requestCancellation: status === 'APPROVED' && can('SO_CANCELLATION_CREATE'),
     // 通知出貨由業務負責（docs/11 §7），只限已核准的訂單
     notifyDelivery: status === 'APPROVED' && can('DO_CREATE'),

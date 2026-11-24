@@ -4,11 +4,13 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { fetchCustomerPrice } from '@/api/customerPrices'
 import { fetchSalesOrderCancellation } from '@/api/salesOrderCancellations'
+import { fetchStandardPrice } from '@/api/standardPrices'
 import { targetRoute, targetTypeLabel } from '@/config/approvals'
 
 // 核准結果通知信的連結：/approval-targets/{類型}/{編號}（後端 ApprovalMailService）。
 // 依類型轉到對應的詳情頁；沒有自己詳情頁的類型，先查出它所屬的資料再轉過去：
-// 客戶價格 → 客戶料號詳情；餘量取消 → 銷售訂單詳情。標準售價還沒有畫面，只顯示說明。
+// 客戶價格 → 客戶料號詳情；標準售價 → 商品詳情；餘量取消 → 銷售訂單詳情。
+// 核准作業清單也經過這裡，讓主管直接到資料頁核准。
 // 用 replace 轉頁，按上一頁不會再回到這裡。權限由詳情頁的路由守衛判斷。
 const route = useRoute()
 const router = useRouter()
@@ -19,6 +21,10 @@ const lookups = {
   CUSTOMER_PRICE: async (id) => {
     const price = await fetchCustomerPrice(id)
     return { name: 'customerItemMappingDetail', params: { id: price.customerItemMappingId } }
+  },
+  STANDARD_PRICE: async (id) => {
+    const price = await fetchStandardPrice(id)
+    return { name: 'companyItemDetail', params: { id: price.companyItemId } }
   },
   SO_CANCELLATION: async (id) => {
     const cancellation = await fetchSalesOrderCancellation(id)

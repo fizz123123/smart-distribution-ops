@@ -12,6 +12,9 @@ import {
 import AppIcon from '@/components/AppIcon.vue'
 import RecordInfo from '@/components/RecordInfo.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import ApprovalHistorySection from '@/components/approvals/ApprovalHistorySection.vue'
+import ApprovalReturnNotice from '@/components/approvals/ApprovalReturnNotice.vue'
+import ApprovalReviewCard from '@/components/approvals/ApprovalReviewCard.vue'
 import CustomerFormDialog from '@/components/customers/CustomerFormDialog.vue'
 import CustomerItemsSection from '@/components/customers/CustomerItemsSection.vue'
 import CustomerReasonDialogs from '@/components/customers/CustomerReasonDialogs.vue'
@@ -20,7 +23,7 @@ import { customerActions, paymentTermLabel } from '@/config/customers'
 import { useAuthStore } from '@/stores/auth'
 import { notify } from '@/utils/notify'
 
-// 客戶詳情（MDM-01）：基本資料、操作按鈕、料號。
+// 客戶詳情（MDM-01）：基本資料、操作按鈕、料號、核准紀錄；待核准時主管在這裡核准或退回。
 // 依「狀態＋權限」決定可用操作，規則和清單的「⋯」選單共用 customerActions。
 const route = useRoute()
 const authStore = useAuthStore()
@@ -32,6 +35,7 @@ const actions = computed(() => customerActions(customer.value, authStore))
 const canViewItems = computed(() => authStore.hasPermission('CUSTOMER_ITEM_MAPPING_VIEW'))
 
 const formDialog = ref(null)
+const historySection = ref(null)
 
 const statusNotice = computed(() => {
   switch (customer.value?.status) {
@@ -80,6 +84,7 @@ async function handleSubmit() {
     `${customer.value.customerCode} 已送審，等待業務主管核准`,
   )
   if (commandError.value) notify.error(commandError.value.message)
+  else historySection.value?.reload()
 }
 
 function handleConfirm(name, reason) {
@@ -98,6 +103,12 @@ function handleConfirm(name, reason) {
       '付款條件已更新',
     )
   }
+}
+
+// 核准或退回後，狀態和核准紀錄都要更新
+function handleDecided() {
+  reload()
+  historySection.value?.reload()
 }
 
 function handleSaved(saved) {
@@ -125,17 +136,25 @@ function handleSaved(saved) {
           <span class="mono code">{{ customer.customerCode }}</span>
           <StatusTag map="master" :code="customer.status" />
         </h1>
-        <!-- 狀態提示用一行彩色字，不用底色框；退回意見目前沒有提供給建立者的 API，先請使用者洽核准主管 -->
-        <p v-if="customer.status === 'RETURNED'" class="notice danger" role="alert">
-          <AppIcon
-            name="ret"
-            :size="15"
-          />主管已退回，請修改後重新送審。退回原因請洽核准的業務主管。
-        </p>
-        <p v-else-if="statusNotice" class="notice" role="status">
+        <!-- 狀態提示用一行彩色字，不用底色框；退回時附上核准紀錄裡最新的退回原因 -->
+        <ApprovalReturnNotice
+          v-if="customer.status === 'RETURNED'"
+          target-type="CUSTOMER"
+          :target-id="customer.id"
+        />
+        <!-- 主管看得到下面的待核准卡片，就不再顯示「等待核准」提示 -->
+        <p v-else-if="statusNotice && !actions.review" class="notice" role="status">
           <AppIcon name="info" :size="15" />{{ statusNotice }}
         </p>
       </header>
+
+      <ApprovalReviewCard
+        v-if="actions.review"
+        target-type="CUSTOMER"
+        :target-id="customer.id"
+        :target-label="customer.name"
+        @decided="handleDecided"
+      />
 
       <section class="card info" aria-label="客戶資料">
         <div class="info-head">
@@ -237,6 +256,13 @@ function handleSaved(saved) {
       </section>
 
       <CustomerItemsSection v-if="canViewItems" :customer-id="customer.id" />
+
+      <ApprovalHistorySection
+        ref="historySection"
+        target-type="CUSTOMER"
+        :target-id="customer.id"
+        :created-at="customer.createdAt"
+      />
     </template>
 
     <p v-else-if="isLoading" class="card state">載入中…</p>
@@ -310,10 +336,6 @@ function handleSaved(saved) {
   font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
-}
-
-.notice.danger {
-  color: var(--danger);
 }
 
 .notice .icon {
