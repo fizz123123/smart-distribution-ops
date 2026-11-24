@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 
 import {
@@ -9,26 +9,33 @@ import {
   submitCompanyItem,
   updateInventoryPolicy,
 } from '@/api/companyItems'
+import { fetchInventoryBalances } from '@/api/inventory'
+import { fetchStandardPrices } from '@/api/standardPrices'
 import { fetchUnits } from '@/api/units'
 import AppIcon from '@/components/AppIcon.vue'
 import RecordInfo from '@/components/RecordInfo.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import ApprovalReviewCard from '@/components/approvals/ApprovalReviewCard.vue'
 import CompanyItemFormDialog from '@/components/companyItems/CompanyItemFormDialog.vue'
 import CompanyItemMappingsSection from '@/components/companyItems/CompanyItemMappingsSection.vue'
 import CompanyItemReasonDialogs from '@/components/companyItems/CompanyItemReasonDialogs.vue'
+import CompanyItemStandardPricesSection from '@/components/companyItems/CompanyItemStandardPricesSection.vue'
+import NewStandardPriceDialog from '@/components/companyItems/NewStandardPriceDialog.vue'
 import { useAsync } from '@/composables/useAsync'
 import {
   companyItemActions,
   formatFactor,
   preferredSupplierText,
+  requestedPeriodText,
+  standardPriceText,
   unitLabel,
 } from '@/config/companyItems'
 import { useAuthStore } from '@/stores/auth'
 import { notify } from '@/utils/notify'
 
-// 商品詳情（MDM-02）：基本資料、目前庫存與安全庫存、單位換算、客戶料號對應。
+// 商品詳情（MDM-02）：上方卡片分基本資料、庫存、單位換算三區；下方是標準售價、客戶料號對應。
 // 依「狀態＋權限」決定可用操作，規則和清單的「⋯」選單共用 companyItemActions。
-// 目前庫存先固定顯示 0，M03 接上庫存查詢後再顯示實際數量。
+// 目前庫存用料號查庫存餘額（GET /inventory/balances?keyword=），數字都是後端算好的；沒有庫存查看權限就不顯示。
 const route = useRoute()
 const authStore = useAuthStore()
 const itemId = computed(() => Number(route.params.id))
@@ -42,6 +49,44 @@ const canViewMappings = computed(() => authStore.hasPermission('CUSTOMER_ITEM_MA
 const formDialog = ref(null)
 
 const baseUnitText = computed(() => unitLabel(units.value, item.value?.baseUnit))
+
+// 後端沒有單一商品的庫存 API：用料號搜尋庫存清單，再找同一個商品
+const canViewStock = authStore.hasPermission('INVENTORY_VIEW')
+const { data: balancePage, reload: reloadBalance } = useAsync(
+  () => fetchInventoryBalances({ keyword: item.value.itemCode, page: 0, size: 20 }),
+  { immediate: false },
+)
+watch(
+  () => item.value?.itemCode,
+  (code) => code && canViewStock && reloadBalance(),
+)
+const balance = computed(
+  () => balancePage.value?.content.find((b) => b.companyItemId === itemId.value) ?? null,
+)
+// 標準售價：所有版本，依狀態排序（後端排序，生效中在前）；沒有查看權限就不顯示
+const canViewStandardPrice = authStore.hasPermission('STANDARD_PRICE_VIEW')
+const {
+  data: pricePage,
+  isLoading: isPriceLoading,
+  error: priceError,
+  reload: reloadPrices,
+} = useAsync(
+  () =>
+    fetchStandardPrices({ companyItemId: itemId.value, page: 0, size: 100, sort: 'status,asc' }),
+  { immediate: canViewStandardPrice },
+)
+const pendingPrices = computed(() =>
+  (pricePage.value?.content ?? []).filter((p) => p.status === 'PENDING_REVIEW'),
+)
+// 有新增權限但商品還沒啟用時，說明為什麼沒有按鈕（後端 STANDARD_PRICE_ITEM_INACTIVE）
+const priceAddHint = computed(() =>
+  !actions.value.addStandardPrice && authStore.hasPermission('STANDARD_PRICE_CREATE')
+    ? '商品啟用後才能新增價格'
+    : '',
+)
+
+// 查不到庫存紀錄時顯示「—」，不顯示 0
+const stockText = (qty) => (balance.value ? `${formatFactor(qty)} ${baseUnitText.value}` : '—')
 const conversions = computed(() => (item.value?.unitConversions ?? []).filter((c) => !c.baseUnit))
 
 const statusNotice = computed(() => {
@@ -125,6 +170,13 @@ function handleSaved(saved, { conversionFailure } = {}) {
   }
 }
 
+// 標準售價：新增後直接送覆核，重新載入讓新的一列和待覆核卡片出現
+const priceDialog = ref(null)
+function handlePriceSaved() {
+  notify.success('標準售價已送業務主管覆核')
+  reloadPrices()
+}
+
 // 一個［編輯］：依狀態與權限決定視窗裡哪些欄位能改
 function openEdit() {
   formDialog.value.openEdit(item.value, {
@@ -161,10 +213,33 @@ function openEdit() {
             :size="15"
           />主管已退回，請修改後重新送審。退回原因請洽核准的採購主管。
         </p>
-        <p v-else-if="statusNotice" class="notice" role="status">
+        <!-- 主管看得到下面的待核准卡片，就不再顯示「等待核准」提示 -->
+        <p v-else-if="statusNotice && !actions.review" class="notice" role="status">
           <AppIcon name="info" :size="15" />{{ statusNotice }}
         </p>
       </header>
+
+      <!-- 待核准：商品本身，以及待覆核的標準售價（一筆一張卡片） -->
+      <ApprovalReviewCard
+        v-if="actions.review"
+        target-type="COMPANY_ITEM"
+        :target-id="item.id"
+        :target-label="item.name"
+        @decided="reload"
+      />
+      <template v-if="actions.reviewStandardPrice">
+        <ApprovalReviewCard
+          v-for="p in pendingPrices"
+          :key="p.id"
+          target-type="STANDARD_PRICE"
+          :target-id="p.id"
+          :target-label="`${item.itemCode} 標準售價 ${standardPriceText(p, units)}`"
+          @decided="reloadPrices"
+        >
+          {{ standardPriceText(p, units)
+          }}<span class="subject-note">{{ requestedPeriodText(p) }}</span>
+        </ApprovalReviewCard>
+      </template>
 
       <section class="card info" aria-label="商品資料">
         <div class="info-head">
@@ -204,7 +279,7 @@ function openEdit() {
           </div>
         </div>
 
-        <!-- 排法同客戶詳情：基本資料、庫存左右並排，窄螢幕改上下排 -->
+        <!-- 基本資料、庫存、單位換算三區並排，中間用灰線隔開；窄螢幕改上下排 -->
         <div class="groups">
           <section class="group" aria-labelledby="basic-title">
             <h3 id="basic-title" class="group-title">基本資料</h3>
@@ -220,20 +295,6 @@ function openEdit() {
               <div>
                 <dt>庫存基準單位</dt>
                 <dd>{{ baseUnitText }}</dd>
-              </div>
-              <div>
-                <dt>單位換算</dt>
-                <dd>
-                  <template v-if="conversions.length">
-                    <span v-for="(c, i) in conversions" :key="c.unit">
-                      <template v-if="i">、</template>1 {{ unitLabel(units, c.unit) }}＝{{
-                        formatFactor(c.factor)
-                      }}
-                      {{ baseUnitText }}
-                    </span>
-                  </template>
-                  <span v-else class="muted">尚未設定</span>
-                </dd>
               </div>
               <div>
                 <dt>偏好供應商</dt>
@@ -259,20 +320,49 @@ function openEdit() {
                   </button>
                 </dd>
               </div>
-              <!-- 現有、已預留、可用先固定顯示 0，M03 接上庫存查詢後再顯示實際數量 -->
-              <div>
-                <dt>現有</dt>
-                <dd class="nums">0 {{ baseUnitText }}</dd>
-              </div>
-              <div>
-                <dt>已預留</dt>
-                <dd class="nums">0 {{ baseUnitText }}</dd>
-              </div>
-              <div>
-                <dt>可用</dt>
-                <dd class="nums">0 {{ baseUnitText }}</dd>
-              </div>
+              <!-- 現有、已預留、可用：後端庫存餘額的 onHandQty、reservedQty、availableQty -->
+              <template v-if="canViewStock">
+                <div>
+                  <dt>現有</dt>
+                  <dd class="nums">{{ stockText(balance?.onHandQty) }}</dd>
+                </div>
+                <div>
+                  <dt>已預留</dt>
+                  <dd class="nums">{{ stockText(balance?.reservedQty) }}</dd>
+                </div>
+                <div>
+                  <dt>可用</dt>
+                  <dd class="nums">{{ stockText(balance?.availableQty) }}</dd>
+                </div>
+              </template>
             </dl>
+          </section>
+          <!-- 單位換算：除了基準單位以外還能用哪些單位交易；修改走上方的「編輯」 -->
+          <section class="group" aria-labelledby="conversions-title">
+            <h3 id="conversions-title" class="group-title">
+              單位換算<span class="group-count mono">{{ conversions.length }}</span>
+            </h3>
+            <table v-if="conversions.length" class="conv-table">
+              <caption class="sr-only">
+                這項商品可以交易的單位與換算
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">單位</th>
+                  <th scope="col">換算成{{ baseUnitText }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="c in conversions" :key="c.unit">
+                  <td>{{ unitLabel(units, c.unit) }}</td>
+                  <td class="nums">
+                    1 {{ unitLabel(units, c.unit) }} ＝ {{ formatFactor(c.factor) }}
+                    {{ baseUnitText }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <p v-else class="muted conv-empty">只用基準單位（{{ baseUnitText }}）交易</p>
           </section>
         </div>
 
@@ -280,6 +370,18 @@ function openEdit() {
           <RecordInfo :created-at="item.createdAt" :updated-at="item.updatedAt" />
         </dl>
       </section>
+
+      <CompanyItemStandardPricesSection
+        v-if="canViewStandardPrice"
+        :page="pricePage"
+        :is-loading="isPriceLoading"
+        :error="priceError"
+        :units="units ?? []"
+        :can-add="actions.addStandardPrice"
+        :add-hint="priceAddHint"
+        @add="priceDialog.openCreate()"
+        @reload="reloadPrices"
+      />
 
       <CompanyItemMappingsSection
         v-if="canViewMappings"
@@ -292,6 +394,13 @@ function openEdit() {
   </div>
 
   <CompanyItemFormDialog ref="formDialog" :units="units ?? []" @saved="handleSaved" />
+
+  <NewStandardPriceDialog
+    ref="priceDialog"
+    :item="item"
+    :units="units ?? []"
+    @saved="handlePriceSaved"
+  />
 
   <CompanyItemReasonDialogs
     v-model:open-dialog="openDialog"
@@ -401,14 +510,14 @@ function openEdit() {
   gap: 6px;
 }
 
-/* 基本資料：同客戶詳情，兩組左右並排、欄位名在左 */
+/* 三區並排、欄位名在左；區塊之間一條灰線 */
 .groups {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin-top: 18px;
 }
 
-.group:first-child {
+.group:not(:last-child) {
   padding-right: 28px;
 }
 
@@ -422,6 +531,43 @@ function openEdit() {
   font-size: 14px;
   font-weight: 700;
   color: var(--ink);
+}
+
+.group-count {
+  margin-left: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+/* 單位換算的小表格：字級同左邊兩區 */
+.conv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.conv-table th {
+  padding: 0 8px 6px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 400;
+  text-align: left;
+  color: var(--ink-3);
+}
+
+.conv-table td {
+  padding: 7px 8px 7px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.conv-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.conv-empty {
+  font-size: 13.5px;
 }
 
 .pairs {
@@ -459,6 +605,13 @@ function openEdit() {
   color: var(--ink-3);
 }
 
+.subject-note {
+  margin-left: 12px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
 .record-line {
   margin: 12px 0 0;
 }
@@ -488,12 +641,12 @@ function openEdit() {
   color: var(--danger);
 }
 
-@media (max-width: 640px) {
+@media (max-width: 960px) {
   .groups {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .group:first-child {
+  .group:not(:last-child) {
     padding-right: 0;
     padding-bottom: 16px;
   }

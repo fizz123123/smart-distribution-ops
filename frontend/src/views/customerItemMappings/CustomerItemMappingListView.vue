@@ -11,6 +11,7 @@ import {
 } from '@/api/customerItemMappings'
 import { fetchCustomerPrices } from '@/api/customerPrices'
 import { fetchCustomers } from '@/api/customers'
+import { fetchStandardPrices } from '@/api/standardPrices'
 import { fetchUnits } from '@/api/units'
 import ListPage from '@/components/ListPage.vue'
 import CustomerItemMappingFormDialog from '@/components/customerItemMappings/CustomerItemMappingFormDialog.vue'
@@ -41,15 +42,23 @@ const config = {
   rowMenu: (row) => customerItemMappingMenuItems(row, authStore),
 }
 
+// 生效中的標準售價：沒有客戶價格時，用來判斷訂單能不能改用標準售價；沒有查看權限就不查
+const canViewStandardPrice = authStore.hasPermission('STANDARD_PRICE_VIEW')
+
 async function loadMappings(params) {
-  const [page, active, pending, units] = await Promise.all([
+  const [page, active, pending, units, standard] = await Promise.all([
     fetchCustomerItemMappings(params),
     fetchCustomerPrices({ status: 'ACTIVE', page: 0, size: 100 }),
     fetchCustomerPrices({ status: 'PENDING_REVIEW', page: 0, size: 100 }),
     fetchUnits(),
+    canViewStandardPrice ? fetchStandardPrices({ status: 'ACTIVE', page: 0, size: 100 }) : null,
   ])
   const prices = [...active.content, ...pending.content]
-  return { ...page, content: page.content.flatMap((m) => toMappingRows(m, prices, units)) }
+  const standardPrices = standard?.content ?? null
+  return {
+    ...page,
+    content: page.content.flatMap((m) => toMappingRows(m, prices, units, standardPrices)),
+  }
 }
 
 // 新增對話框的選項：只能選已啟用的客戶與公司料號

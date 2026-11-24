@@ -17,7 +17,8 @@ export async function fetchCustomerPrice(id) {
 /**
  * 新增價格：POST /customer-prices（沒有草稿，建立後直接送業務主管覆核）
  * 計價單位須為庫存基準單位或已設定換算的單位；同料號同單位同時只能有一筆待覆核
- * @param {{ customerItemMappingId: number, pricingUnit: string, unitPriceExcludingTax: number }} body
+ * 生效日不填代表核准當天生效，截止日不填代表不限期
+ * @param {{ customerItemMappingId: number, pricingUnit: string, unitPriceExcludingTax: number, effectiveFrom?: string, effectiveTo?: string }} body
  */
 export async function createCustomerPrice(body) {
   const { data } = await http.post('/customer-prices', body)

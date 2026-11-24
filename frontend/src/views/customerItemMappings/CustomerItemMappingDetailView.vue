@@ -15,14 +15,16 @@ import { fetchUnits } from '@/api/units'
 import AppIcon from '@/components/AppIcon.vue'
 import RecordInfo from '@/components/RecordInfo.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import ApprovalReviewCard from '@/components/approvals/ApprovalReviewCard.vue'
 import CustomerItemMappingFormDialog from '@/components/customerItemMappings/CustomerItemMappingFormDialog.vue'
 import CustomerItemMappingReasonDialogs from '@/components/customerItemMappings/CustomerItemMappingReasonDialogs.vue'
 import NewPriceDialog from '@/components/customerItemMappings/NewPriceDialog.vue'
+import PriceProgress from '@/components/customerItemMappings/PriceProgress.vue'
 import { useAsync } from '@/composables/useAsync'
-import { unitLabel } from '@/config/companyItems'
+import { requestedPeriodText, standardPriceText, unitLabel } from '@/config/companyItems'
 import { customerItemMappingActions, priceNote, priceText } from '@/config/customerItemMappings'
 import { useAuthStore } from '@/stores/auth'
-import { formatDate, formatMoney } from '@/utils/format'
+import { formatMoney } from '@/utils/format'
 import { notify } from '@/utils/notify'
 
 // 客戶料號詳情（MDM-03）：基本資料、目前生效價格、價格歷史。
@@ -45,7 +47,13 @@ const {
   error: priceError,
   reload: reloadPrices,
 } = useAsync(() =>
-  fetchCustomerPrices({ customerItemMappingId: mappingId.value, page: 0, size: 100 }),
+  // 依狀態排（後端排序，依狀態代碼字母）：生效中、待覆核、已駁回、已取代、已撤銷
+  fetchCustomerPrices({
+    customerItemMappingId: mappingId.value,
+    sort: 'status,asc',
+    page: 0,
+    size: 100,
+  }),
 )
 
 // 公司料號詳情：新增價格時要用它的單位換算決定可選的計價單位
@@ -71,6 +79,7 @@ const { data: itemPage, reload: loadItems } = useAsync(
 const actions = computed(() => customerItemMappingActions(mapping.value, authStore))
 const prices = computed(() => pricePage.value?.content ?? [])
 const activePrices = computed(() => prices.value.filter((p) => p.status === 'ACTIVE'))
+const pendingPrices = computed(() => prices.value.filter((p) => p.status === 'PENDING_REVIEW'))
 
 const formDialog = ref(null)
 const priceDialog = ref(null)
@@ -191,10 +200,33 @@ function handlePriceSaved(price) {
             :size="15"
           />主管已退回，請修改後重新送審。退回原因請洽核准的業務主管。
         </p>
-        <p v-else-if="statusNotice" class="notice" role="status">
+        <!-- 主管看得到下面的待核准卡片，就不再顯示「等待核准」提示 -->
+        <p v-else-if="statusNotice && !actions.review" class="notice" role="status">
           <AppIcon name="info" :size="15" />{{ statusNotice }}
         </p>
       </header>
+
+      <!-- 待核准：客戶料號本身，以及待覆核的價格（一筆一張卡片） -->
+      <ApprovalReviewCard
+        v-if="actions.review"
+        target-type="CUSTOMER_ITEM_MAPPING"
+        :target-id="mapping.id"
+        :target-label="mapping.customerItemCode"
+        @decided="reload"
+      />
+      <template v-if="actions.reviewPrice">
+        <ApprovalReviewCard
+          v-for="p in pendingPrices"
+          :key="p.id"
+          target-type="CUSTOMER_PRICE"
+          :target-id="p.id"
+          :target-label="`${mapping.customerItemCode} ${priceText(p, units)}`"
+          @decided="reloadPrices"
+        >
+          {{ standardPriceText(p, units)
+          }}<span class="subject-note">{{ requestedPeriodText(p) }}</span>
+        </ApprovalReviewCard>
+      </template>
 
       <section class="card info" aria-label="客戶料號資料">
         <div class="info-head">
@@ -280,7 +312,7 @@ function handlePriceSaved(price) {
               目前生效：<b v-if="activePrices.length">{{
                 activePrices.map((p) => priceText(p, units)).join('、')
               }}</b
-              ><template v-else>沒有生效價格</template>（未稅）
+              ><template v-else>沒有客戶價格，訂單會用標準售價</template>（未稅）
             </span>
           </div>
           <button
@@ -305,35 +337,33 @@ function handlePriceSaved(price) {
               價格歷史
             </caption>
             <colgroup>
-              <col style="width: 14%" />
-              <col style="width: 15%" />
-              <col style="width: 17%" />
-              <col style="width: 17%" />
-              <col style="width: 14%" />
+              <!-- 計價單位、單價、狀態等寬；進度條較寬並跟著畫面伸縮；備註拿剩下的 -->
+              <col style="width: 13%" />
+              <col style="width: 13%" />
+              <col style="width: 13%" />
+              <col style="width: 38%" />
               <col />
               <col style="width: 96px" />
             </colgroup>
             <thead>
               <tr>
                 <th scope="col">計價單位</th>
-                <th scope="col" class="num">未稅單價</th>
-                <th scope="col">建立時間</th>
-                <th scope="col">覆核時間</th>
+                <th scope="col" class="price-cell">未稅單價</th>
                 <th scope="col">狀態</th>
+                <th scope="col">進度</th>
                 <th scope="col">備註</th>
                 <th scope="col"><span class="sr-only">操作</span></th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="isPriceLoading && !pricePage">
-                <td colspan="7" class="state">載入中…</td>
+                <td colspan="6" class="state">載入中…</td>
               </tr>
               <tr v-for="p in prices" :key="p.id">
                 <td>{{ unitLabel(units, p.pricingUnit) }}</td>
-                <td class="num mono">{{ formatMoney(p.unitPriceExcludingTax) }}</td>
-                <td class="mono">{{ formatDate(p.createdAt) }}</td>
-                <td class="mono">{{ p.reviewedAt ? formatDate(p.reviewedAt) : '—' }}</td>
+                <td class="price-cell mono">{{ formatMoney(p.unitPriceExcludingTax) }}</td>
                 <td><StatusTag map="price" :code="p.status" /></td>
+                <td><PriceProgress :price="p" /></td>
                 <td class="note-cell">{{ priceNote(p) || '—' }}</td>
                 <td class="action-cell">
                   <button
@@ -347,7 +377,7 @@ function handlePriceSaved(price) {
                 </td>
               </tr>
               <tr v-if="!isPriceLoading && pricePage && !prices.length">
-                <td colspan="7" class="state">還沒有任何價格</td>
+                <td colspan="6" class="state">還沒有任何價格</td>
               </tr>
             </tbody>
           </table>
@@ -565,6 +595,18 @@ function handlePriceSaved(price) {
 .table th:first-child,
 .table td:first-child {
   padding-left: 20px;
+}
+
+/* 單價置中，落在計價單位和狀態中間 */
+.table .price-cell {
+  text-align: center;
+}
+
+.subject-note {
+  margin-left: 12px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-3);
 }
 
 .note-cell {

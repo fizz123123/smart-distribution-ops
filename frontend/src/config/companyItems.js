@@ -1,4 +1,5 @@
 // 商品（公司料號）的顯示設定：清單設定、表單文字。
+import { formatDate, formatMoney } from '@/utils/format'
 
 // 單位代碼 → 中文名稱（單位清單由 GET /units 取得）
 export const unitLabel = (units, code) => units?.find((u) => u.code === code)?.name ?? code ?? '—'
@@ -89,6 +90,11 @@ export function companyItemActions(item, authStore) {
     deactivate: status === 'ACTIVE' && can('COMPANY_ITEM_STATUS_MANAGE'),
     activate: status === 'INACTIVE' && can('COMPANY_ITEM_STATUS_MANAGE'),
     safetyStock: can('INVENTORY_POLICY_MANAGE'),
+    // 標準售價由業務新增（送業務主管覆核），商品要啟用中才能設定（後端 STANDARD_PRICE_ITEM_INACTIVE）
+    addStandardPrice: status === 'ACTIVE' && can('STANDARD_PRICE_CREATE'),
+    // 待核准時採購主管在詳情頁直接核准；待覆核的標準售價由業務主管在這頁覆核（不能核准自己的，後端會擋）
+    review: status === 'PENDING_APPROVAL' && can('COMPANY_ITEM_APPROVE'),
+    reviewStandardPrice: can('STANDARD_PRICE_APPROVE'),
   }
 }
 
@@ -105,3 +111,17 @@ export function companyItemMenuItems(item, authStore) {
     actions.deactivate && { key: 'deactivate', label: '停用', icon: 'pause', danger: true },
   ].filter(Boolean)
 }
+
+// 標準售價，例如「NT$ 120.00 / 支」
+export const standardPriceText = (price, units) =>
+  `NT$ ${formatMoney(price.unitPriceExcludingTax)} / ${unitLabel(units, price.pricingUnit)}`
+
+// 未稅單價：大於 0、最多 2 位小數（後端 CreateStandardPriceRequest 仍會再驗證）
+export const isValidUnitPrice = (value) =>
+  Number(value) > 0 && (String(value).split('.')[1]?.length ?? 0) <= 2
+
+// 送審中價格的生效期間：生效日可能還沒決定（不填＝核准當天），例如「核准當天生效」「2026-12-01 起，至 2026-12-31」
+export const requestedPeriodText = (price) =>
+  `${price.effectiveFrom ? `${formatDate(price.effectiveFrom)} 起` : '核准當天生效'}${
+    price.effectiveTo ? `，至 ${formatDate(price.effectiveTo)}` : ''
+  }`

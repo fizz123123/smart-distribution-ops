@@ -6,7 +6,8 @@ import AppIcon from '@/components/AppIcon.vue'
 import { pricingUnitOptions } from '@/config/customerItemMappings'
 
 // 新增價格對話框（MDM-03）。父元件用 ref 呼叫 openCreate()，新增成功後收到 saved 事件。
-// 價格沒有草稿：新增後直接送業務主管覆核，核准後立即生效並取代同單位的舊價格。
+// 價格沒有草稿：新增後直接送業務主管覆核，核准後在生效日取代同單位的舊價格。
+// 生效日不填＝核准當天生效（可填未來日期預先調價）；截止日不填＝不限期（後端 CreateCustomerPriceRequest）。
 const props = defineProps({
   mapping: { type: Object, default: null }, // 客戶料號詳情
   item: { type: Object, default: null }, // 公司料號詳情（含單位換算）
@@ -17,7 +18,12 @@ const emit = defineEmits(['saved'])
 
 const isOpen = ref(false)
 const formRef = ref(null)
-const form = reactive({ pricingUnit: '', unitPriceExcludingTax: undefined })
+const form = reactive({
+  pricingUnit: '',
+  unitPriceExcludingTax: undefined,
+  effectiveFrom: '',
+  effectiveTo: '',
+})
 const isSubmitting = ref(false)
 const error = shallowRef(null)
 
@@ -52,7 +58,12 @@ const fieldErrorOf = (field) =>
   error.value?.fieldErrors?.find((e) => e.field === field)?.message ?? ''
 
 function openCreate() {
-  Object.assign(form, { pricingUnit: props.item?.baseUnit ?? '', unitPriceExcludingTax: undefined })
+  Object.assign(form, {
+    pricingUnit: props.item?.baseUnit ?? '',
+    unitPriceExcludingTax: undefined,
+    effectiveFrom: '',
+    effectiveTo: '',
+  })
   error.value = null
   isOpen.value = true
 }
@@ -67,6 +78,8 @@ async function save() {
       customerItemMappingId: props.mapping.id,
       pricingUnit: form.pricingUnit,
       unitPriceExcludingTax: Number(form.unitPriceExcludingTax),
+      effectiveFrom: form.effectiveFrom || null,
+      effectiveTo: form.effectiveTo || null,
     })
     isOpen.value = false
     emit('saved', saved)
@@ -94,7 +107,7 @@ defineExpose({ openCreate })
         新增價格
         <span v-if="mapping" class="mono code">{{ mapping.customerItemCode }}</span>
       </h2>
-      <p class="lead">新增後直接送業務主管覆核，核准後立即生效並取代同單位的舊價格。</p>
+      <p class="lead">新增後直接送業務主管覆核，核准後在生效日取代同單位的舊價格。</p>
     </template>
 
     <el-form
@@ -135,6 +148,35 @@ defineExpose({ openCreate })
           style="width: 100%"
         />
       </el-form-item>
+
+      <!-- 生效日、截止日左右並排，窄螢幕改上下排 -->
+      <div class="date-row">
+        <el-form-item for="price-from" :error="fieldErrorOf('effectiveFrom')">
+          <template #label>生效日<span class="opt">選填</span></template>
+          <el-date-picker
+            id="price-from"
+            v-model="form.effectiveFrom"
+            type="date"
+            value-format="YYYY-MM-DD"
+            placeholder="核准當天"
+            style="width: 100%"
+          />
+          <div class="help">不填就是核准當天生效；可以填未來日期預先排定調價。</div>
+        </el-form-item>
+
+        <el-form-item for="price-to" :error="fieldErrorOf('effectiveTo')">
+          <template #label>截止日<span class="opt">選填</span></template>
+          <el-date-picker
+            id="price-to"
+            v-model="form.effectiveTo"
+            type="date"
+            value-format="YYYY-MM-DD"
+            placeholder="不限期"
+            style="width: 100%"
+          />
+          <div class="help">不填就一直有效，直到下一個價格接手。</div>
+        </el-form-item>
+      </div>
     </el-form>
 
     <p class="note" role="note">
@@ -170,6 +212,25 @@ defineExpose({ openCreate })
 .lead {
   margin-top: 6px;
   font-size: 13px;
+  color: var(--ink-3);
+}
+
+.date-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+}
+
+@media (max-width: 640px) {
+  .date-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.opt {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 400;
   color: var(--ink-3);
 }
 

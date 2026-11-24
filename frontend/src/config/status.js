@@ -20,7 +20,9 @@ export const statusMaps = {
     REPLACED: { label: '已取代', tone: 'neutral' },
     REVOKED: { label: '已撤銷', tone: 'danger' },
     // 以下是清單上「價格審核」欄的衍生狀態（依這筆對應的所有價格版本算出）
-    NONE: { label: '缺少生效價格', tone: 'danger' },
+    NONE: { label: '沒有任何價格', tone: 'danger' },
+    STANDARD: { label: '用標準售價', tone: 'neutral' },
+    NO_CUSTOMER_PRICE: { label: '沒有客戶價格', tone: 'neutral' },
     ACTIVE_WITH_PENDING: { label: '新價格待覆核', tone: 'warning' },
     INACTIVE_MAPPING: { label: '—', tone: 'neutral' },
   },
