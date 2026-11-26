@@ -74,18 +74,6 @@ export const roundResult = (lastAction, type) =>
     ? { text: '已駁回', tone: 'returned' }
     : (ROUND_RESULTS[lastAction] ?? { text: lastAction, tone: 'pending' })
 
-// 在資料詳情頁直接核准的類型（目前全部類型）
-const REVIEW_ON_TARGET_PAGE = new Set([
-  'CUSTOMER',
-  'COMPANY_ITEM',
-  'CUSTOMER_ITEM_MAPPING',
-  'CUSTOMER_PRICE',
-  'STANDARD_PRICE',
-  'SALES_ORDER',
-  'SO_CANCELLATION',
-  'PURCHASE_ORDER',
-])
-
 // 清單用的顯示列
 export const toApprovalRow = (request) => ({
   ...request,
@@ -116,9 +104,9 @@ export const approvalsList = {
     { key: 'submittedAtText', label: '送審時間', type: 'mono' },
     { key: 'roundNo', label: '輪次', type: 'num' },
   ],
-  // 在資料頁核准的類型經轉址頁開資料頁（價格會先查出所屬的客戶料號或商品），其他類型仍進申請詳情
-  rowLink: (row) =>
-    REVIEW_ON_TARGET_PAGE.has(row.targetType)
-      ? { name: 'approvalTarget', params: { type: row.targetType, id: row.targetId } }
-      : { name: 'approvalDetail', params: { id: row.id } },
+  // 一律經轉址頁開資料頁，在資料頁核准（價格與餘量取消會先查出所屬的資料）
+  rowLink: (row) => ({
+    name: 'approvalTarget',
+    params: { type: row.targetType, id: row.targetId },
+  }),
 }

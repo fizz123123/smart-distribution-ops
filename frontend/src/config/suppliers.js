@@ -47,6 +47,8 @@ export function supplierActions(supplier, authStore) {
     submit: ['DRAFT', 'RETURNED'].includes(status) && can('SUPPLIER_SUBMIT'),
     deactivate: status === 'ACTIVE' && can('SUPPLIER_STATUS_MANAGE'),
     activate: status === 'INACTIVE' && can('SUPPLIER_STATUS_MANAGE'),
+    // 待核准時採購主管在詳情頁直接核准或退回（不能核准自己的，後端會擋）
+    review: status === 'PENDING_APPROVAL' && can('SUPPLIER_APPROVE'),
   }
 }
 
