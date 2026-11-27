@@ -12,6 +12,7 @@ import com.smartdistribution.pricing.mapper.CustomerPriceMapper;
 import com.smartdistribution.pricing.repository.CustomerPriceRepository;
 import com.smartdistribution.pricing.service.CustomerPriceRules;
 import com.smartdistribution.pricing.service.CustomerPriceService;
+import com.smartdistribution.pricing.service.PriceEffectiveState;
 import com.smartdistribution.pricing.service.PricePeriods;
 import com.smartdistribution.shared.exception.BusinessException;
 import com.smartdistribution.shared.exception.ErrorCode;
@@ -24,7 +25,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Objects;
 
 @Service
@@ -37,16 +40,25 @@ public class CustomerPriceServiceImpl implements CustomerPriceService {
     private final ApprovalService approvalService;
     private final CurrentUserProvider currentUserProvider;
     private final CustomerPriceMapper customerPriceMapper;
+    private final Clock clock;
 
     @Override
     @PreAuthorize("hasAuthority('CUSTOMER_PRICE_VIEW')")
     public PageResponse<CustomerPriceResponse> findPrices(
             Long customerItemMappingId,
             PriceStatus status,
+            PriceEffectiveState effectiveState,
             Pageable pageable
     ) {
         Page<CustomerPriceResponse> prices = customerPriceRepository
-                .searchByMappingAndStatus(customerItemMappingId, status, pageable)
+                .searchPrices(
+                        customerItemMappingId,
+                        status,
+                        effectiveState == null ? null : effectiveState.name(),
+                        PriceStatus.APPROVED_VERSIONS,
+                        LocalDate.now(clock),
+                        pageable
+                )
                 .map(customerPriceMapper::toResponse);
 
         return PageResponse.from(prices);
@@ -66,7 +78,8 @@ public class CustomerPriceServiceImpl implements CustomerPriceService {
         CustomerItemMapping mapping =
                 customerPriceRules.lockUsableMapping(request.customerItemMappingId());
         customerPriceRules.ensurePricingUnitAllowed(mapping, request.pricingUnit());
-        PricePeriods.validateRequested(request.effectiveFrom(), request.effectiveTo());
+        LocalDate today = LocalDate.now(clock);
+        PricePeriods.validateRequested(request.effectiveFrom(), request.effectiveTo(), today);
 
         //同一客戶料號與計價單位同時最多一筆待覆核
         if (customerPriceRepository.existsByCustomerItemMappingIdAndPricingUnitAndStatus(
@@ -78,11 +91,11 @@ public class CustomerPriceServiceImpl implements CustomerPriceService {
         }
 
         //先擋明顯排不進去的生效日；核准時會依實際生效日再檢查一次
-        PricePeriods.ensureNotBefore(
+        PricePeriods.ensureAfterLatest(
                 customerPriceRules.findLatestVersion(mapping.getId(), request.pricingUnit())
                         .map(CustomerPrice::getEffectiveFrom)
                         .orElse(null),
-                PricePeriods.resolveEffectiveFrom(request.effectiveFrom())
+                PricePeriods.resolveEffectiveFrom(request.effectiveFrom(), today)
         );
 
         CustomerPrice price = new CustomerPrice(

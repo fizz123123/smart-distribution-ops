@@ -20,7 +20,6 @@ import com.smartdistribution.pricing.entity.StandardPrice;
 import com.smartdistribution.pricing.repository.StandardPriceRepository;
 import com.smartdistribution.pricing.service.PriceLookupService;
 import com.smartdistribution.pricing.service.PriceLookupService.ApplicablePrice;
-import com.smartdistribution.pricing.service.PricePeriods;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,6 +35,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -66,6 +66,10 @@ class CustomerPriceApiIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    //和正式程式用同一個時鐘取「今天」
+    @Autowired
+    private Clock clock;
 
     @Autowired
     private AppUserRepository userRepository;
@@ -213,6 +217,7 @@ class CustomerPriceApiIntegrationTest {
         String sales = login(salesUser);
         String manager = login(managerUser);
         CustomerItemMapping mapping = createActiveMapping();
+        LocalDate today = LocalDate.now(clock);
 
         Long firstPriceId = createPrice(sales, mapping.getId(), "PCS", "120.00");
         approve(manager, findPendingApprovalId(firstPriceId)).andExpect(status().isOk());
@@ -223,7 +228,16 @@ class CustomerPriceApiIntegrationTest {
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
                 .andExpect(jsonPath("$.reviewedBy").value(managerUser.getId()));
 
-        Long secondPriceId = createPrice(sales, mapping.getId(), "PCS", "125.00");
+        //同一條版本線每天最多一個價格：今天已有生效的價格，空白生效日（核准當天）建立不了
+        performCreate(sales, mapping.getId(), "PCS", "125.00")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PRICE_PERIOD_CONFLICT"))
+                .andExpect(jsonPath("$.message").value(containsString("撤銷")));
+
+        MvcResult created = performCreate(sales, mapping.getId(), "PCS", "125.00", today.plusDays(1), null)
+                .andExpect(status().isCreated())
+                .andReturn();
+        Long secondPriceId = ((Number) JsonPath.read(created.getResponse().getContentAsString(), "$.id")).longValue();
         Long secondApprovalId = findPendingApprovalId(secondPriceId);
 
         // 核准詳情以警示顯示將被取代的現行價格
@@ -236,6 +250,8 @@ class CustomerPriceApiIntegrationTest {
 
         assertThat(priceStatus(firstPriceId)).isEqualTo("REPLACED");
         assertThat(priceStatus(secondPriceId)).isEqualTo("ACTIVE");
+        //前一版截到今天，截止日不會早於自己的生效日
+        assertThat(effectiveTo(firstPriceId)).isEqualTo(today);
     }
 
     @Test
@@ -288,7 +304,7 @@ class CustomerPriceApiIntegrationTest {
         String sales = login(createUser("schedule-sales", "SALES"));
         String manager = login(createUser("schedule-manager", "SALES_MANAGER"));
         CustomerItemMapping mapping = createActiveMapping();
-        LocalDate today = PricePeriods.today();
+        LocalDate today = LocalDate.now(clock);
 
         Long currentId = createPrice(sales, mapping.getId(), "PCS", "120.00");
         approve(manager, findPendingApprovalId(currentId)).andExpect(status().isOk());
@@ -309,6 +325,32 @@ class CustomerPriceApiIntegrationTest {
         assertThat(priceStatus(currentId)).isEqualTo("REPLACED");
         assertThat(effectiveTo(currentId)).isEqualTo(today.plusDays(9));
 
+        //審核狀態和效期狀態分開：被取代的舊版今天仍生效，最新版 ACTIVE 但還沒生效
+        mockMvc.perform(get("/api/v1/customer-prices/{id}", currentId)
+                        .header("Authorization", bearer(sales)))
+                .andExpect(jsonPath("$.status").value("REPLACED"))
+                .andExpect(jsonPath("$.effectiveState").value("EFFECTIVE"));
+        mockMvc.perform(get("/api/v1/customer-prices/{id}", scheduledId)
+                        .header("Authorization", bearer(sales)))
+                .andExpect(jsonPath("$.status").value("ACTIVE"))
+                .andExpect(jsonPath("$.effectiveState").value("UPCOMING"));
+
+        //清單可以依效期狀態篩選
+        mockMvc.perform(get("/api/v1/customer-prices")
+                        .header("Authorization", bearer(sales))
+                        .param("customerItemMappingId", mapping.getId().toString())
+                        .param("effectiveState", "EFFECTIVE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(currentId));
+        mockMvc.perform(get("/api/v1/customer-prices")
+                        .header("Authorization", bearer(sales))
+                        .param("customerItemMappingId", mapping.getId().toString())
+                        .param("effectiveState", "UPCOMING"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(scheduledId));
+
         //生效日之前仍取用舊價格，生效日當天起取用新價格
         assertThat(applicablePriceId(mapping, today)).contains(currentId);
         assertThat(applicablePriceId(mapping, today.plusDays(9))).contains(currentId);
@@ -325,11 +367,44 @@ class CustomerPriceApiIntegrationTest {
     }
 
     @Test
+    void lateApprovalIsExplainedBeforeApprovingAndRejected() throws Exception {
+        String sales = login(createUser("late-sales", "SALES"));
+        String manager = login(createUser("late-manager", "SALES_MANAGER"));
+        CustomerItemMapping mapping = createActiveMapping();
+        LocalDate today = LocalDate.now(clock);
+
+        //模擬審核拖太久：申請的期間在核准前就已經結束
+        Long priceId = createPrice(sales, mapping.getId(), "PCS", "120.00");
+        jdbcTemplate.update(
+                "UPDATE customer_price SET effective_from = ?, effective_to = ? WHERE id = ?",
+                today.minusDays(9),
+                today.minusDays(5),
+                priceId
+        );
+        Long approvalId = findPendingApprovalId(priceId);
+
+        //核准前就看得到生效日會延後、而且已經超過截止日
+        mockMvc.perform(get("/api/v1/approval-requests/{id}", approvalId)
+                        .header("Authorization", bearer(manager)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.warnings", hasItem(containsString("核准後改為今天 " + today))))
+                .andExpect(jsonPath("$.warnings", hasItem(containsString("無法核准"))))
+                //只能退回時不再顯示取代、價差等提示
+                .andExpect(jsonPath("$.warnings.length()").value(2));
+
+        approve(manager, approvalId)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("PRICE_PERIOD_INVALID"))
+                .andExpect(jsonPath("$.message").value(containsString("請退回後重新申請")));
+        assertThat(priceStatus(priceId)).isEqualTo("PENDING_REVIEW");
+    }
+
+    @Test
     void invalidOrOverlappingPeriodIsRejected() throws Exception {
         String sales = login(createUser("period-sales", "SALES"));
         String manager = login(createUser("period-manager", "SALES_MANAGER"));
         CustomerItemMapping mapping = createActiveMapping();
-        LocalDate today = PricePeriods.today();
+        LocalDate today = LocalDate.now(clock);
 
         //不溯及既往、截止日不能早於生效日
         performCreate(sales, mapping.getId(), "PCS", "120.00", today.minusDays(1), null)
@@ -349,6 +424,11 @@ class CustomerPriceApiIntegrationTest {
         performCreate(sales, mapping.getId(), "PCS", "110.00", today.plusDays(5), null)
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("PRICE_PERIOD_CONFLICT"));
+
+        //和最後一個版本同一天也不行
+        performCreate(sales, mapping.getId(), "PCS", "110.00", today.plusDays(10), null)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PRICE_PERIOD_CONFLICT"));
     }
 
     @Test
@@ -356,7 +436,7 @@ class CustomerPriceApiIntegrationTest {
         String sales = login(createUser("expired-sales", "SALES"));
         String manager = login(createUser("expired-manager", "SALES_MANAGER"));
         CustomerItemMapping mapping = createActiveMapping();
-        LocalDate today = PricePeriods.today();
+        LocalDate today = LocalDate.now(clock);
 
         Long priceId = createPrice(sales, mapping.getId(), "PCS", "120.00");
         approve(manager, findPendingApprovalId(priceId)).andExpect(status().isOk());
@@ -372,7 +452,14 @@ class CustomerPriceApiIntegrationTest {
         mockMvc.perform(get("/api/v1/customer-prices/{id}", priceId)
                         .header("Authorization", bearer(sales)))
                 .andExpect(jsonPath("$.status").value("ACTIVE"))
-                .andExpect(jsonPath("$.expired").value(true));
+                .andExpect(jsonPath("$.effectiveState").value("EXPIRED"));
+
+        mockMvc.perform(get("/api/v1/customer-prices")
+                        .header("Authorization", bearer(sales))
+                        .param("customerItemMappingId", mapping.getId().toString())
+                        .param("effectiveState", "EXPIRED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(priceId));
 
         assertThat(applicablePriceId(mapping, today.minusDays(1))).contains(priceId);
         assertThat(applicablePriceId(mapping, today)).isEmpty();
@@ -387,7 +474,7 @@ class CustomerPriceApiIntegrationTest {
         StandardPrice standardPrice = new StandardPrice(
                 mapping.getCompanyItem(), UnitOfMeasure.PCS, new BigDecimal("130.00"), null, null, 1L
         );
-        standardPrice.approve(1L, Instant.now(), PricePeriods.today());
+        standardPrice.approve(1L, Instant.now(), LocalDate.now(clock));
         standardPriceRepository.saveAndFlush(standardPrice);
 
         Long priceId = createPrice(sales, mapping.getId(), "PCS", "125.00");

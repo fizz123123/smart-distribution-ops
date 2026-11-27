@@ -12,7 +12,6 @@ import com.smartdistribution.masterdata.companyitem.entity.CompanyItem;
 import com.smartdistribution.masterdata.companyitem.entity.ItemUnitConversion;
 import com.smartdistribution.masterdata.companyitem.repository.CompanyItemRepository;
 import com.smartdistribution.masterdata.companyitem.repository.ItemUnitConversionRepository;
-import com.smartdistribution.pricing.service.PricePeriods;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +27,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
@@ -54,6 +54,10 @@ class StandardPriceApiIntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    //和正式程式用同一個時鐘取「今天」
+    @Autowired
+    private Clock clock;
 
     @Autowired
     private AppUserRepository userRepository;
@@ -154,7 +158,7 @@ class StandardPriceApiIntegrationTest {
         String sales = login(createUser("replace-sales", "SALES"));
         String salesManager = login(createUser("replace-manager", "SALES_MANAGER"));
         CompanyItem item = createActiveItem();
-        LocalDate today = PricePeriods.today();
+        LocalDate today = LocalDate.now(clock);
 
         Long firstId = createPrice(sales, item.getId(), "PCS", "100.00");
         approve(salesManager, findPendingApprovalId(firstId)).andExpect(status().isOk());
@@ -174,6 +178,23 @@ class StandardPriceApiIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("REPLACED"))
                 .andExpect(jsonPath("$.effectiveTo").value(today.plusDays(6).toString()));
+
+        //效期篩選：舊版今天仍生效，新版還沒生效
+        mockMvc.perform(get("/api/v1/standard-prices")
+                        .header("Authorization", bearer(sales))
+                        .param("companyItemId", item.getId().toString())
+                        .param("effectiveState", "EFFECTIVE"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(firstId));
+        mockMvc.perform(get("/api/v1/standard-prices")
+                        .header("Authorization", bearer(sales))
+                        .param("companyItemId", item.getId().toString())
+                        .param("effectiveState", "UPCOMING"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value(secondId))
+                .andExpect(jsonPath("$.content[0].effectiveState").value("UPCOMING"));
 
         //業務不能撤銷，業務主管可以
         mockMvc.perform(post("/api/v1/standard-prices/{id}/revoke", secondId)
@@ -195,7 +216,7 @@ class StandardPriceApiIntegrationTest {
         String sales = login(createUser("period-sales", "SALES"));
         String salesManager = login(createUser("period-manager", "SALES_MANAGER"));
         CompanyItem item = createActiveItem();
-        LocalDate today = PricePeriods.today();
+        LocalDate today = LocalDate.now(clock);
 
         performCreate(sales, item.getId(), "PCS", "100.00", today.minusDays(1))
                 .andExpect(status().isBadRequest())
@@ -205,6 +226,11 @@ class StandardPriceApiIntegrationTest {
         approve(salesManager, findPendingApprovalId(scheduledId)).andExpect(status().isOk());
 
         performCreate(sales, item.getId(), "PCS", "90.00", today.plusDays(5))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PRICE_PERIOD_CONFLICT"));
+
+        //和最後一個版本同一天也不行
+        performCreate(sales, item.getId(), "PCS", "90.00", today.plusDays(10))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("PRICE_PERIOD_CONFLICT"));
     }
