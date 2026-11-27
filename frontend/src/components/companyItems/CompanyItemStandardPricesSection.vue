@@ -10,6 +10,7 @@ import { formatMoney } from '@/utils/format'
 
 // 商品詳情 →「標準售價」：每個版本一列，排法和客戶料號的價格歷史一樣（單位、單價、狀態、進度、備註）。
 // 資料由父元件查（GET /standard-prices?companyItemId=，依狀態排序），因為上方的待覆核卡片也要用。
+// 撤銷的對話框也由父元件處理；這裡只在生效中的那一列放［撤銷］。
 // 客戶沒有自己的價格時，訂單用這裡生效中的標準售價（後端 PriceLookupService）。
 const props = defineProps({
   page: { type: Object, default: null },
@@ -18,9 +19,10 @@ const props = defineProps({
   units: { type: Array, default: () => [] },
   canAdd: { type: Boolean, default: false },
   addHint: { type: String, default: '' }, // 不能新增時的說明，例如商品還沒啟用
+  canRevoke: { type: Boolean, default: false },
 })
 
-defineEmits(['add', 'reload'])
+defineEmits(['add', 'reload', 'revoke'])
 
 const prices = computed(() => props.page?.content ?? [])
 const activePrices = computed(() => prices.value.filter((p) => p.status === 'ACTIVE'))
@@ -60,6 +62,7 @@ const activePrices = computed(() => prices.value.filter((p) => p.status === 'ACT
           <col style="width: 13%" />
           <col style="width: 38%" />
           <col />
+          <col style="width: 96px" />
         </colgroup>
         <thead>
           <tr>
@@ -68,11 +71,12 @@ const activePrices = computed(() => prices.value.filter((p) => p.status === 'ACT
             <th scope="col">狀態</th>
             <th scope="col">進度</th>
             <th scope="col">備註</th>
+            <th scope="col"><span class="sr-only">操作</span></th>
           </tr>
         </thead>
         <tbody>
           <tr v-if="isLoading && !page">
-            <td colspan="5" class="state">載入中…</td>
+            <td colspan="6" class="state">載入中…</td>
           </tr>
           <tr v-for="p in prices" :key="p.id">
             <td>{{ unitLabel(units, p.pricingUnit) }}</td>
@@ -80,9 +84,19 @@ const activePrices = computed(() => prices.value.filter((p) => p.status === 'ACT
             <td><StatusTag map="price" :code="p.status" /></td>
             <td><PriceProgress :price="p" /></td>
             <td class="note-cell">{{ priceNote(p) || '—' }}</td>
+            <td class="action-cell">
+              <button
+                v-if="p.status === 'ACTIVE' && canRevoke"
+                type="button"
+                class="btn-quiet sm"
+                @click="$emit('revoke', p)"
+              >
+                撤銷<span class="sr-only">{{ priceText(p, units) }}</span>
+              </button>
+            </td>
           </tr>
           <tr v-if="!isLoading && page && !prices.length">
-            <td colspan="5" class="state">還沒有任何標準售價</td>
+            <td colspan="6" class="state">還沒有任何標準售價</td>
           </tr>
         </tbody>
       </table>
@@ -120,6 +134,19 @@ const activePrices = computed(() => prices.value.filter((p) => p.status === 'ACT
 
 .table .price-cell {
   text-align: center;
+}
+
+.action-cell {
+  text-align: right;
+  padding-right: 20px !important;
+}
+
+.btn-quiet.sm {
+  padding: 4px 12px;
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  color: var(--danger);
+  white-space: nowrap;
 }
 
 .note-cell {

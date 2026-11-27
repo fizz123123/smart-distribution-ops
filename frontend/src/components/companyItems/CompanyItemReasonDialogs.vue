@@ -2,7 +2,7 @@
 import ReasonDialog from '@/components/ReasonDialog.vue'
 import { unitLabel } from '@/config/companyItems'
 
-// 商品需要填原因的三個對話框：停用、重新啟用、修改安全庫存（只負責畫面）。
+// 商品需要填原因的對話框：停用、重新啟用、修改安全庫存、撤銷標準售價（只負責畫面）。
 // 送出由清單頁和詳情頁自己處理。
 const openDialog = defineModel('openDialog', { type: String, required: true })
 const safetyStockQty = defineModel('safetyStockQty', { type: Number, required: true })
@@ -10,6 +10,7 @@ const safetyStockQty = defineModel('safetyStockQty', { type: Number, required: t
 defineProps({
   units: { type: Array, default: () => [] }, // 單位清單 [{ code, name }]
   item: { type: Object, default: null },
+  priceLabel: { type: String, default: '' }, // 要撤銷的標準售價，例如「捲 118.00」
   isSubmitting: { type: Boolean, default: false },
   error: { type: Object, default: null },
 })
@@ -42,6 +43,19 @@ const setOpen = (name, open) => (openDialog.value = open ? name : '')
     :error="error"
     @update:open="setOpen('activate', $event)"
     @confirm="emit('confirm', 'activate', $event)"
+  />
+
+  <ReasonDialog
+    :open="isOpen('revokePrice')"
+    title="撤銷標準售價"
+    :description="`撤銷「${priceLabel}」後，沒有客戶價格的新訂單不能再用這個價格，要等新的標準售價核准才能送審；已核准的訂單不受影響。`"
+    confirm-label="確認撤銷"
+    placeholder="例如 單價少打一個 0"
+    danger
+    :is-submitting="isSubmitting"
+    :error="error"
+    @update:open="setOpen('revokePrice', $event)"
+    @confirm="emit('confirm', 'revokePrice', $event)"
   />
 
   <ReasonDialog

@@ -1,5 +1,5 @@
 // 標準售價：串接後端的 /api/v1/standard-prices（StandardPriceController）。
-// 欄位依後端 DTO：StandardPriceResponse
+// 欄位依後端 DTO：StandardPriceResponse、CreateStandardPriceRequest、RevokePriceRequest
 import http from './http'
 
 // GET /standard-prices/{id}：單一價格版本
@@ -22,5 +22,11 @@ export async function fetchStandardPrices(params = { page: 0, size: 100 }) {
  */
 export async function createStandardPrice(body) {
   const { data } = await http.post('/standard-prices', body)
+  return data
+}
+
+// 撤銷生效中的價格：POST /standard-prices/{id}/revoke（原因必填）
+export async function revokeStandardPrice(id, { reason, version }) {
+  const { data } = await http.post(`/standard-prices/${id}/revoke`, { reason, version })
   return data
 }

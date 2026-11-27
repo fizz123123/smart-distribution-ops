@@ -10,7 +10,7 @@ import {
   updateInventoryPolicy,
 } from '@/api/companyItems'
 import { fetchInventoryBalances } from '@/api/inventory'
-import { fetchStandardPrices } from '@/api/standardPrices'
+import { fetchStandardPrices, revokeStandardPrice } from '@/api/standardPrices'
 import { fetchUnits } from '@/api/units'
 import AppIcon from '@/components/AppIcon.vue'
 import RecordInfo from '@/components/RecordInfo.vue'
@@ -106,20 +106,22 @@ const statusNotice = computed(() => {
 })
 
 // 對話框與命令
-const openDialog = ref('') // deactivate、activate、safetyStock
+const openDialog = ref('') // deactivate、activate、safetyStock、revokePrice
+const revoking = shallowRef(null) // 要撤銷的那筆標準售價
 const safetyStockQty = ref(0)
 const isSubmitting = ref(false)
 const commandError = shallowRef(null)
 
-function open(name) {
+function open(name, price = null) {
   commandError.value = null
+  revoking.value = price
   if (name === 'safetyStock') {
     safetyStockQty.value = Number(item.value.inventoryPolicy?.safetyStockBaseQty ?? 0)
   }
   openDialog.value = name
 }
 
-// update：把後端回傳的資料放回畫面（安全庫存回傳的是政策，不是整個商品）
+// update：把後端回傳的資料放回畫面（安全庫存回傳的是政策，不是整個商品；撤銷回傳的是價格，改成重新載入價格）
 async function run(command, message, update = (updated) => (item.value = updated)) {
   isSubmitting.value = true
   commandError.value = null
@@ -167,6 +169,13 @@ function handleConfirm(name, reason) {
         }),
       '安全庫存已更新',
       (policy) => (item.value = { ...item.value, inventoryPolicy: policy }),
+    )
+  } else if (name === 'revokePrice') {
+    const p = revoking.value
+    run(
+      () => revokeStandardPrice(p.id, { reason, version: p.version }),
+      '標準售價已撤銷',
+      () => reloadPrices(),
     )
   }
 }
@@ -388,7 +397,9 @@ function openEdit() {
         :units="units ?? []"
         :can-add="actions.addStandardPrice"
         :add-hint="priceAddHint"
+        :can-revoke="actions.revokeStandardPrice"
         @add="priceDialog.openCreate()"
+        @revoke="open('revokePrice', $event)"
         @reload="reloadPrices"
       />
 
@@ -423,6 +434,7 @@ function openEdit() {
     :units="units ?? []"
     v-model:safety-stock-qty="safetyStockQty"
     :item="item"
+    :price-label="revoking ? standardPriceText(revoking, units ?? []) : ''"
     :is-submitting="isSubmitting"
     :error="commandError"
     @confirm="handleConfirm"

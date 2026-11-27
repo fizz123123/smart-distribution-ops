@@ -92,6 +92,8 @@ export function companyItemActions(item, authStore) {
     safetyStock: can('INVENTORY_POLICY_MANAGE'),
     // 標準售價由業務新增（送業務主管覆核），商品要啟用中才能設定（後端 STANDARD_PRICE_ITEM_INACTIVE）
     addStandardPrice: status === 'ACTIVE' && can('STANDARD_PRICE_CREATE'),
+    // 撤銷錯誤的標準售價（業務主管），和客戶價格一樣只撤銷生效中的版本
+    revokeStandardPrice: can('STANDARD_PRICE_REVOKE'),
     // 待核准時採購主管在詳情頁直接核准；待覆核的標準售價由業務主管在這頁覆核（不能核准自己的，後端會擋）
     review: status === 'PENDING_APPROVAL' && can('COMPANY_ITEM_APPROVE'),
     reviewStandardPrice: can('STANDARD_PRICE_APPROVE'),
