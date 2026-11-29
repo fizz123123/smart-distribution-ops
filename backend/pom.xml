@@ -29,6 +29,8 @@
     <properties>
         <java.version>21</java.version>
         <spring-ai.version>2.0.3</spring-ai.version>
+        <!-- 平常跑測試時排除會呼叫真 OpenAI 的手動驗收（@Tag("ai-eval")）；要跑時加 -DexcludedGroups= -->
+        <excludedGroups>ai-eval</excludedGroups>
     </properties>
     <dependencyManagement>
         <dependencies>

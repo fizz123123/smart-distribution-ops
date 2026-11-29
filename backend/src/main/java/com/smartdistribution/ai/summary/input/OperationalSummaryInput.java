@@ -36,7 +36,7 @@ public record OperationalSummaryInput(
             LocalDate to,
             LocalDate previousFrom, //前期：緊接本期之前的等長期間
             LocalDate previousTo,
-            boolean periodComplete, //本期是否已經結束；本月至今時為 false
+            boolean periodComplete, //迄日不晚於今天；迄日在未來時為 false，本期的數字還會增加
             LocalDate asOf //缺貨、交易降溫、應收這類狀態型分析的基準日，也就是產生摘要的那天
     ) {
     }
