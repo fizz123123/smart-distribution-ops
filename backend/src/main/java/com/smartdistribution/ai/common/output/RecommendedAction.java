@@ -15,7 +15,7 @@ public record RecommendedAction(
         @JsonPropertyDescription("為什麼要做、做了能避免什麼，2～3 句")
         String description,
 
-        @JsonPropertyDescription("嚴重程度")
+        //enum 欄位不加 @JsonPropertyDescription：OpenAI 不允許 $ref 旁邊有說明，說明寫在 enum 上
         Severity severity,
 
         @JsonPropertyDescription("引用輸入裡支持這項建議的數字並說明是哪個指標")
@@ -24,7 +24,7 @@ public record RecommendedAction(
         @JsonPropertyDescription("相關來源的 refId，只能用輸入 sources 裡的值；只談整體指標、沒有具體對象時可以是空陣列")
         List<String> sourceReferenceIds,
 
-        @JsonPropertyDescription("建議由哪個部門處理；需要跨部門協調或取捨時填 MANAGEMENT")
+        //說明寫在 OwnerRole 上，原因同 severity
         OwnerRole ownerRole
 ) {
 }

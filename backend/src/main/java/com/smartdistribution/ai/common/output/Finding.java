@@ -15,7 +15,7 @@ public record Finding(
         @JsonPropertyDescription("說明這件事和它的影響，2～3 句")
         String description,
 
-        @JsonPropertyDescription("嚴重程度")
+        //enum 欄位不加 @JsonPropertyDescription：OpenAI 不允許 $ref 旁邊有說明，說明寫在 enum 上
         Severity severity,
 
         @JsonPropertyDescription("引用輸入裡的數字並說明是哪個指標，例如：本期營收 1,250,000 元，前期 1,480,000 元，變化 -15.5%")
