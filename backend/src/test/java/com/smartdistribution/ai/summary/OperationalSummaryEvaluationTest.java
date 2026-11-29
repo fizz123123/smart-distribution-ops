@@ -49,7 +49,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li>給人看的文字不能出現英文代碼、欄位名稱或 refId：用正規表示式檢查，不靠模型判斷</li>
  *   <li>FactCheckingEvaluator 再請模型逐項判斷 evidence 是否有輸入支持；只檢查 evidence，因為數字都寫在這裡。
  *       它只看數字有沒有根據，抓不到自己加總或編造關係這類違規，所以報告仍要人工看過</li>
- *   <li>產生的摘要與檢查結果寫到 target/ai-eval，作為驗收紀錄</li>
+ *   <li>產生的摘要與檢查結果寫到 backend/ai-eval-reports，作為驗收紀錄；不放 target，mvn clean 才不會清掉，
+ *       也不進 git</li>
  * </ul>
  *
  * <p>一次約花費 0.05 美元以內：產生摘要一次，加上每一項 evidence 各檢查一次
@@ -63,7 +64,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @ActiveProfiles("test")
 class OperationalSummaryEvaluationTest {
 
-    private static final Path REPORT_DIR = Path.of("target", "ai-eval");
+    //相對於執行 mvnw 的 backend 資料夾
+    private static final Path REPORT_DIR = Path.of("ai-eval-reports");
 
     //給人看的文字不該出現的寫法：PO_NOT_APPROVED 這類代碼、availableQty 這類欄位名稱、SO:345 這類 refId，
     //以及 backlog 這類英文詞；全大寫的 PVC、SO 是業務上本來就這樣叫，不算
