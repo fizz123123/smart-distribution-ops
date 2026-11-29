@@ -6,6 +6,7 @@ import com.smartdistribution.ai.summary.entity.SummarySection;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput.AgingGroup;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput.Backlog;
+import com.smartdistribution.ai.summary.input.OperationalSummaryInput.Comparison;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput.Contribution;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput.CoolingCustomer;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput.CustomerCooling;
@@ -15,6 +16,7 @@ import com.smartdistribution.ai.summary.input.OperationalSummaryInput.OnTimeDeli
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput.OverdueReceivable;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput.Period;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput.Receivable;
+import com.smartdistribution.ai.summary.input.OperationalSummaryInput.RelatedPurchaseOrder;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput.Sales;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput.Shortage;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput.ShortageItem;
@@ -26,14 +28,18 @@ import com.smartdistribution.analytics.cooling.dto.response.CoolingAnalysisRespo
 import com.smartdistribution.analytics.receivable.dto.response.ReceivableAnalysisResponse;
 import com.smartdistribution.analytics.sales.dto.response.SalesAnalysisResponse;
 import com.smartdistribution.analytics.shortage.dto.response.ShortageAnalysisResponse;
-import com.smartdistribution.analytics.shortage.service.ShortageRisk;
 import com.smartdistribution.receivable.service.DueStatus;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * 把儀表板四組分析的結果整理成給 AI 的輸入
@@ -146,23 +152,24 @@ public class OperationalSummaryInputMapper {
     private static Sales toSales(SalesAnalysisResponse sales, SourceCatalog catalog) {
         SalesAnalysisResponse.Comparison comparison = sales.comparison();
         List<Metric> metrics = List.of(
-                metric("revenue", "營收：已過帳 DO 的實際出貨未稅金額，不是會計營收", comparison.revenue()),
-                metric("newOrderAmount", "新增核准接單額：核准日在期間內的 SO 明細小計", comparison.newOrderAmount()),
-                metric("cancellationAmount", "核准取消額：核准日在期間內的取消數量 × 單價", comparison.cancellationAmount()),
-                metric("netOrderAmount", "淨接單額：新增核准接單額 − 核准取消額", comparison.netOrderAmount()),
-                metric("newOrderCount", "新增核准 SO 張數", comparison.newOrderCount()),
-                metric("averageOrderAmount", "平均每張 SO 接單額", comparison.averageOrderAmount()),
-                metric("activeCustomerCount", "期間內有出貨的客戶數", comparison.activeCustomerCount()),
-                metric("orderingCustomerCount", "期間內有 SO 核准的客戶數", comparison.orderingCustomerCount())
+                //name 用中文：英文的指標代號會被模型照抄到給人看的文字裡
+                metric("營收", "已過帳 DO 的實際出貨未稅金額，不是會計營收", comparison.revenue()),
+                metric("新增核准接單額", "核准日在期間內的 SO 明細小計", comparison.newOrderAmount()),
+                metric("核准取消額", "核准日在期間內的取消數量 × 單價", comparison.cancellationAmount()),
+                metric("淨接單額", "新增核准接單額 − 核准取消額", comparison.netOrderAmount()),
+                metric("新增核准 SO 張數", "核准日在期間內的 SO 張數", comparison.newOrderCount()),
+                metric("平均每張 SO 接單額", "新增核准接單額 ÷ 新增核准 SO 張數", comparison.averageOrderAmount()),
+                metric("有出貨的客戶數", "期間內有已過帳 DO 的客戶數", comparison.activeCustomerCount()),
+                metric("有下單的客戶數", "期間內有 SO 核准的客戶數", comparison.orderingCustomerCount())
         );
 
         SalesAnalysisResponse.OnTimeDelivery onTime = comparison.onTimeDelivery();
         OnTimeDelivery onTimeDelivery = new OnTimeDelivery(
                 onTime.current().rate(),
-                onTime.current().note(),
+                InputLabels.of(onTime.current().note()),
                 onTime.current().shippedLineCount(),
                 onTime.previous().rate(),
-                onTime.previous().note(),
+                InputLabels.of(onTime.previous().note()),
                 onTime.previous().shippedLineCount()
         );
 
@@ -185,7 +192,7 @@ public class OperationalSummaryInputMapper {
                         backlog.shortageImpactLineCount(),
                         backlog.bySupplyStatus().stream()
                                 .map(status -> new SupplyStatusAmount(
-                                        status.status(),
+                                        InputLabels.of(status.status()),
                                         status.amount(),
                                         status.lineCount()
                                 ))
@@ -202,7 +209,17 @@ public class OperationalSummaryInputMapper {
                 comparison.previous(),
                 comparison.change(),
                 comparison.changeRate(),
-                comparison.note()
+                InputLabels.of(comparison.note())
+        );
+    }
+
+    private static Comparison comparison(MetricComparison comparison) {
+        return new Comparison(
+                comparison.current(),
+                comparison.previous(),
+                comparison.change(),
+                comparison.changeRate(),
+                InputLabels.of(comparison.note())
         );
     }
 
@@ -244,7 +261,7 @@ public class OperationalSummaryInputMapper {
                         supplier.supplierCode(),
                         supplier.supplierName(),
                         supplier.onTimeRate(),
-                        supplier.onTimeNote(),
+                        InputLabels.of(supplier.onTimeNote()),
                         supplier.averageLeadTimeDays(),
                         supplier.exceptionRate(),
                         supplier.overduePurchaseOrderCount()
@@ -257,8 +274,9 @@ public class OperationalSummaryInputMapper {
     private static ShortageItem toShortageItem(ShortageAnalysisResponse.ItemRisk item, SourceCatalog catalog) {
         String itemRefId = catalog.register(SourceType.ITEM, item.companyItemId(), item.itemCode(), item.itemName());
 
-        List<ShortageRisk> risks = new ArrayList<>(item.stockRisks());
-        risks.addAll(item.supplyRisks());
+        List<String> risks = Stream.concat(item.stockRisks().stream(), item.supplyRisks().stream())
+                .map(InputLabels::of)
+                .toList();
 
         //只登記實際放進輸入的前幾張單據，沒列出的不會出現在來源清單
         List<String> salesOrderRefIds = item.affectedLines().stream()
@@ -266,10 +284,16 @@ public class OperationalSummaryInputMapper {
                 .distinct()
                 .limit(REFS_PER_ITEM)
                 .toList();
-        List<String> purchaseOrderRefIds = item.purchaseOrders().stream()
-                .map(po -> catalog.register(SourceType.PURCHASE_ORDER, po.purchaseOrderId(), po.poNumber(), null))
-                .distinct()
+        //同一張 PO 可能有好幾行是這個料號，合成一筆；分析已經依預計到貨日排序
+        Map<Long, List<ShortageAnalysisResponse.PurchaseOrderRef>> linesByPurchaseOrder = item.purchaseOrders().stream()
+                .collect(Collectors.groupingBy(
+                        ShortageAnalysisResponse.PurchaseOrderRef::purchaseOrderId,
+                        LinkedHashMap::new,
+                        Collectors.toList()
+                ));
+        List<RelatedPurchaseOrder> purchaseOrders = linesByPurchaseOrder.values().stream()
                 .limit(REFS_PER_ITEM)
+                .map(lines -> toRelatedPurchaseOrder(lines, catalog))
                 .toList();
 
         ShortageAnalysisResponse.Stock stock = item.stock();
@@ -279,22 +303,45 @@ public class OperationalSummaryInputMapper {
                 itemRefId,
                 item.itemCode(),
                 item.itemName(),
-                item.baseUnit(),
+                item.baseUnit().getDisplayName(),
                 risks,
                 item.earliestDeliveryDate(),
                 stock.availableQty(),
                 stock.safetyStockQty(),
                 stock.reorderPoint(),
                 stock.coverageDays(),
-                stock.coverageNote(),
+                InputLabels.of(stock.coverageNote()),
                 stock.averageLeadTimeDays(),
-                stock.leadTimeNote(),
+                InputLabels.of(stock.leadTimeNote()),
                 replenishment.unplannedQty(),
                 replenishment.plannedNotOrderedQty(),
                 replenishment.inTransitQty(),
                 item.affectedLines().size(),
                 salesOrderRefIds,
-                purchaseOrderRefIds
+                purchaseOrders
+        );
+    }
+
+    //PO 的供應商也登記成來源：料號和供應商的對應只有這裡有，AI 談到該找哪家供應商時才有根據
+    private static RelatedPurchaseOrder toRelatedPurchaseOrder(
+            List<ShortageAnalysisResponse.PurchaseOrderRef> lines,
+            SourceCatalog catalog
+    ) {
+        ShortageAnalysisResponse.PurchaseOrderRef first = lines.getFirst();
+        String supplierRefId = first.supplierId() == null
+                ? null
+                : catalog.register(SourceType.SUPPLIER, first.supplierId(), first.supplierCode(), first.supplierName());
+
+        return new RelatedPurchaseOrder(
+                catalog.register(SourceType.PURCHASE_ORDER, first.purchaseOrderId(), first.poNumber(), null),
+                first.poNumber(),
+                supplierRefId,
+                first.supplierName(),
+                InputLabels.purchaseOrderStatus(first.status()),
+                first.expectedArrivalDate(),
+                lines.stream()
+                        .map(ShortageAnalysisResponse.PurchaseOrderRef::openQty)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add)
         );
     }
 
@@ -317,15 +364,15 @@ public class OperationalSummaryInputMapper {
                         ),
                         customer.customerCode(),
                         customer.customerName(),
-                        customer.level(),
+                        InputLabels.of(customer.level()),
                         customer.lastTradeDate(),
                         customer.daysSinceLastTrade(),
                         customer.averageCycleDays(),
                         customer.cycleRatio(),
                         customer.averageMonthlyRevenue(),
-                        customer.evidence().orderCount(),
-                        customer.evidence().orderAmount(),
-                        customer.evidence().revenue(),
+                        comparison(customer.evidence().orderCount()),
+                        comparison(customer.evidence().orderAmount()),
+                        comparison(customer.evidence().revenue()),
                         customer.evidence().shortageLineCount(),
                         customer.evidence().cancellationCount(),
                         customer.evidence().lateShipmentLineCount()
@@ -341,7 +388,7 @@ public class OperationalSummaryInputMapper {
         ReceivableAnalysisResponse.Summary summary = receivable.summary();
 
         List<AgingGroup> aging = receivable.aging().stream()
-                .map(group -> new AgingGroup(group.bucket(), group.count(), group.outstandingAmount()))
+                .map(group -> new AgingGroup(InputLabels.of(group.bucket()), group.count(), group.outstandingAmount()))
                 .toList();
 
         List<OverdueReceivable> topOverdue = receivable.dueReceivables().stream()

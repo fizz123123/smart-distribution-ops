@@ -28,6 +28,9 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -43,7 +46,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <ul>
  *   <li>輸入是固定的展示情境 resources/ai-eval/operational-summary-input.json，不讀資料庫，每次結果可以比較</li>
  *   <li>程式檢查和正式流程相同：必填欄位、來源編號都在來源清單裡；另外要求資料限制不能是空的</li>
- *   <li>FactCheckingEvaluator 再請模型逐項判斷 evidence 是否有輸入支持；只檢查 evidence，因為數字都寫在這裡</li>
+ *   <li>給人看的文字不能出現英文代碼、欄位名稱或 refId：用正規表示式檢查，不靠模型判斷</li>
+ *   <li>FactCheckingEvaluator 再請模型逐項判斷 evidence 是否有輸入支持；只檢查 evidence，因為數字都寫在這裡。
+ *       它只看數字有沒有根據，抓不到自己加總或編造關係這類違規，所以報告仍要人工看過</li>
  *   <li>產生的摘要與檢查結果寫到 target/ai-eval，作為驗收紀錄</li>
  * </ul>
  *
@@ -59,6 +64,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 class OperationalSummaryEvaluationTest {
 
     private static final Path REPORT_DIR = Path.of("target", "ai-eval");
+
+    //給人看的文字不該出現的寫法：PO_NOT_APPROVED 這類代碼、availableQty 這類欄位名稱、SO:345 這類 refId，
+    //以及 backlog 這類英文詞；全大寫的 PVC、SO 是業務上本來就這樣叫，不算
+    private static final Pattern CODE_LEAK = Pattern.compile(
+            "\\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\\b"
+                    + "|\\b[a-z]+[A-Z][A-Za-z]*\\b"
+                    + "|\\b(?:CUSTOMER|ITEM|SUPPLIER|SO|PO|RECEIVABLE):\\d+"
+                    + "|\\b[a-z]{4,}\\b"
+    );
 
     //評估器只在模型剛好回 yes 時算通過；說明數字可以換寫法，並要求不加標點，避免誤判
     private static final String FACT_CHECK_PROMPT = """
@@ -98,12 +112,14 @@ class OperationalSummaryEvaluationTest {
         OperationalSummaryOutput output = result.output();
 
         List<EvidenceCheck> checks = checkEvidences(inputJson, output);
-        Path report = writeReport(result, checks);
+        List<String> codeLeaks = findCodeLeaks(output);
+        Path report = writeReport(result, checks, codeLeaks);
 
         assertThat(output.hasRequiredFields()).isTrue();
         assertThat(SourceCatalog.of(input.sources()).unknownRefIds(output.citedRefIds())).isEmpty();
         //情境的本期還沒結束，核准取消額的前期是 0，所以一定要有資料限制
         assertThat(output.dataLimitations()).isNotEmpty();
+        assertThat(codeLeaks).as("給人看的文字出現代碼或欄位名稱，詳見 %s", report).isEmpty();
         assertThat(checks)
                 .as("沒有輸入支持的 evidence，詳見 %s", report)
                 .filteredOn(check -> !check.supported())
@@ -132,6 +148,27 @@ class OperationalSummaryEvaluationTest {
                 .toList();
     }
 
+    //每一段給人看的文字都檢查；sourceReferenceIds 本來就是 refId，不檢查
+    private static List<String> findCodeLeaks(OperationalSummaryOutput output) {
+        List<String> texts = new ArrayList<>();
+        texts.add(output.executiveSummary());
+        texts.addAll(output.dataLimitations());
+        Stream.of(output.importantChanges(), output.risks(), output.possibleCauses())
+                .flatMap(List::stream)
+                .forEach(finding -> texts.addAll(List.of(finding.title(), finding.description(), finding.evidence())));
+        output.recommendedActions()
+                .forEach(action -> texts.addAll(List.of(action.title(), action.description(), action.evidence())));
+
+        List<String> leaks = new ArrayList<>();
+        for (String text : texts) {
+            Matcher matcher = CODE_LEAK.matcher(text);
+            while (matcher.find()) {
+                leaks.add(matcher.group() + "：" + text);
+            }
+        }
+        return leaks;
+    }
+
     private static void addFindings(List<EvidenceCheck> checks, String section, List<Finding> findings) {
         for (Finding finding : findings) {
             checks.add(new EvidenceCheck(section, finding.title(), finding.evidence(), false));
@@ -139,8 +176,11 @@ class OperationalSummaryEvaluationTest {
     }
 
     //檔名帶時間，多次執行的紀錄不會互相覆蓋
-    private Path writeReport(AiCallResult<OperationalSummaryOutput> result, List<EvidenceCheck> checks)
-            throws IOException {
+    private Path writeReport(
+            AiCallResult<OperationalSummaryOutput> result,
+            List<EvidenceCheck> checks,
+            List<String> codeLeaks
+    ) throws IOException {
         Files.createDirectories(REPORT_DIR);
         String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
         Path report = REPORT_DIR.resolve("operational-summary-" + timestamp + ".json");
@@ -151,7 +191,8 @@ class OperationalSummaryEvaluationTest {
                 result.promptTokens(),
                 result.completionTokens(),
                 result.output(),
-                checks
+                checks,
+                codeLeaks
         );
         Files.writeString(report, jsonMapper.writer().withDefaultPrettyPrinter().writeValueAsString(content));
 
@@ -176,7 +217,8 @@ class OperationalSummaryEvaluationTest {
             Integer promptTokens,
             Integer completionTokens,
             OperationalSummaryOutput output,
-            List<EvidenceCheck> evidenceChecks
+            List<EvidenceCheck> evidenceChecks,
+            List<String> codeLeaks
     ) {
     }
 }

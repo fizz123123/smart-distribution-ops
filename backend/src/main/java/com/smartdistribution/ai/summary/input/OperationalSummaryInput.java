@@ -2,13 +2,6 @@ package com.smartdistribution.ai.summary.input;
 
 import com.smartdistribution.ai.common.source.SourceReference;
 import com.smartdistribution.ai.summary.entity.SummarySection;
-import com.smartdistribution.analytics.common.dto.response.MetricComparison;
-import com.smartdistribution.analytics.common.service.AnalyticsNote;
-import com.smartdistribution.analytics.common.service.SupplyStatus;
-import com.smartdistribution.analytics.cooling.service.CoolingLevel;
-import com.smartdistribution.analytics.receivable.service.AgingBucket;
-import com.smartdistribution.analytics.shortage.service.ShortageRisk;
-import com.smartdistribution.masterdata.common.UnitOfMeasure;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -18,6 +11,7 @@ import java.util.List;
  * 營運摘要送給 AI 的輸入，轉成 JSON 放在使用者訊息裡，也原樣存進摘要紀錄
  * 數字全部來自儀表板的分析服務，AI 不需要也不能自己算；清單只取前幾筆並附總筆數
  * 每個可以點回系統的客戶、料號、供應商、單據都帶 refId，對應 sources 裡的一筆
+ * 風險、狀態、說明、單位都已經換成中文（InputLabels），模型沒有代碼可以照抄
  * 沒有包含的區塊為 null
  */
 public record OperationalSummaryInput(
@@ -48,6 +42,16 @@ public record OperationalSummaryInput(
     ) {
     }
 
+    //本期與前期比較；changeRate 是小數，0.25 代表 25%；note 是算不出來的原因，有算出來時為 null
+    public record Comparison(
+            BigDecimal current,
+            BigDecimal previous,
+            BigDecimal change,
+            BigDecimal changeRate,
+            String note
+    ) {
+    }
+
     // ===== 接單與營收 =====
 
     public record Sales(
@@ -61,7 +65,7 @@ public record OperationalSummaryInput(
     ) {
     }
 
-    //本期與前期比較；changeRate 是小數，0.25 代表 25%；note 說明算不出來的原因
+    //name 是中文指標名稱，description 說明算法；其他欄位的意思同 Comparison
     public record Metric(
             String name,
             String description,
@@ -69,16 +73,16 @@ public record OperationalSummaryInput(
             BigDecimal previous,
             BigDecimal change,
             BigDecimal changeRate,
-            AnalyticsNote note
+            String note
     ) {
     }
 
     public record OnTimeDelivery(
             BigDecimal currentRate,
-            AnalyticsNote currentNote,
+            String currentNote,
             long currentShippedLineCount,
             BigDecimal previousRate,
-            AnalyticsNote previousNote,
+            String previousNote,
             long previousShippedLineCount
     ) {
     }
@@ -105,7 +109,7 @@ public record OperationalSummaryInput(
     }
 
     public record SupplyStatusAmount(
-            SupplyStatus status,
+            String status, //例如缺料待處理、採購在途
             BigDecimal amount,
             int lineCount
     ) {
@@ -117,7 +121,7 @@ public record OperationalSummaryInput(
             int totalItemCount, //有風險的料號總數；items 只列前幾個
             List<ShortageItem> items, //依最早交期排序
             int totalSupplierCount,
-            List<SupplierPerformance> suppliers //準時到貨率最低的幾家
+            List<SupplierPerformance> suppliers //全公司的供應商表現，準時到貨率最低的幾家
     ) {
     }
 
@@ -125,22 +129,34 @@ public record OperationalSummaryInput(
             String refId,
             String code,
             String name,
-            UnitOfMeasure baseUnit, //以下數量都是這個單位
-            List<ShortageRisk> risks,
+            String unit, //以下數量的單位，例如支、箱
+            List<String> risks, //例如可用量低於安全庫存
             LocalDate earliestDeliveryDate,
             BigDecimal availableQty,
             BigDecimal safetyStockQty,
             BigDecimal reorderPoint, //建議再訂購點
             BigDecimal coverageDays, //可支撐天數
-            AnalyticsNote coverageNote,
+            String coverageNote,
             BigDecimal averageLeadTimeDays, //平均採購週期
-            AnalyticsNote leadTimeNote,
+            String leadTimeNote,
             BigDecimal unplannedQty, //尚待規劃
             BigDecimal plannedNotOrderedQty, //已規劃未下單
             BigDecimal inTransitQty, //採購在途
             int affectedLineCount, //受影響的 SO 明細數
             List<String> affectedSalesOrderRefIds, //受影響的 SO，最多幾張
-            List<String> purchaseOrderRefIds //相關的 PO，最多幾張
+            List<RelatedPurchaseOrder> purchaseOrders //這個料號還沒結的 PO，最多幾張，附供應商
+    ) {
+    }
+
+    //料號與供應商的對應只有這裡有；suppliers 是全公司的表現，不代表供應哪個料號
+    public record RelatedPurchaseOrder(
+            String refId,
+            String poNumber,
+            String supplierRefId,
+            String supplierName,
+            String status, //已核准或尚未核准
+            LocalDate expectedArrivalDate,
+            BigDecimal openQty //還沒到的數量，單位同料號
     ) {
     }
 
@@ -149,7 +165,7 @@ public record OperationalSummaryInput(
             String code,
             String name,
             BigDecimal onTimeRate,
-            AnalyticsNote onTimeNote,
+            String onTimeNote,
             BigDecimal averageLeadTimeDays,
             BigDecimal exceptionRate, //收貨異常率
             int overduePurchaseOrderCount
@@ -159,7 +175,7 @@ public record OperationalSummaryInput(
     // ===== 交易降溫 =====
 
     public record CustomerCooling(
-            int totalCount, //HIGH、MEDIUM 的客戶總數；customers 只列前幾位
+            int totalCount, //等級為高、中的客戶總數；customers 只列前幾位
             List<CoolingCustomer> customers //依等級與平均月營收排序
     ) {
     }
@@ -168,15 +184,15 @@ public record OperationalSummaryInput(
             String refId,
             String code,
             String name,
-            CoolingLevel level,
+            String level, //高或中，附判斷標準
             LocalDate lastTradeDate,
             long daysSinceLastTrade,
             BigDecimal averageCycleDays, //歷史平均交易週期
             BigDecimal cycleRatio, //距上次交易天數 ÷ 平均週期
             BigDecimal averageMonthlyRevenue,
-            MetricComparison orderCount, //補充證據：本期與前期
-            MetricComparison orderAmount,
-            MetricComparison revenue,
+            Comparison orderCount, //補充證據：本期與前期
+            Comparison orderAmount,
+            Comparison revenue,
             int shortageLineCount,
             int cancellationCount,
             int lateShipmentLineCount
@@ -198,7 +214,7 @@ public record OperationalSummaryInput(
     }
 
     public record AgingGroup(
-            AgingBucket bucket,
+            String bucket, //例如未到期、逾期 31～60 天
             int count,
             BigDecimal outstandingAmount
     ) {

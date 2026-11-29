@@ -21,8 +21,8 @@
   "sales": {
     "metrics": [
       {
-        "name": "revenue",
-        "description": "營收：已過帳 DO 的實際出貨未稅金額，不是會計營收",
+        "name": "營收",
+        "description": "已過帳 DO 的實際出貨未稅金額，不是會計營收",
         "current": 1820000,
         "previous": 2450000,
         "change": -630000,
@@ -30,8 +30,8 @@
         "note": null
       },
       {
-        "name": "newOrderAmount",
-        "description": "新增核准接單額：核准日在期間內的 SO 明細小計",
+        "name": "新增核准接單額",
+        "description": "核准日在期間內的 SO 明細小計",
         "current": 2100000,
         "previous": 2300000,
         "change": -200000,
@@ -39,17 +39,17 @@
         "note": null
       },
       {
-        "name": "cancellationAmount",
-        "description": "核准取消額：核准日在期間內的取消數量 × 單價",
+        "name": "核准取消額",
+        "description": "核准日在期間內的取消數量 × 單價",
         "current": 380000,
         "previous": 0,
         "change": 380000,
         "changeRate": null,
-        "note": "NO_PRIOR_BASELINE"
+        "note": "前期是 0，沒有變化率"
       },
       {
-        "name": "netOrderAmount",
-        "description": "淨接單額：新增核准接單額 − 核准取消額",
+        "name": "淨接單額",
+        "description": "新增核准接單額 − 核准取消額",
         "current": 1720000,
         "previous": 2300000,
         "change": -580000,
@@ -57,8 +57,8 @@
         "note": null
       },
       {
-        "name": "newOrderCount",
-        "description": "新增核准 SO 張數",
+        "name": "新增核准 SO 張數",
+        "description": "核准日在期間內的 SO 張數",
         "current": 42,
         "previous": 47,
         "change": -5,
@@ -66,8 +66,8 @@
         "note": null
       },
       {
-        "name": "averageOrderAmount",
-        "description": "平均每張 SO 接單額",
+        "name": "平均每張 SO 接單額",
+        "description": "新增核准接單額 ÷ 新增核准 SO 張數",
         "current": 50000.0,
         "previous": 48936.17,
         "change": 1063.83,
@@ -75,8 +75,8 @@
         "note": null
       },
       {
-        "name": "activeCustomerCount",
-        "description": "期間內有出貨的客戶數",
+        "name": "有出貨的客戶數",
+        "description": "期間內有已過帳 DO 的客戶數",
         "current": 18,
         "previous": 21,
         "change": -3,
@@ -84,7 +84,7 @@
         "note": null
       },
       {
-        "name": "orderingCustomerCount",
+        "name": "有下單的客戶數",
         "description": "期間內有 SO 核准的客戶數",
         "current": 16,
         "previous": 19,
@@ -158,22 +158,22 @@
       "shortageImpactLineCount": 6,
       "bySupplyStatus": [
         {
-          "status": "UNPLANNED",
+          "status": "缺料待處理",
           "amount": 140000,
           "lineCount": 3
         },
         {
-          "status": "PURCHASE_DELAY_RISK",
+          "status": "採購延遲風險",
           "amount": 120000,
           "lineCount": 3
         },
         {
-          "status": "IN_TRANSIT",
+          "status": "採購在途",
           "amount": 200000,
           "lineCount": 5
         },
         {
-          "status": "READY",
+          "status": "已備齊",
           "amount": 500000,
           "lineCount": 14
         }
@@ -187,11 +187,11 @@
         "refId": "ITEM:9",
         "code": "B-200",
         "name": "PVC 水管 4 分",
-        "baseUnit": "STICK",
+        "unit": "支",
         "risks": [
-          "BELOW_SAFETY_STOCK",
-          "UNPLANNED_DEMAND",
-          "ARRIVAL_AFTER_DELIVERY"
+          "可用量低於安全庫存",
+          "已核准的訂單還有尚待規劃的數量",
+          "已核准的採購單預計晚於訂單交期到貨"
         ],
         "earliestDeliveryDate": "2026-11-27",
         "availableQty": 120,
@@ -210,18 +210,26 @@
           "SO:351",
           "SO:360"
         ],
-        "purchaseOrderRefIds": [
-          "PO:88"
+        "purchaseOrders": [
+          {
+            "refId": "PO:88",
+            "poNumber": "PO-000088",
+            "supplierRefId": "SUPPLIER:3",
+            "supplierName": "聯興塑膠",
+            "status": "已核准",
+            "expectedArrivalDate": "2026-12-02",
+            "openQty": 500
+          }
         ]
       },
       {
         "refId": "ITEM:7",
         "code": "A-100",
         "name": "不鏽鋼螺絲 M8",
-        "baseUnit": "BOX",
+        "unit": "箱",
         "risks": [
-          "BELOW_REORDER_POINT",
-          "PO_NOT_APPROVED"
+          "可用量加採購在途低於再訂購點，現在不下單，下一批到之前就會斷貨",
+          "缺的料只排進還沒核准的採購單"
         ],
         "earliestDeliveryDate": "2026-12-05",
         "availableQty": 80,
@@ -230,7 +238,7 @@
         "coverageDays": 9.5,
         "coverageNote": null,
         "averageLeadTimeDays": null,
-        "leadTimeNote": "INSUFFICIENT_HISTORY",
+        "leadTimeNote": "沒有完成的採購紀錄，沒有平均採購週期",
         "unplannedQty": 0,
         "plannedNotOrderedQty": 60,
         "inTransitQty": 0,
@@ -239,8 +247,16 @@
           "SO:362",
           "SO:365"
         ],
-        "purchaseOrderRefIds": [
-          "PO:91"
+        "purchaseOrders": [
+          {
+            "refId": "PO:91",
+            "poNumber": "PO-000091",
+            "supplierRefId": "SUPPLIER:5",
+            "supplierName": "東亞五金",
+            "status": "尚未核准",
+            "expectedArrivalDate": "2026-12-10",
+            "openQty": 60
+          }
         ]
       }
     ],
@@ -275,7 +291,7 @@
         "refId": "CUSTOMER:12",
         "code": "C0012",
         "name": "宏達五金行",
-        "level": "HIGH",
+        "level": "高：距上次交易超過平均交易週期 2 倍",
         "lastTradeDate": "2026-09-28",
         "daysSinceLastTrade": 57,
         "averageCycleDays": 21.5,
@@ -310,7 +326,7 @@
         "refId": "CUSTOMER:15",
         "code": "C0015",
         "name": "永盛建材",
-        "level": "MEDIUM",
+        "level": "中：距上次交易超過平均交易週期 1.5 倍",
         "lastTradeDate": "2026-10-20",
         "daysSinceLastTrade": 35,
         "averageCycleDays": 20.0,
@@ -352,27 +368,27 @@
     "overdueAmount": 610000,
     "aging": [
       {
-        "bucket": "NOT_DUE",
+        "bucket": "未到期",
         "count": 12,
         "outstandingAmount": 870000
       },
       {
-        "bucket": "DAYS_1_30",
+        "bucket": "逾期 1～30 天",
         "count": 2,
         "outstandingAmount": 150000
       },
       {
-        "bucket": "DAYS_31_60",
+        "bucket": "逾期 31～60 天",
         "count": 1,
         "outstandingAmount": 360000
       },
       {
-        "bucket": "DAYS_61_90",
+        "bucket": "逾期 61～90 天",
         "count": 1,
         "outstandingAmount": 100000
       },
       {
-        "bucket": "OVER_90",
+        "bucket": "逾期超過 90 天",
         "count": 0,
         "outstandingAmount": 0
       }

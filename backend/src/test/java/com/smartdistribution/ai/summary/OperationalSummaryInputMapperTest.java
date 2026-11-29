@@ -44,10 +44,11 @@ class OperationalSummaryInputMapperTest {
 
         //前期為 0 的說明要帶給 AI，AI 才會寫進資料限制
         OperationalSummaryInput.Metric revenue = input.sales().metrics().getFirst();
-        assertThat(revenue.name()).isEqualTo("revenue");
+        assertThat(revenue.name()).isEqualTo("營收");
         assertThat(revenue.current()).isEqualByComparingTo("5000");
         assertThat(revenue.changeRate()).isNull();
-        assertThat(revenue.note()).isEqualTo(AnalyticsNote.NO_PRIOR_BASELINE);
+        //代碼已經換成中文，模型沒有代碼可以照抄
+        assertThat(revenue.note()).isEqualTo("前期是 0，沒有變化率");
 
         assertThat(input.sales().customerIncreases().getFirst().refId()).isEqualTo("CUSTOMER:1");
         assertThat(input.sales().itemDecreases().getFirst().refId()).isEqualTo("ITEM:7");
@@ -82,10 +83,40 @@ class OperationalSummaryInputMapperTest {
 
         //每個料號有 5 張受影響的 SO，只列 3 張，也只登記這 3 張
         OperationalSummaryInput.ShortageItem first = input.shortage().items().getFirst();
-        assertThat(first.risks()).containsExactly(ShortageRisk.BELOW_SAFETY_STOCK, ShortageRisk.UNPLANNED_DEMAND);
+        assertThat(first.risks()).containsExactly("可用量低於安全庫存", "已核准的訂單還有尚待規劃的數量");
+        assertThat(first.unit()).isEqualTo("個");
         assertThat(first.affectedLineCount()).isEqualTo(5);
         assertThat(first.affectedSalesOrderRefIds()).containsExactly("SO:101", "SO:102", "SO:103");
         assertThat(input.sources()).extracting(SourceReference::refId).doesNotContain("SO:104", "ITEM:11");
+    }
+
+    @Test
+    void purchaseOrdersCarrySupplierAndLinesOfSamePurchaseOrderAreMerged() {
+        //PO 88 有兩行是這個料號，合成一筆、未到數量相加；PO 91 還沒核准
+        ShortageAnalysisResponse.ItemRisk item = itemRisk(1, List.of(
+                purchaseOrder(88L, 3L, "APPROVED", "3"),
+                purchaseOrder(88L, 3L, "APPROVED", "2"),
+                purchaseOrder(91L, 5L, "PENDING_APPROVAL", "4")
+        ));
+
+        OperationalSummaryInput input = mapper.toInput(
+                PERIOD, TODAY, ALL, null, new ShortageAnalysisResponse(TODAY, List.of(item), List.of()), null, null
+        );
+
+        List<OperationalSummaryInput.RelatedPurchaseOrder> purchaseOrders =
+                input.shortage().items().getFirst().purchaseOrders();
+        assertThat(purchaseOrders).extracting(OperationalSummaryInput.RelatedPurchaseOrder::refId)
+                .containsExactly("PO:88", "PO:91");
+        assertThat(purchaseOrders.getFirst().openQty()).isEqualByComparingTo("5");
+        assertThat(purchaseOrders.getFirst().status()).isEqualTo("已核准");
+        assertThat(purchaseOrders.getLast().status()).isEqualTo("尚未核准");
+
+        //料號與供應商的對應有根據，供應商也成為可以引用的來源
+        assertThat(purchaseOrders.getFirst().supplierRefId()).isEqualTo("SUPPLIER:3");
+        assertThat(input.sources())
+                .filteredOn(source -> source.refId().equals("SUPPLIER:3"))
+                .singleElement()
+                .satisfies(source -> assertThat(source.name()).isEqualTo("供應商 3"));
     }
 
     @Test
@@ -177,6 +208,13 @@ class OperationalSummaryInputMapperTest {
     }
 
     private static ShortageAnalysisResponse.ItemRisk itemRisk(int number) {
+        return itemRisk(number, List.of());
+    }
+
+    private static ShortageAnalysisResponse.ItemRisk itemRisk(
+            int number,
+            List<ShortageAnalysisResponse.PurchaseOrderRef> purchaseOrders
+    ) {
         List<ShortageAnalysisResponse.AffectedLine> lines = IntStream.rangeClosed(1, 5)
                 .mapToObj(index -> new ShortageAnalysisResponse.AffectedLine(
                         100L + index, "SO-" + index, 1000L + index, 1, 1L, "C1", "客戶 1",
@@ -194,7 +232,19 @@ class OperationalSummaryInputMapperTest {
                 ),
                 new ShortageAnalysisResponse.Replenishment(BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ZERO),
                 lines,
-                List.of()
+                purchaseOrders
+        );
+    }
+
+    private static ShortageAnalysisResponse.PurchaseOrderRef purchaseOrder(
+            Long id,
+            Long supplierId,
+            String status,
+            String openQty
+    ) {
+        return new ShortageAnalysisResponse.PurchaseOrderRef(
+                id, "PO-" + id, supplierId, "S" + supplierId, "供應商 " + supplierId,
+                status, TODAY, new BigDecimal(openQty)
         );
     }
 

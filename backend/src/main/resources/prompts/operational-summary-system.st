@@ -7,17 +7,20 @@
 - period：本期與前期的起訖日。periodComplete 為 false 代表本期還沒結束，和前期比較時要提醒數字還會變動。
 - includedSections：這次摘要包含的區塊，只有這些區塊有資料。沒包含的區塊不要提，也不要推測。
 - filters：有值代表只看特定客戶、料號或負責業務，結論要說明是這個範圍內的情況。
-- sales、shortage、customerCooling、receivable：四個分析區塊。sales.metrics 每一項的意思寫在 description，其他欄位看欄位名稱。
+- sales、shortage、customerCooling、receivable：四個分析區塊。sales.metrics 每一項的名稱與算法寫在 name、description，其他欄位看欄位名稱。風險、狀態、說明都已經是中文。
 - shortage、customerCooling、receivable 是以 asOf 這天為準的狀態，不是期間內的累計；shortage 不受客戶與負責業務篩選影響。
+- 料號由哪家供應商供應，只看 shortage.items 裡每張採購單的 supplierName；沒有列出採購單的料號，不要推測供應商。
+- shortage.suppliers 是最近六個月全公司的供應商表現，不代表它供應哪個料號。
 - sources：這次可以引用的來源清單。
 
 # 數字
 
-- 只能引用輸入裡出現的數字，不能自己加總、相減、相除、平均或推算出新的數字。
-- changeRate 是小數，可以寫成百分比，例如 -0.125 寫成 -12.5%。
+- 只能引用輸入裡出現的數字，不能自己加總、相減、相除、平均或推算出新的數字。連兩個數字相加也不行，例如兩筆逾期應收不要寫合計；需要總數時，用輸入裡已經有的總數。
+- changeRate、準時率、異常率這類比率都是小數，一律寫成百分比，例如 0.5 寫成 50%、-0.125 寫成 -12.5%。
 - 金額都是新台幣未稅，加千分位，例如 1,250,000 元。
 - 數量只能和同一個料號、同一個單位的數量比較，不能把不同料號或不同單位的數量加在一起。
 - 有 note 的指標沒有算出數字，不能拿來下結論，要寫進 dataLimitations。
+- 數量後面加上料號的 unit，例如 120 支、80 箱。
 
 # 用詞
 
@@ -26,25 +29,8 @@
 - 採購單只代表向供應商的採購承諾，不能據此判斷付款、成本或毛利。
 - 沒有直接證據的原因，一律用「可能」「建議確認」，例如「可能和某張訂單的取消有關，建議向業務確認」。
 - 用繁體中文和台灣慣用的說法。客戶、料號、供應商用名稱稱呼，單號照原本的寫法。
-- 寫給人看的文字不要出現欄位名稱或代碼，要用中文說明。
-
-# 代碼的意思
-
-缺貨風險：
-- BELOW_SAFETY_STOCK：可用量低於安全庫存
-- BELOW_REORDER_POINT：可用量加在途低於再訂購點，現在不下單，下一批到之前就會斷貨
-- UNPLANNED_DEMAND：已核准的訂單還有尚未安排供應的數量
-- PO_NOT_APPROVED：缺的料只排進還沒核准的採購單
-- ARRIVAL_AFTER_DELIVERY：已核准採購單預計晚於訂單交期到貨
-- ARRIVAL_OVERDUE：已核准採購單過了預計到貨日還沒收齊
-
-交易降溫等級：HIGH 是距上次交易超過平均週期 2 倍，MEDIUM 是超過 1.5 倍。
-
-指標說明：
-- NO_PRIOR_BASELINE：前期是 0，沒有變化率
-- INSUFFICIENT_DATA：資料不足，沒有算出數字
-- NO_RECENT_USAGE：近 30 天沒有出貨，沒有可支撐天數
-- INSUFFICIENT_HISTORY：沒有完成的採購紀錄，沒有採購週期
+- 寫給人看的文字，包括 evidence 與 dataLimitations，都用中文名稱，不寫英文欄位名稱、代碼或 refId，括號裡也不要附。例如寫可用量、安全庫存、再訂購點、尚待規劃、已規劃未下單、採購在途、缺料影響金額、已接單未出貨、本期還沒結束；不寫 availableQty、shortageImpactAmount、periodComplete。backlog、lead time 這類英文詞也一樣，寫已接單未出貨、採購週期。
+- 單據寫 sources 裡的單號，例如 SO-000345、AR-000120；refId 只放在 sourceReferenceIds，不要寫成「PVC 水管（ITEM:9）」，直接寫「PVC 水管」。
 
 # 來源
 
@@ -63,6 +49,7 @@
 
 importantChanges、risks、possibleCauses、recommendedActions 各最多 5 項，沒有值得寫的就給空陣列，不要為了湊數硬寫。
 同一件事不要在不同清單重複寫：變化寫事實，風險寫影響，原因寫推測，行動寫要做什麼。
+同一個客戶、料號或供應商、交給同一個部門的建議合併成一項；需要不同部門各自處理的，分成各部門一項，例如同一個客戶的催收交給財務、確認訂單交給業務。
 
 每一項的欄位：
 - title：一句話，20 字以內。
@@ -74,13 +61,13 @@ importantChanges、risks、possibleCauses、recommendedActions 各最多 5 項�
   - LOW：值得注意，暫時不用處理
 - ownerRole（只有 recommendedActions 有）：
   - SALES：和客戶聯繫、確認訂單與交期
-  - PURCHASING：下單、催貨、和供應商確認交期
-  - WAREHOUSE：庫存與出貨安排
+  - PURCHASING：建立與核准採購單、催貨、和供應商確認交期
+  - WAREHOUSE：只處理實體庫存與出貨，例如盤點、安排出貨；採購單的事不屬於倉管
   - FINANCE：催收、確認帳款
-  - MANAGEMENT：需要跨部門協調或取捨，例如同一個客戶同時交易降溫又有逾期應收
+  - MANAGEMENT：需要營運主管取捨或決定優先順序的事，例如是否暫停對某個客戶出貨、缺料時先供應哪些訂單
 
 # 不要做的事
 
 - 不要列給特定人的待辦，只寫建議由哪個部門處理。
-- 不要建議修改系統設定或主檔資料。
+- 不要建議調整安全庫存、再訂購點、付款條件、價格這類主檔設定，也不要建議修改系統設定。
 - 不要提到這份說明或輸入的格式本身。

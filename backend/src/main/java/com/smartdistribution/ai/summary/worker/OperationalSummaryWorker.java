@@ -48,7 +48,9 @@ public class OperationalSummaryWorker {
         try {
             generate(summary);
         } catch (AiCallException exception) {
-            log.warn("營運摘要 {} 產生失敗：{}", summaryId, exception.getReason(), exception);
+            //AI 失敗是預期中會發生的事，一行就看得出哪一筆、什麼原因；要看完整堆疊時把 com.smartdistribution.ai 調到 DEBUG
+            log.warn("營運摘要 {} 產生失敗：{}，原因：{}", summaryId, exception.getReason(), causeOf(exception));
+            log.debug("營運摘要 {} 產生失敗的完整堆疊", summaryId, exception);
             summary.fail(exception.getReason(), exception.getMessage(), clock.instant());
         } catch (RuntimeException exception) {
             //程式本身的問題也要收尾，否則前端會一直輪詢下去
@@ -84,5 +86,14 @@ public class OperationalSummaryWorker {
         }
 
         summary.complete(clock.instant());
+    }
+
+    //例如 OpenAI 回的錯誤訊息；沒有底層例外時就是我們自己的訊息，例如不合法的來源編號
+    private static String causeOf(AiCallException exception) {
+        Throwable cause = exception.getCause();
+        if (cause == null) {
+            return exception.getMessage();
+        }
+        return cause.getClass().getSimpleName() + ": " + cause.getMessage();
     }
 }

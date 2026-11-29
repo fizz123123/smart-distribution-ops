@@ -21,8 +21,11 @@ import java.nio.charset.StandardCharsets;
 @Component
 public class OperationalSummaryGenerator {
 
-    //提示詞的版本，和模型一起存進每筆紀錄；改了提示詞檔就要改這個值
-    public static final String PROMPT_VERSION = "v1";
+    //提示詞的版本，和模型一起存進每筆紀錄；改了提示詞檔或輸出欄位的說明（@JsonPropertyDescription）就要改這個值
+    //v2：給人看的文字一律用中文名稱、數量帶單位、釐清部門分工、同一對象的建議合併
+    //v3：不推測料號與供應商的關係、連加總都不行、比率寫百分比、建議依部門拆開
+    //v4：輸入的代碼改由程式翻成中文、採購單附供應商，刪掉提示詞裡的代碼與單位對照
+    public static final String PROMPT_VERSION = "v4";
 
     private final ChatClient chatClient;
 

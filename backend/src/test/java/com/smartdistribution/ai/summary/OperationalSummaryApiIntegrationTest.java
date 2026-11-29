@@ -7,6 +7,7 @@ import com.smartdistribution.ai.summary.entity.OperationalSummaryStatus;
 import com.smartdistribution.ai.summary.entity.SummarySection;
 import com.smartdistribution.ai.summary.repository.OperationalSummaryRepository;
 import com.smartdistribution.ai.summary.worker.InterruptedSummaryCleaner;
+import com.smartdistribution.ai.summary.worker.OperationalSummaryGenerator;
 import com.smartdistribution.identity.entity.AppUser;
 import com.smartdistribution.masterdata.customer.entity.Customer;
 import com.smartdistribution.masterdata.customer.entity.PaymentTerm;
@@ -105,7 +106,7 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
                 .andExpect(jsonPath("$.sourceReferences[0].refId").value(customerRefId))
                 .andExpect(jsonPath("$.sourceReferences[0].type").value("CUSTOMER"))
                 .andExpect(jsonPath("$.model").value(ScriptedChatModel.MODEL_NAME))
-                .andExpect(jsonPath("$.promptVersion").value("v1"))
+                .andExpect(jsonPath("$.promptVersion").value(OperationalSummaryGenerator.PROMPT_VERSION))
                 .andExpect(jsonPath("$.requestedBy.name").value("manager"))
                 .andExpect(jsonPath("$.finishedAt").isNotEmpty())
                 .andExpect(jsonPath("$.input.includedSections.length()").value(4))

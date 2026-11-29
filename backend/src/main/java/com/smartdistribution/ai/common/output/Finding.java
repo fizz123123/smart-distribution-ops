@@ -18,7 +18,8 @@ public record Finding(
         //enum 欄位不加 @JsonPropertyDescription：OpenAI 不允許 $ref 旁邊有說明，說明寫在 enum 上
         Severity severity,
 
-        @JsonPropertyDescription("引用輸入裡的數字並說明是哪個指標，例如：本期營收 1,250,000 元，前期 1,480,000 元，變化 -15.5%")
+        @JsonPropertyDescription("引用輸入裡的數字，用中文指標名稱說明是哪個指標，不寫欄位名稱或代碼，"
+                + "例如：本期營收 1,250,000 元，前期 1,480,000 元，變化 -15.5%；可用量 120 支，低於安全庫存 300 支")
         String evidence,
 
         @JsonPropertyDescription("相關來源的 refId，只能用輸入 sources 裡的值；只談整體指標、沒有具體對象時可以是空陣列")
