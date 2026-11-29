@@ -109,8 +109,8 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
                 .andExpect(jsonPath("$.promptVersion").value(OperationalSummaryGenerator.PROMPT_VERSION))
                 .andExpect(jsonPath("$.requestedBy.name").value("manager"))
                 .andExpect(jsonPath("$.finishedAt").isNotEmpty())
-                .andExpect(jsonPath("$.input.includedSections.length()").value(4))
-                .andExpect(jsonPath("$.input.filters.customerRefId").value(customerRefId))
+                .andExpect(jsonPath("$.input['包含的區塊'].length()").value(4))
+                .andExpect(jsonPath("$.input['篩選條件']['只看這個客戶']").value(customerRefId))
                 .andReturn();
 
         //輸入快照的數字和同條件的儀表板相同
@@ -119,13 +119,13 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
                         .param("customerId", customer.getId().toString()))
                 .andExpect(status().isOk())
                 .andReturn();
-        assertThat(readDecimal(completed, "$.input.receivable.totalAmount"))
+        assertThat(readDecimal(completed, "$.input['應收與逾期']['應收總額']"))
                 .isEqualByComparingTo(readDecimal(receivables, "$.summary.totalAmount"));
 
         //系統提示詞來自提示詞檔；輸入放在使用者訊息；schema 交給模型的原生 Structured Output
         Prompt prompt = chatModel.prompts().getFirst();
         assertThat(prompt.getSystemMessage().getText()).contains("營運分析助理");
-        assertThat(prompt.getUserMessage().getText()).contains("\"includedSections\"", customerRefId);
+        assertThat(prompt.getUserMessage().getText()).contains("\"包含的區塊\"", customerRefId);
         assertThat(((StructuredOutputChatOptions) prompt.getOptions()).getOutputSchema())
                 .contains("recommendedActions", "ownerRole");
     }
@@ -176,8 +176,8 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
 
         //沒有包含的區塊不會送給 AI
         String financeInput = chatModel.prompts().getLast().getUserMessage().getText();
-        assertThat(JsonPath.<Object>read(financeInput, "$.sales")).isNull();
-        assertThat(JsonPath.<Object>read(financeInput, "$.receivable")).isNotNull();
+        assertThat(JsonPath.<Object>read(financeInput, "$['接單與營收']")).isNull();
+        assertThat(JsonPath.<Object>read(financeInput, "$['應收與逾期']")).isNotNull();
 
         //倉管主管、業務沒有產生權限
         generate(login(createUser("warehouse-manager", "WAREHOUSE_MANAGER")), "{}")
@@ -303,7 +303,7 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
                 null,
                 null,
                 List.of(SummarySection.values()),
-                "{\"sources\": []}",
+                "{\"可引用的來源\": []}",
                 "v1",
                 requestedBy,
                 Instant.now()

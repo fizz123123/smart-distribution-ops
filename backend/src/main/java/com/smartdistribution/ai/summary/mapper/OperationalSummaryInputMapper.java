@@ -103,8 +103,8 @@ public class OperationalSummaryInputMapper {
         );
     }
 
-    //有傳進來的分析就是這次包含的區塊，順序和 SummarySection 相同
-    private static List<SummarySection> includedSections(
+    //有傳進來的分析就是這次包含的區塊，順序和 SummarySection 相同；給 AI 看的是中文名稱
+    private static List<String> includedSections(
             SalesAnalysisResponse sales,
             ShortageAnalysisResponse shortage,
             CoolingAnalysisResponse cooling,
@@ -123,7 +123,9 @@ public class OperationalSummaryInputMapper {
         if (receivable != null) {
             sections.add(SummarySection.RECEIVABLE);
         }
-        return sections;
+        return sections.stream()
+                .map(InputLabels::of)
+                .toList();
     }
 
     /**
@@ -402,6 +404,7 @@ public class OperationalSummaryInputMapper {
                         catalog.register(SourceType.RECEIVABLE, due.receivableId(), due.receivableNumber(), null),
                         due.receivableNumber(),
                         catalog.register(SourceType.CUSTOMER, due.customerId(), due.customerCode(), due.customerName()),
+                        due.customerName(),
                         due.dueDate(),
                         due.daysPastDue(),
                         due.outstandingAmount()

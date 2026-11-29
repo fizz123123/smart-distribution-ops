@@ -1,5 +1,6 @@
 package com.smartdistribution.ai.summary.mapper;
 
+import com.smartdistribution.ai.summary.entity.SummarySection;
 import com.smartdistribution.analytics.common.service.AnalyticsNote;
 import com.smartdistribution.analytics.common.service.PurchaseStatusRules;
 import com.smartdistribution.analytics.common.service.SupplyStatus;
@@ -18,6 +19,15 @@ import com.smartdistribution.analytics.shortage.service.ShortageRisk;
 final class InputLabels {
 
     private InputLabels() {
+    }
+
+    static String of(SummarySection section) {
+        return switch (section) {
+            case SALES -> "接單與營收";
+            case SHORTAGE -> "缺貨與採購";
+            case CUSTOMER_COOLING -> "交易降溫";
+            case RECEIVABLE -> "應收與逾期";
+        };
     }
 
     static String of(AnalyticsNote note) {

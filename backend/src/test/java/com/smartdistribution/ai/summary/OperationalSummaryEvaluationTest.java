@@ -24,6 +24,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -112,13 +113,16 @@ class OperationalSummaryEvaluationTest {
         );
         String inputJson = jsonMapper.writeValueAsString(input);
 
+        //只量產生摘要的時間，也就是使用者實際要等的時間；後面逐項檢查 evidence 的時間不算
+        long startedAt = System.nanoTime();
         AiCallResult<OperationalSummaryOutput> result = operationalSummaryGenerator.generate(inputJson);
+        long generationMillis = Duration.ofNanos(System.nanoTime() - startedAt).toMillis();
         OperationalSummaryOutput output = result.output();
 
         List<EvidenceCheck> checks = checkEvidences(inputJson, output);
         List<String> codeLeaks = findMatches(output, CODE_LEAK);
         List<String> englishWords = findMatches(output, ENGLISH_WORD);
-        Path report = writeReport(result, checks, codeLeaks, englishWords);
+        Path report = writeReport(result, generationMillis, checks, codeLeaks, englishWords);
 
         assertThat(output.hasRequiredFields()).isTrue();
         assertThat(SourceCatalog.of(input.sources()).unknownRefIds(output.citedRefIds())).isEmpty();
@@ -183,6 +187,7 @@ class OperationalSummaryEvaluationTest {
     //檔名帶時間，多次執行的紀錄不會互相覆蓋
     private Path writeReport(
             AiCallResult<OperationalSummaryOutput> result,
+            long generationMillis,
             List<EvidenceCheck> checks,
             List<String> codeLeaks,
             List<String> englishWords
@@ -194,6 +199,7 @@ class OperationalSummaryEvaluationTest {
         EvaluationReport content = new EvaluationReport(
                 result.model(),
                 OperationalSummaryGenerator.PROMPT_VERSION,
+                generationMillis,
                 result.promptTokens(),
                 result.completionTokens(),
                 result.output(),
@@ -221,6 +227,7 @@ class OperationalSummaryEvaluationTest {
     private record EvaluationReport(
             String model,
             String promptVersion,
+            long generationMillis,
             Integer promptTokens,
             Integer completionTokens,
             OperationalSummaryOutput output,

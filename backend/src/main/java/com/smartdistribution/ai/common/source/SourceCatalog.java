@@ -21,11 +21,15 @@ public class SourceCatalog {
     /**
      * 用存下來的來源清單重建，背景工作檢查 AI 的輸出時用
      *
-     * @param references 整理輸入時產生的來源清單
+     * @param references 整理輸入時產生的來源清單；null 視為沒有來源
      * @return 內容相同的來源清單
      */
     public static SourceCatalog of(List<SourceReference> references) {
         SourceCatalog catalog = new SourceCatalog();
+        //輸入格式改版前存的紀錄讀不到來源清單，當成沒有來源
+        if (references == null) {
+            return catalog;
+        }
         references.forEach(reference -> catalog.references.putIfAbsent(reference.refId(), reference));
 
         return catalog;

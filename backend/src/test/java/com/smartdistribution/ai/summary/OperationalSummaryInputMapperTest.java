@@ -1,7 +1,6 @@
 package com.smartdistribution.ai.summary;
 
 import com.smartdistribution.ai.common.source.SourceReference;
-import com.smartdistribution.ai.summary.entity.SummarySection;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput;
 import com.smartdistribution.ai.summary.mapper.OperationalSummaryInputMapper;
 import com.smartdistribution.ai.summary.mapper.OperationalSummaryInputMapper.Scope;
@@ -57,7 +56,7 @@ class OperationalSummaryInputMapperTest {
                 .containsExactly("CUSTOMER:1", "ITEM:7");
 
         //沒有包含的區塊是 null，也不列在 includedSections
-        assertThat(input.includedSections()).containsExactly(SummarySection.SALES);
+        assertThat(input.includedSections()).containsExactly("接單與營收");
         assertThat(input.shortage()).isNull();
         assertThat(input.customerCooling()).isNull();
         assertThat(input.receivable()).isNull();
@@ -134,8 +133,7 @@ class OperationalSummaryInputMapperTest {
 
         OperationalSummaryInput input = mapper.toInput(PERIOD, TODAY, ALL, null, null, cooling, receivable);
 
-        assertThat(input.includedSections())
-                .containsExactly(SummarySection.CUSTOMER_COOLING, SummarySection.RECEIVABLE);
+        assertThat(input.includedSections()).containsExactly("交易降溫", "應收與逾期");
         assertThat(input.customerCooling().totalCount()).isEqualTo(2);
         assertThat(input.customerCooling().customers())
                 .extracting(OperationalSummaryInput.CoolingCustomer::refId)
@@ -145,6 +143,8 @@ class OperationalSummaryInputMapperTest {
         assertThat(input.receivable().topOverdue())
                 .extracting(OperationalSummaryInput.OverdueReceivable::refId)
                 .containsExactly("RECEIVABLE:13", "RECEIVABLE:11");
+        //附上客戶名稱，模型才不會用來源編號稱呼客戶
+        assertThat(input.receivable().topOverdue().getFirst().customerName()).isEqualTo("客戶 1");
     }
 
     @Test
