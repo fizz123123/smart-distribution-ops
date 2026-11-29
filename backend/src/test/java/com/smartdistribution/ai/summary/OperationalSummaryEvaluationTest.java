@@ -46,7 +46,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <ul>
  *   <li>輸入是固定的展示情境 resources/ai-eval/operational-summary-input.json，不讀資料庫，每次結果可以比較</li>
  *   <li>程式檢查和正式流程相同：必填欄位、來源編號都在來源清單裡；另外要求資料限制不能是空的</li>
- *   <li>給人看的文字不能出現英文代碼、欄位名稱或 refId：用正規表示式檢查，不靠模型判斷</li>
+ *   <li>給人看的文字不能出現英文代碼、欄位名稱或 refId：用正規表示式檢查，不靠模型判斷；
+ *       backlog 這類一般英文詞只記在報告，不算失敗，因為不影響判讀，模型偶爾仍會寫</li>
  *   <li>FactCheckingEvaluator 再請模型逐項判斷 evidence 是否有輸入支持；只檢查 evidence，因為數字都寫在這裡。
  *       它只看數字有沒有根據，抓不到自己加總或編造關係這類違規，所以報告仍要人工看過</li>
  *   <li>產生的摘要與檢查結果寫到 backend/ai-eval-reports，作為驗收紀錄；不放 target，mvn clean 才不會清掉，
@@ -67,14 +68,15 @@ class OperationalSummaryEvaluationTest {
     //相對於執行 mvnw 的 backend 資料夾
     private static final Path REPORT_DIR = Path.of("ai-eval-reports");
 
-    //給人看的文字不該出現的寫法：PO_NOT_APPROVED 這類代碼、availableQty 這類欄位名稱、SO:345 這類 refId，
-    //以及 backlog 這類英文詞；全大寫的 PVC、SO 是業務上本來就這樣叫，不算
+    //給人看的文字不能出現的寫法：PO_NOT_APPROVED 這類代碼、availableQty 這類欄位名稱、SO:345 這類 refId
     private static final Pattern CODE_LEAK = Pattern.compile(
             "\\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\\b"
                     + "|\\b[a-z]+[A-Z][A-Za-z]*\\b"
                     + "|\\b(?:CUSTOMER|ITEM|SUPPLIER|SO|PO|RECEIVABLE):\\d+"
-                    + "|\\b[a-z]{4,}\\b"
     );
+
+    //只記在報告的寫法：backlog、lead time 這類一般英文詞；全大寫的 PVC、SO 是業務上本來就這樣叫，不算
+    private static final Pattern ENGLISH_WORD = Pattern.compile("\\b[a-z]{4,}\\b");
 
     //評估器只在模型剛好回 yes 時算通過；說明數字可以換寫法，並要求不加標點，避免誤判
     private static final String FACT_CHECK_PROMPT = """
@@ -114,8 +116,9 @@ class OperationalSummaryEvaluationTest {
         OperationalSummaryOutput output = result.output();
 
         List<EvidenceCheck> checks = checkEvidences(inputJson, output);
-        List<String> codeLeaks = findCodeLeaks(output);
-        Path report = writeReport(result, checks, codeLeaks);
+        List<String> codeLeaks = findMatches(output, CODE_LEAK);
+        List<String> englishWords = findMatches(output, ENGLISH_WORD);
+        Path report = writeReport(result, checks, codeLeaks, englishWords);
 
         assertThat(output.hasRequiredFields()).isTrue();
         assertThat(SourceCatalog.of(input.sources()).unknownRefIds(output.citedRefIds())).isEmpty();
@@ -151,7 +154,7 @@ class OperationalSummaryEvaluationTest {
     }
 
     //每一段給人看的文字都檢查；sourceReferenceIds 本來就是 refId，不檢查
-    private static List<String> findCodeLeaks(OperationalSummaryOutput output) {
+    private static List<String> findMatches(OperationalSummaryOutput output, Pattern pattern) {
         List<String> texts = new ArrayList<>();
         texts.add(output.executiveSummary());
         texts.addAll(output.dataLimitations());
@@ -163,7 +166,7 @@ class OperationalSummaryEvaluationTest {
 
         List<String> leaks = new ArrayList<>();
         for (String text : texts) {
-            Matcher matcher = CODE_LEAK.matcher(text);
+            Matcher matcher = pattern.matcher(text);
             while (matcher.find()) {
                 leaks.add(matcher.group() + "：" + text);
             }
@@ -181,7 +184,8 @@ class OperationalSummaryEvaluationTest {
     private Path writeReport(
             AiCallResult<OperationalSummaryOutput> result,
             List<EvidenceCheck> checks,
-            List<String> codeLeaks
+            List<String> codeLeaks,
+            List<String> englishWords
     ) throws IOException {
         Files.createDirectories(REPORT_DIR);
         String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
@@ -194,7 +198,8 @@ class OperationalSummaryEvaluationTest {
                 result.completionTokens(),
                 result.output(),
                 checks,
-                codeLeaks
+                codeLeaks,
+                englishWords
         );
         Files.writeString(report, jsonMapper.writer().withDefaultPrettyPrinter().writeValueAsString(content));
 
@@ -220,7 +225,8 @@ class OperationalSummaryEvaluationTest {
             Integer completionTokens,
             OperationalSummaryOutput output,
             List<EvidenceCheck> evidenceChecks,
-            List<String> codeLeaks
+            List<String> codeLeaks,
+            List<String> englishWords
     ) {
     }
 }

@@ -25,7 +25,8 @@ public class OperationalSummaryGenerator {
     //v2：給人看的文字一律用中文名稱、數量帶單位、釐清部門分工、同一對象的建議合併
     //v3：不推測料號與供應商的關係、連加總都不行、比率寫百分比、建議依部門拆開
     //v4：輸入的代碼改由程式翻成中文、採購單附供應商，刪掉提示詞裡的代碼與單位對照
-    public static final String PROMPT_VERSION = "v4";
+    //v5：evidence 只放事實與數字，推測與建議放 description；交易週期倍數不寫成百分比
+    public static final String PROMPT_VERSION = "v5";
 
     private final ChatClient chatClient;
 

@@ -18,7 +18,8 @@ public record RecommendedAction(
         //enum 欄位不加 @JsonPropertyDescription：OpenAI 不允許 $ref 旁邊有說明，說明寫在 enum 上
         Severity severity,
 
-        @JsonPropertyDescription("引用輸入裡支持這項建議的數字，用中文指標名稱說明是哪個指標，不寫欄位名稱或代碼")
+        @JsonPropertyDescription("只寫支持這項建議的輸入事實與數字，用中文指標名稱說明是哪個指標；"
+                + "不寫建議或推測，那些寫在 description")
         String evidence,
 
         @JsonPropertyDescription("相關來源的 refId，只能用輸入 sources 裡的值；只談整體指標、沒有具體對象時可以是空陣列")
