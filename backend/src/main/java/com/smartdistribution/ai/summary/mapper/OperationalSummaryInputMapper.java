@@ -2,6 +2,7 @@ package com.smartdistribution.ai.summary.mapper;
 
 import com.smartdistribution.ai.common.source.SourceCatalog;
 import com.smartdistribution.ai.common.source.SourceType;
+import com.smartdistribution.ai.summary.entity.SummarySection;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput.AgingGroup;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput.Backlog;
@@ -86,6 +87,7 @@ public class OperationalSummaryInputMapper {
                         period.complete(),
                         asOf
                 ),
+                includedSections(sales, shortage, cooling, receivable),
                 filters,
                 salesInput,
                 shortageInput,
@@ -93,6 +95,29 @@ public class OperationalSummaryInputMapper {
                 receivableInput,
                 catalog.references()
         );
+    }
+
+    //有傳進來的分析就是這次包含的區塊，順序和 SummarySection 相同
+    private static List<SummarySection> includedSections(
+            SalesAnalysisResponse sales,
+            ShortageAnalysisResponse shortage,
+            CoolingAnalysisResponse cooling,
+            ReceivableAnalysisResponse receivable
+    ) {
+        List<SummarySection> sections = new ArrayList<>();
+        if (sales != null) {
+            sections.add(SummarySection.SALES);
+        }
+        if (shortage != null) {
+            sections.add(SummarySection.SHORTAGE);
+        }
+        if (cooling != null) {
+            sections.add(SummarySection.CUSTOMER_COOLING);
+        }
+        if (receivable != null) {
+            sections.add(SummarySection.RECEIVABLE);
+        }
+        return sections;
     }
 
     /**

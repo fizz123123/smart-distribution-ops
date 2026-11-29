@@ -120,7 +120,9 @@ public class IdentityDataInitializer implements ApplicationRunner {
             new PermissionSeed("ANALYTICS_SALES", "VIEW"),
             new PermissionSeed("ANALYTICS_SALES", "VIEW_ALL"),
             new PermissionSeed("ANALYTICS_SHORTAGE", "VIEW"),
-            new PermissionSeed("ANALYTICS_RECEIVABLE", "VIEW")
+            new PermissionSeed("ANALYTICS_RECEIVABLE", "VIEW"),
+            new PermissionSeed("AI_SUMMARY", "GENERATE"),
+            new PermissionSeed("AI_SUMMARY", "VIEW_ALL")
     );
 
     private static final List<String> APP_ADMIN_PERMISSIONS = List.of(
@@ -173,7 +175,9 @@ public class IdentityDataInitializer implements ApplicationRunner {
             "SO_CANCELLATION_APPROVE",
             //接單營收與交易降溫看全部業務；和業務的 ANALYTICS_SALES_VIEW 同時存在時以這個為準
             "ANALYTICS_SALES_VIEW_ALL",
-            "ANALYTICS_SHORTAGE_VIEW"
+            "ANALYTICS_SHORTAGE_VIEW",
+            //AI 營運摘要：主管才能產生，包含的區塊依分析權限決定
+            "AI_SUMMARY_GENERATE"
     );
 
     private static final List<String> PURCHASING_PERMISSIONS = List.of(
@@ -207,7 +211,8 @@ public class IdentityDataInitializer implements ApplicationRunner {
             "COMPANY_ITEM_STATUS_MANAGE",
             "INVENTORY_POLICY_MANAGE",
             "PO_APPROVE",
-            "PO_CLOSE"
+            "PO_CLOSE",
+            "AI_SUMMARY_GENERATE"
     );
 
     private static final List<String> WAREHOUSE_PERMISSIONS = List.of(
@@ -243,7 +248,8 @@ public class IdentityDataInitializer implements ApplicationRunner {
     private static final List<String> FINANCE_MANAGER_PERMISSIONS = List.of(
             "CUSTOMER_PAYMENT_TERM_MANAGE",
             "RECEIVABLE_INVOICE_CORRECT",
-            "PAYMENT_VOID"
+            "PAYMENT_VOID",
+            "AI_SUMMARY_GENERATE"
     );
 
     //營運主管可以替代核准所有類型，主管自己建立的資料由營運主管核准
@@ -275,7 +281,10 @@ public class IdentityDataInitializer implements ApplicationRunner {
             "RECEIVABLE_VIEW",
             "PAYMENT_VIEW",
             //儀表板總覽與所有分析，全公司
-            "DASHBOARD_VIEW_ALL"
+            "DASHBOARD_VIEW_ALL",
+            //AI 營運摘要：可以產生，也看得到所有人產生的
+            "AI_SUMMARY_GENERATE",
+            "AI_SUMMARY_VIEW_ALL"
     );
 
     private final RoleRepository roleRepository;

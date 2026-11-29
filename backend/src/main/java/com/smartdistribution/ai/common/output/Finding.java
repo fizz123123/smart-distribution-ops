@@ -1,0 +1,27 @@
+package com.smartdistribution.ai.common.output;
+
+import com.fasterxml.jackson.annotation.JsonPropertyDescription;
+
+import java.util.List;
+
+/**
+ * AI 的一項結論，例如一個重要變化、一個風險或一個可能原因
+ * 欄位說明會放進送給 OpenAI 的 JSON schema，模型會讀到，所以寫成給模型看的指示
+ */
+public record Finding(
+        @JsonPropertyDescription("一句話的標題，20 字以內")
+        String title,
+
+        @JsonPropertyDescription("說明這件事和它的影響，2～3 句")
+        String description,
+
+        @JsonPropertyDescription("嚴重程度")
+        Severity severity,
+
+        @JsonPropertyDescription("引用輸入裡的數字並說明是哪個指標，例如：本期營收 1,250,000 元，前期 1,480,000 元，變化 -15.5%")
+        String evidence,
+
+        @JsonPropertyDescription("相關來源的 refId，只能用輸入 sources 裡的值；只談整體指標、沒有具體對象時可以是空陣列")
+        List<String> sourceReferenceIds
+) {
+}

@@ -1,6 +1,7 @@
 package com.smartdistribution.ai.summary;
 
 import com.smartdistribution.ai.common.source.SourceReference;
+import com.smartdistribution.ai.summary.entity.SummarySection;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput;
 import com.smartdistribution.ai.summary.mapper.OperationalSummaryInputMapper;
 import com.smartdistribution.ai.summary.mapper.OperationalSummaryInputMapper.Scope;
@@ -54,7 +55,8 @@ class OperationalSummaryInputMapperTest {
                 .extracting(SourceReference::refId)
                 .containsExactly("CUSTOMER:1", "ITEM:7");
 
-        //沒有包含的區塊是 null
+        //沒有包含的區塊是 null，也不列在 includedSections
+        assertThat(input.includedSections()).containsExactly(SummarySection.SALES);
         assertThat(input.shortage()).isNull();
         assertThat(input.customerCooling()).isNull();
         assertThat(input.receivable()).isNull();
@@ -101,6 +103,8 @@ class OperationalSummaryInputMapperTest {
 
         OperationalSummaryInput input = mapper.toInput(PERIOD, TODAY, ALL, null, null, cooling, receivable);
 
+        assertThat(input.includedSections())
+                .containsExactly(SummarySection.CUSTOMER_COOLING, SummarySection.RECEIVABLE);
         assertThat(input.customerCooling().totalCount()).isEqualTo(2);
         assertThat(input.customerCooling().customers())
                 .extracting(OperationalSummaryInput.CoolingCustomer::refId)

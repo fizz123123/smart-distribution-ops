@@ -1,6 +1,7 @@
 package com.smartdistribution.ai.summary.input;
 
 import com.smartdistribution.ai.common.source.SourceReference;
+import com.smartdistribution.ai.summary.entity.SummarySection;
 import com.smartdistribution.analytics.common.dto.response.MetricComparison;
 import com.smartdistribution.analytics.common.service.AnalyticsNote;
 import com.smartdistribution.analytics.common.service.SupplyStatus;
@@ -21,6 +22,7 @@ import java.util.List;
  */
 public record OperationalSummaryInput(
         Period period,
+        List<SummarySection> includedSections, //這次包含的區塊；依產生者的分析權限決定，其他區塊為 null
         Filters filters,
         Sales sales,
         Shortage shortage,
