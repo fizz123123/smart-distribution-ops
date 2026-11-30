@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * 分析結果整理成 AI 輸入：數字原樣搬過去、清單截斷並附總數、來源清單不重複
@@ -92,7 +93,13 @@ class OperationalSummaryInputMapperTest {
         assertThat(first.risks()).containsExactly("可用量低於安全庫存", "已核准的訂單還有尚待規劃的數量");
         assertThat(first.unit()).isEqualTo("個");
         assertThat(first.affectedLineCount()).isEqualTo(5);
-        assertThat(first.affectedSalesOrderRefIds()).containsExactly("SO:101", "SO:102", "SO:103");
+        assertThat(first.affectedSalesOrders())
+                .extracting(AnalyticsInput.AffectedSalesOrder::refId, AnalyticsInput.AffectedSalesOrder::soNumber)
+                .containsExactly(
+                        tuple("SO:101", "SO-1"),
+                        tuple("SO:102", "SO-2"),
+                        tuple("SO:103", "SO-3")
+                );
         assertThat(input.sources()).extracting(SourceReference::refId).doesNotContain("SO:104", "ITEM:11");
     }
 

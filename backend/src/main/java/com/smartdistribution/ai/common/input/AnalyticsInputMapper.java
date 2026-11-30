@@ -1,5 +1,6 @@
 package com.smartdistribution.ai.common.input;
 
+import com.smartdistribution.ai.common.input.AnalyticsInput.AffectedSalesOrder;
 import com.smartdistribution.ai.common.input.AnalyticsInput.AgingGroup;
 import com.smartdistribution.ai.common.input.AnalyticsInput.Backlog;
 import com.smartdistribution.ai.common.input.AnalyticsInput.Comparison;
@@ -197,9 +198,12 @@ public class AnalyticsInputMapper {
                         (first, second) -> first,
                         LinkedHashMap::new
                 ));
-        List<String> salesOrderRefIds = firstLineBySalesOrder.values().stream()
+        List<AffectedSalesOrder> salesOrders = firstLineBySalesOrder.values().stream()
                 .limit(REFS_PER_ITEM)
-                .map(line -> catalog.register(SourceType.SALES_ORDER, line.salesOrderId(), line.soNumber(), null))
+                .map(line -> new AffectedSalesOrder(
+                        catalog.register(SourceType.SALES_ORDER, line.salesOrderId(), line.soNumber(), null),
+                        line.soNumber()
+                ))
                 .toList();
         //同一張 PO 可能有好幾行是這個料號，合成一筆；分析已經依預計到貨日排序
         Map<Long, List<ShortageAnalysisResponse.PurchaseOrderRef>> linesByPurchaseOrder = item.purchaseOrders().stream()
@@ -234,7 +238,7 @@ public class AnalyticsInputMapper {
                 replenishment.plannedNotOrderedQty(),
                 replenishment.inTransitQty(),
                 item.affectedLines().size(),
-                salesOrderRefIds,
+                salesOrders,
                 purchaseOrders
         );
     }

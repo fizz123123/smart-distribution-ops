@@ -124,8 +124,15 @@ public final class AnalyticsInput {
             @JsonProperty("已規劃未下單") BigDecimal plannedNotOrderedQty,
             @JsonProperty("採購在途") BigDecimal inTransitQty,
             @JsonProperty("受影響的訂單明細數") int affectedLineCount,
-            @JsonProperty("受影響的訂單（只列前幾張）") List<String> affectedSalesOrderRefIds,
+            @JsonProperty("受影響的訂單（只列前幾張）") List<AffectedSalesOrder> affectedSalesOrders,
             @JsonProperty("這個料號的採購單（只列前幾張）") List<RelatedPurchaseOrder> purchaseOrders
+    ) {
+    }
+
+    //附上單號：只有來源編號時，模型會把 SO:345 寫進給人看的文字
+    public record AffectedSalesOrder(
+            @JsonProperty("來源編號") String refId,
+            @JsonProperty("單號") String soNumber
     ) {
     }
 
