@@ -116,6 +116,8 @@ class ShortageRulesTest {
     }
 
     private static OpenPurchaseLineProjection purchaseLine(String status, LocalDate expectedArrivalDate) {
-        return new OpenPurchaseLineProjection(1L, 1L, "PO-000001", status, expectedArrivalDate, qty("5"));
+        return new OpenPurchaseLineProjection(
+                1L, 1L, "PO-000001", 1L, "S001", "供應商", status, expectedArrivalDate, qty("5")
+        );
     }
 }

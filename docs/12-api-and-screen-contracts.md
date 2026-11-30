@@ -2,7 +2,7 @@
 
 > 文件版本：v1.0  
 > 建立日期：2026-10-05  
-> 最後更新：2026-11-23  
+> 最後更新：2026-11-30  
 > 文件定位：依功能模組、角色權限、領域規則、資料模型及狀態轉換，定義前端畫面與後端 API 的責任邊界、主要操作、輸入輸出及錯誤處理。
 
 ---
@@ -71,6 +71,7 @@ PAYMENT_VOID
 DASHBOARD_VIEW_ALL
 ANALYTICS_SALES_VIEW
 AI_SUMMARY_GENERATE
+AI_SUMMARY_VIEW_ALL
 LINE_AI_SO_DRAFT_CREATE
 ```
 
@@ -151,7 +152,7 @@ LINE_AI_SO_DRAFT_CREATE
 | FIN-01 | 應收 | FINANCE、FINANCE_MANAGER | 確認應收、追蹤到期與更正外部發票資料 |
 | FIN-02 | 收款與核銷 | FINANCE、FINANCE_MANAGER | 登錄收款、分配應收及作廢錯誤收款 |
 | ANA-01 | 營運儀表板 | MANAGER 及授權角色 | 查看四組核心指標與下鑽明細 |
-| AI-01 | AI 營運摘要 | MANAGER | 依結構化指標產生附來源摘要 |
+| AI-01 | AI 營運摘要 | MANAGER、SALES_MANAGER、PURCHASING_MANAGER、FINANCE_MANAGER | 依目前儀表板的條件產生附來源摘要；查看摘要歷史 |
 | APR-01 | 待核准清單 | 各主管、MANAGER | 集中處理自己有權核准且符合分離規則的申請 |
 
 Figma 可依此畫面清單設計版面，但不得在視覺稿中新增繞過狀態規則的操作。
@@ -880,7 +881,7 @@ DO 的錯誤碼：
 | 新增接單來源 | `GET` | `/analytics/sales/new-order-sources` | 期間內核准的 SO，一張一筆，分頁 |
 | 核准取消來源 | `GET` | `/analytics/sales/cancellation-sources` | 期間內核准的取消申請明細，分頁 |
 | 未出貨來源 | `GET` | `/analytics/sales/backlog-sources` | 還有未出貨量的 SO 明細，可依 `supplyStatus`、`overdueOnly` 篩選，分頁 |
-| 缺貨與採購 | `GET` | `/analytics/shortages` | 有風險的商品：可用、預留、安全庫存、尚待規劃、已規劃未下單、採購在途、近 30 日平均日出貨量、可支撐天數、平均採購週期、建議再訂購點、風險原因、受影響 SO 明細與相關 PO；另附供應商表現 |
+| 缺貨與採購 | `GET` | `/analytics/shortages` | 有風險的商品：可用、預留、安全庫存、尚待規劃、已規劃未下單、採購在途、近 30 日平均日出貨量、可支撐天數、平均採購週期、建議再訂購點、風險原因、受影響 SO 明細與相關 PO（附供應商）；另附供應商表現 |
 | 交易降溫 | `GET` | `/analytics/customer-cooling` | 客戶交易週期、比值、風險等級、平均月營收及補充證據 |
 | 應收與逾期 | `GET` | `/analytics/receivables` | 金額摘要、帳齡、即將到期與逾期明細 |
 
@@ -939,47 +940,79 @@ asOf=2026-11-23
 | 操作 | Method | Path | 權限 |
 | --- | --- | --- | --- |
 | 產生摘要 | `POST` | `/ai/operational-summaries` | `AI_SUMMARY_GENERATE` |
-| 查看摘要 | `GET` | `/ai/operational-summaries/{id}` | `AI_SUMMARY_VIEW` |
+| 摘要清單 | `GET` | `/ai/operational-summaries` | `AI_SUMMARY_GENERATE` 或 `AI_SUMMARY_VIEW_ALL` |
+| 查看摘要 | `GET` | `/ai/operational-summaries/{id}` | `AI_SUMMARY_GENERATE` 或 `AI_SUMMARY_VIEW_ALL` |
 
-request 只傳分析範圍，不接受使用者直接提供 SQL 或任意資料庫查詢：
+request 沿用儀表板總覽的期間與篩選條件，全部可以不帶；不接受 SQL、任意資料庫查詢，也不能指定區塊：
 
 ```json
 {
-  "from": "2026-10-01",
-  "to": "2026-10-31",
-  "sections": [
-    "SALES",
-    "SHORTAGE",
-    "CUSTOMER_COOLING",
-    "RECEIVABLE"
-  ]
+  "from": "2026-11-01",
+  "to": "2026-11-30",
+  "customerId": null,
+  "companyItemId": null,
+  "responsibleSalesUserId": null
 }
 ```
 
-後端先依儀表板相同服務取得結構化指標，再將限定 DTO 提供給 AI。response 至少包含摘要、重要異常、可能原因、建議處理順序、來源連結、資料期間及產生時間。AI 不得直接修改任何交易資料。
+- 包含的區塊（`SALES`、`SHORTAGE`、`CUSTOMER_COOLING`、`RECEIVABLE`）依產生者的分析權限決定（D-091）。
+- 後端先依儀表板相同的服務取得結構化指標，再將限定的輸入提供給 AI（D-092）。AI 不得直接修改任何交易資料。
+- 產生回 `202 Accepted`，body 是 `status` 為 `GENERATING` 的摘要；AI 在背景產生，前端每 3 秒查詢單筆，直到狀態變成 `COMPLETED` 或 `FAILED`（D-090）。
+- 清單只列自己產生的摘要，有 `AI_SUMMARY_VIEW_ALL` 時列全部；依 `requestedAt` 新到舊分頁，排序只接受 `requestedAt`。清單不含分析項目與輸入快照，`headline` 是總結的第一句。
+- 本次不提供排程、Email 或 PDF 輸出。
 
-摘要只由 Web 畫面按需產生，request 沿用當下儀表板的期間與篩選條件。每次呼叫均建立一筆摘要紀錄；本次不提供排程、Email 或 PDF 輸出。AI 失敗時回傳失敗狀態與可顯示訊息，儀表板查詢仍須正常運作。
-
-正式 response 使用固定 Structured Output：
+單筆 response：
 
 ```json
 {
-  "id": 1,
+  "id": 42,
   "status": "COMPLETED",
+  "from": "2026-11-01",
+  "to": "2026-11-30",
+  "previousFrom": "2026-10-01",
+  "previousTo": "2026-10-31",
+  "filters": { "customerId": null, "companyItemId": null, "responsibleSalesUserId": null },
+  "sections": ["SALES", "SHORTAGE", "CUSTOMER_COOLING", "RECEIVABLE"],
   "executiveSummary": "string",
   "importantChanges": [],
   "risks": [],
   "possibleCauses": [],
   "recommendedActions": [],
-  "sourceReferences": [],
   "dataLimitations": [],
-  "from": "2026-10-01",
-  "to": "2026-10-31",
-  "generatedAt": "2026-10-05T10:00:00+08:00"
+  "sourceReferences": [
+    { "refId": "CUSTOMER:12", "type": "CUSTOMER", "id": 12, "code": "C0012", "name": "string" }
+  ],
+  "failureReason": null,
+  "errorMessage": null,
+  "model": "gpt-5-mini-2025-08-07",
+  "promptVersion": "v6",
+  "requestedBy": { "id": 3, "name": "string" },
+  "requestedAt": "2026-11-30T02:15:30Z",
+  "finishedAt": "2026-11-30T02:16:08Z",
+  "input": {}
 }
 ```
 
-各分析項目包含 `title`、`description`、`severity`、`evidence` 與 `sourceReferenceIds`。後端須驗證每個來源識別碼均存在於本次提供給 AI 的來源集合，再依使用者權限組成站內連結；不得直接採信 AI 產生的 URL 或資源 ID。
+- 各分析項目包含 `title`、`description`、`severity`（`HIGH / MEDIUM / LOW`）、`evidence` 與 `sourceReferenceIds`；`recommendedActions` 另有 `ownerRole`（`SALES / PURCHASING / WAREHOUSE / FINANCE / MANAGEMENT`）。
+- `sourceReferences` 由後端組成：先驗證每個來源識別碼都在本次提供給 AI 的來源集合，再只列出被引用的。`type` 為 `CUSTOMER / ITEM / SUPPLIER / SALES_ORDER / PURCHASE_ORDER / RECEIVABLE`，前端依 `type` 與 `id` 組成站內連結，各詳情 API 仍會檢查權限。不得直接採信 AI 產生的 URL 或資源 ID（D-093）。
+- `input` 是送給 AI 的輸入快照，欄位名稱是中文，格式隨提示詞調整，前端不應依賴其中的欄位。
+- `FAILED` 時分析項目與 `sourceReferences` 都是空陣列，以 `failureReason` 與可直接顯示的 `errorMessage` 說明原因。AI 失敗不影響儀表板查詢。
+
+| `failureReason` | 情境 |
+| --- | --- |
+| `AI_CALL_FAILED` | 逾時、連線失敗或 OpenAI 回傳錯誤 |
+| `AI_OUTPUT_INVALID` | 回應不是 JSON、被截斷或缺少必填欄位 |
+| `AI_SOURCE_INVALID` | 引用了本次來源集合以外的識別碼 |
+| `INTERRUPTED` | 產生途中應用程式重新啟動 |
+
+AI 營運摘要錯誤碼：
+
+| 錯誤碼 | HTTP | 情境 |
+| --- | --- | --- |
+| `ACCESS_DENIED` | 403 | 沒有 `AI_SUMMARY_GENERATE`，或一個分析區塊都看不到 |
+| `ANALYTICS_PERIOD_INVALID` | 400 | 期間規則同儀表板 |
+| `AI_SUMMARY_IN_PROGRESS` | 409 | 自己已經有一份 `GENERATING` 的摘要 |
+| `AI_SUMMARY_NOT_FOUND` | 404 | 摘要不存在，或是別人的摘要而沒有 `AI_SUMMARY_VIEW_ALL` |
 
 ## 11. LINE 綁定與 AI 建單契約
 
@@ -1041,7 +1074,7 @@ POST /integrations/line/webhook
 
 - JWT access token 與 refresh token 的有效時間及撤銷方式。
 - 查詢 API 的實際索引、最大分頁筆數及模糊搜尋策略。
-- 權限代碼的完整 seed 清單及各角色預設對應（帳號權限見 D-036，主檔權限見第 5.3 節，SO 權限見 6.3 節，PO 與收貨權限見 7.2 節，庫存權限見 7.3 節，DO 權限見 8.3 節，應收與收款權限見 9.3 節，儀表板權限見 10.1 節，其餘模組實作時補齊）。
+- 權限代碼的完整 seed 清單及各角色預設對應（帳號權限見 D-036，主檔權限見第 5.3 節，SO 權限見 6.3 節，PO 與收貨權限見 7.2 節，庫存權限見 7.3 節，DO 權限見 8.3 節，應收與收款權限見 9.3 節，儀表板權限見 10.1 節，AI 營運摘要權限見 10.2 節，其餘模組實作時補齊）。
 - API 文件以 SpringDoc OpenAPI 產生的 schema 與範例。
 - LINE 確認 token 與 webhook event ID 的保存期限。
 

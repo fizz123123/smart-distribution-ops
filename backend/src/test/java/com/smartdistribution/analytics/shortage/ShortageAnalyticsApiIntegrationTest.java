@@ -69,6 +69,10 @@ class ShortageAnalyticsApiIntegrationTest extends ReceivableTestSupport {
                 .andExpect(jsonPath("$.items[0].affectedLines[0].purchaseOrders[0].purchaseOrderId")
                         .value(purchaseOrderId))
                 .andExpect(jsonPath("$.items[0].purchaseOrders[0].status").value("PENDING_APPROVAL"))
+                //PO 附上供應商，看缺貨就知道該找誰；SO 明細關聯的 PO 也一樣
+                .andExpect(jsonPath("$.items[0].purchaseOrders[0].supplierId").value(supplier.getId()))
+                .andExpect(jsonPath("$.items[0].purchaseOrders[0].supplierName").value(supplier.getName()))
+                .andExpect(jsonPath("$.items[0].affectedLines[0].purchaseOrders[0].supplierId").value(supplier.getId()))
                 .andExpect(jsonPath("$.items[0].purchaseOrders[0].openQty").value(3));
 
         //核准了，但預計到貨晚於交期
