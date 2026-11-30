@@ -471,6 +471,10 @@ public enum ErrorCode {
             HttpStatus.CONFLICT,
             "你已經有一份營運摘要正在產生，請等它完成後再產生新的。"
     ),
+    AI_CONVERSATION_NOT_FOUND(
+            HttpStatus.NOT_FOUND,
+            "找不到指定的對話。"
+    ),
 
     // Document
     DOCUMENT_NOT_FOUND(
