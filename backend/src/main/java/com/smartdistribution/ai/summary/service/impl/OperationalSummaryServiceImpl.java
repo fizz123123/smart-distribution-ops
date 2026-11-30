@@ -8,7 +8,6 @@ import com.smartdistribution.ai.summary.entity.OperationalSummaryStatus;
 import com.smartdistribution.ai.summary.entity.SummarySection;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput;
 import com.smartdistribution.ai.summary.mapper.OperationalSummaryInputMapper;
-import com.smartdistribution.ai.summary.mapper.OperationalSummaryInputMapper.Scope;
 import com.smartdistribution.ai.summary.mapper.OperationalSummaryMapper;
 import com.smartdistribution.ai.summary.repository.OperationalSummaryRepository;
 import com.smartdistribution.ai.summary.service.OperationalSummaryService;
@@ -34,6 +33,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -62,8 +62,10 @@ public class OperationalSummaryServiceImpl implements OperationalSummaryService 
     private final JsonMapper jsonMapper;
     private final Clock clock;
 
-    //不加 @Transactional ，因為存好的 GENERATING 紀錄要先 commit 才交給背景，否則背景可能讀不到
+    //NEVER：這個方法不能在交易裡執行。存好的 GENERATING 紀錄要先 commit 才交給背景，否則背景可能讀不到；
+    //測試的背景在同一個執行緒同步執行，就算包進交易也照樣通過，所以用 NEVER 明確擋住，不靠註解提醒
     @Override
+    @Transactional(propagation = Propagation.NEVER)
     @PreAuthorize("hasAuthority('AI_SUMMARY_GENERATE')")
     public OperationalSummaryResponse generate(GenerateOperationalSummaryRequest request) {
         CustomUserDetails user = currentUserProvider.getCurrentUserDetails();
@@ -183,7 +185,8 @@ public class OperationalSummaryServiceImpl implements OperationalSummaryService 
                 )
                 : null;
 
-        Scope scope = new Scope(request.customerId(), request.companyItemId(), request.responsibleSalesUserId());
-        return operationalSummaryInputMapper.toInput(period, today, scope, sales, shortage, cooling, receivable);
+        return operationalSummaryInputMapper.toInput(
+                period, today, request, sections, sales, shortage, cooling, receivable
+        );
     }
 }

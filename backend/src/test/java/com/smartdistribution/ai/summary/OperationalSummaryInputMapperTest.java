@@ -1,9 +1,10 @@
 package com.smartdistribution.ai.summary;
 
 import com.smartdistribution.ai.common.source.SourceReference;
+import com.smartdistribution.ai.summary.dto.request.GenerateOperationalSummaryRequest;
+import com.smartdistribution.ai.summary.entity.SummarySection;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput;
 import com.smartdistribution.ai.summary.mapper.OperationalSummaryInputMapper;
-import com.smartdistribution.ai.summary.mapper.OperationalSummaryInputMapper.Scope;
 import com.smartdistribution.analytics.common.dto.response.AnalyticsPeriodResponse;
 import com.smartdistribution.analytics.common.dto.response.MetricComparison;
 import com.smartdistribution.analytics.common.service.AnalyticsNote;
@@ -33,13 +34,16 @@ class OperationalSummaryInputMapperTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 30);
     private static final AnalyticsPeriod PERIOD = AnalyticsPeriod.resolve(null, null, TODAY);
-    private static final Scope ALL = new Scope(null, null, null);
+    private static final GenerateOperationalSummaryRequest ALL =
+            new GenerateOperationalSummaryRequest(null, null, null, null, null);
 
     private final OperationalSummaryInputMapper mapper = new OperationalSummaryInputMapper();
 
     @Test
     void salesMetricsKeepNotesAndContributionsBecomeSources() {
-        OperationalSummaryInput input = mapper.toInput(PERIOD, TODAY, ALL, sales(), null, null, null);
+        OperationalSummaryInput input = mapper.toInput(
+                PERIOD, TODAY, ALL, List.of(SummarySection.SALES), sales(), null, null, null
+        );
 
         //前期為 0 的說明要帶給 AI，AI 才會寫進資料限制
         OperationalSummaryInput.Metric revenue = input.sales().metrics().getFirst();
@@ -72,7 +76,8 @@ class OperationalSummaryInputMapperTest {
                 .toList();
 
         OperationalSummaryInput input = mapper.toInput(
-                PERIOD, TODAY, ALL, null, new ShortageAnalysisResponse(TODAY, items, suppliers), null, null
+                PERIOD, TODAY, ALL, List.of(SummarySection.SHORTAGE),
+                null, new ShortageAnalysisResponse(TODAY, items, suppliers), null, null
         );
 
         assertThat(input.shortage().totalItemCount()).isEqualTo(12);
@@ -99,7 +104,8 @@ class OperationalSummaryInputMapperTest {
         ));
 
         OperationalSummaryInput input = mapper.toInput(
-                PERIOD, TODAY, ALL, null, new ShortageAnalysisResponse(TODAY, List.of(item), List.of()), null, null
+                PERIOD, TODAY, ALL, List.of(SummarySection.SHORTAGE),
+                null, new ShortageAnalysisResponse(TODAY, List.of(item), List.of()), null, null
         );
 
         List<OperationalSummaryInput.RelatedPurchaseOrder> purchaseOrders =
@@ -131,7 +137,10 @@ class OperationalSummaryInputMapperTest {
                 dueReceivable(13L, DueStatus.OVERDUE, "800")
         ));
 
-        OperationalSummaryInput input = mapper.toInput(PERIOD, TODAY, ALL, null, null, cooling, receivable);
+        OperationalSummaryInput input = mapper.toInput(
+                PERIOD, TODAY, ALL, List.of(SummarySection.CUSTOMER_COOLING, SummarySection.RECEIVABLE),
+                null, null, cooling, receivable
+        );
 
         assertThat(input.includedSections()).containsExactly("交易降溫", "應收與逾期");
         assertThat(input.customerCooling().totalCount()).isEqualTo(2);
@@ -155,7 +164,11 @@ class OperationalSummaryInputMapperTest {
 
         //篩選條件和營收貢獻、交易降溫都是同一個客戶
         OperationalSummaryInput input = mapper.toInput(
-                PERIOD, TODAY, new Scope(1L, null, 5L), sales(), null, cooling, null
+                PERIOD,
+                TODAY,
+                new GenerateOperationalSummaryRequest(null, null, 1L, null, 5L),
+                List.of(SummarySection.SALES, SummarySection.CUSTOMER_COOLING),
+                sales(), null, cooling, null
         );
 
         assertThat(input.filters().customerRefId()).isEqualTo("CUSTOMER:1");

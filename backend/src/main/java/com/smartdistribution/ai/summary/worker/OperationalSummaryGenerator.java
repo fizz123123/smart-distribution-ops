@@ -68,7 +68,7 @@ public class OperationalSummaryGenerator {
             throw new AiCallException(AiFailureReason.AI_CALL_FAILED, exception);
         }
 
-        if (response.response() == null || response.entity() == null) {
+        if (response.entity() == null) {
             //模型拒絕回答或回應是空的
             throw new AiCallException(AiFailureReason.AI_OUTPUT_INVALID);
         }

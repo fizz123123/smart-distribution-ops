@@ -2,6 +2,7 @@ package com.smartdistribution.ai.summary.mapper;
 
 import com.smartdistribution.ai.common.source.SourceCatalog;
 import com.smartdistribution.ai.common.source.SourceType;
+import com.smartdistribution.ai.summary.dto.request.GenerateOperationalSummaryRequest;
 import com.smartdistribution.ai.summary.entity.SummarySection;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput.AgingGroup;
@@ -33,7 +34,6 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -59,7 +59,8 @@ public class OperationalSummaryInputMapper {
      *
      * @param period 本期與前期
      * @param asOf 狀態型分析的基準日，也就是今天
-     * @param scope 篩選條件
+     * @param request 前端帶的篩選條件
+     * @param sections 這次包含的區塊，依產生者的分析權限決定
      * @param sales 接單與營收分析
      * @param shortage 缺貨與採購分析
      * @param cooling 交易降溫分析
@@ -69,7 +70,8 @@ public class OperationalSummaryInputMapper {
     public OperationalSummaryInput toInput(
             AnalyticsPeriod period,
             LocalDate asOf,
-            Scope scope,
+            GenerateOperationalSummaryRequest request,
+            List<SummarySection> sections,
             SalesAnalysisResponse sales,
             ShortageAnalysisResponse shortage,
             CoolingAnalysisResponse cooling,
@@ -82,7 +84,7 @@ public class OperationalSummaryInputMapper {
         CustomerCooling coolingInput = cooling == null ? null : toCooling(cooling, catalog);
         Receivable receivableInput = receivable == null ? null : toReceivable(receivable, catalog);
         //篩選條件最後登記：同一個客戶或料號在分析裡出現過時，來源清單保留帶代碼與名稱的那一筆
-        Filters filters = toFilters(scope, catalog);
+        Filters filters = toFilters(request, catalog);
 
         return new OperationalSummaryInput(
                 new Period(
@@ -93,7 +95,7 @@ public class OperationalSummaryInputMapper {
                         period.complete(),
                         asOf
                 ),
-                includedSections(sales, shortage, cooling, receivable),
+                sections.stream().map(InputLabels::of).toList(),
                 filters,
                 salesInput,
                 shortageInput,
@@ -103,50 +105,16 @@ public class OperationalSummaryInputMapper {
         );
     }
 
-    //有傳進來的分析就是這次包含的區塊，順序和 SummarySection 相同；給 AI 看的是中文名稱
-    private static List<String> includedSections(
-            SalesAnalysisResponse sales,
-            ShortageAnalysisResponse shortage,
-            CoolingAnalysisResponse cooling,
-            ReceivableAnalysisResponse receivable
-    ) {
-        List<SummarySection> sections = new ArrayList<>();
-        if (sales != null) {
-            sections.add(SummarySection.SALES);
-        }
-        if (shortage != null) {
-            sections.add(SummarySection.SHORTAGE);
-        }
-        if (cooling != null) {
-            sections.add(SummarySection.CUSTOMER_COOLING);
-        }
-        if (receivable != null) {
-            sections.add(SummarySection.RECEIVABLE);
-        }
-        return sections.stream()
-                .map(InputLabels::of)
-                .toList();
-    }
-
-    /**
-     * 摘要的篩選條件，和儀表板相同；null 代表不篩選
-     */
-    public record Scope(
-            Long customerId,
-            Long companyItemId,
-            Long responsibleSalesUserId
-    ) {
-    }
-
-    private static Filters toFilters(Scope scope, SourceCatalog catalog) {
-        String customerRefId = scope.customerId() == null
+    //null 代表不篩選
+    private static Filters toFilters(GenerateOperationalSummaryRequest request, SourceCatalog catalog) {
+        String customerRefId = request.customerId() == null
                 ? null
-                : catalog.register(SourceType.CUSTOMER, scope.customerId(), null, null);
-        String itemRefId = scope.companyItemId() == null
+                : catalog.register(SourceType.CUSTOMER, request.customerId(), null, null);
+        String itemRefId = request.companyItemId() == null
                 ? null
-                : catalog.register(SourceType.ITEM, scope.companyItemId(), null, null);
+                : catalog.register(SourceType.ITEM, request.companyItemId(), null, null);
 
-        return new Filters(customerRefId, itemRefId, scope.responsibleSalesUserId() != null);
+        return new Filters(customerRefId, itemRefId, request.responsibleSalesUserId() != null);
     }
 
     // ===== 接單與營收 =====
@@ -280,11 +248,17 @@ public class OperationalSummaryInputMapper {
                 .map(InputLabels::of)
                 .toList();
 
-        //只登記實際放進輸入的前幾張單據，沒列出的不會出現在來源清單
-        List<String> salesOrderRefIds = item.affectedLines().stream()
-                .map(line -> catalog.register(SourceType.SALES_ORDER, line.salesOrderId(), line.soNumber(), null))
-                .distinct()
+        //同一張 SO 可能有好幾行受影響，先合成一張再取前幾張；只登記放進輸入的，沒列出的不會出現在來源清單
+        Map<Long, ShortageAnalysisResponse.AffectedLine> firstLineBySalesOrder = item.affectedLines().stream()
+                .collect(Collectors.toMap(
+                        ShortageAnalysisResponse.AffectedLine::salesOrderId,
+                        line -> line,
+                        (first, second) -> first,
+                        LinkedHashMap::new
+                ));
+        List<String> salesOrderRefIds = firstLineBySalesOrder.values().stream()
                 .limit(REFS_PER_ITEM)
+                .map(line -> catalog.register(SourceType.SALES_ORDER, line.salesOrderId(), line.soNumber(), null))
                 .toList();
         //同一張 PO 可能有好幾行是這個料號，合成一筆；分析已經依預計到貨日排序
         Map<Long, List<ShortageAnalysisResponse.PurchaseOrderRef>> linesByPurchaseOrder = item.purchaseOrders().stream()
@@ -330,9 +304,9 @@ public class OperationalSummaryInputMapper {
             SourceCatalog catalog
     ) {
         ShortageAnalysisResponse.PurchaseOrderRef first = lines.getFirst();
-        String supplierRefId = first.supplierId() == null
-                ? null
-                : catalog.register(SourceType.SUPPLIER, first.supplierId(), first.supplierCode(), first.supplierName());
+        String supplierRefId = catalog.register(
+                SourceType.SUPPLIER, first.supplierId(), first.supplierCode(), first.supplierName()
+        );
 
         return new RelatedPurchaseOrder(
                 catalog.register(SourceType.PURCHASE_ORDER, first.purchaseOrderId(), first.poNumber(), null),

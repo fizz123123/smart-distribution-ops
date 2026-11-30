@@ -35,10 +35,11 @@ public record OperationalSummaryOutput(
 ) {
 
     /**
-     * OpenAI 的原生 Structured Output 已經保證結構，這裡再擋一次空值，避免換模型或回應被截斷時存進殘缺的摘要
+     * OpenAI 的原生 Structured Output 已經保證格式；這裡只擋會讓後面的程式出錯的空值：
+     * 總結要拿來組清單的標題，五個清單與每一項的來源要逐一讀取
      * 方法名稱不用 is、get 開頭，JSON 轉換與產生 schema 時才不會被當成欄位
      *
-     * @return 必填的欄位都有值
+     * @return 後面的程式會用到的欄位都有值
      */
     public boolean hasRequiredFields() {
         if (executiveSummary == null || executiveSummary.isBlank()
@@ -49,16 +50,9 @@ public record OperationalSummaryOutput(
 
         boolean findingsComplete = Stream.of(importantChanges, risks, possibleCauses)
                 .flatMap(List::stream)
-                .allMatch(finding -> finding != null
-                        && finding.title() != null
-                        && finding.severity() != null
-                        && finding.sourceReferenceIds() != null);
+                .allMatch(finding -> finding != null && finding.sourceReferenceIds() != null);
         boolean actionsComplete = recommendedActions.stream()
-                .allMatch(action -> action != null
-                        && action.title() != null
-                        && action.severity() != null
-                        && action.ownerRole() != null
-                        && action.sourceReferenceIds() != null);
+                .allMatch(action -> action != null && action.sourceReferenceIds() != null);
 
         return findingsComplete && actionsComplete;
     }
