@@ -104,12 +104,16 @@ public record ShortageAnalysisResponse(
     }
 
     /**
-     * @param status  PO 狀態，例如 DRAFT、APPROVED
-     * @param openQty 還沒到的數量
+     * @param supplierId 這張 PO 的供應商；缺貨的料號可以直接看出該找哪家供應商
+     * @param status     PO 狀態，例如 DRAFT、APPROVED
+     * @param openQty    還沒到的數量
      */
     public record PurchaseOrderRef(
             Long purchaseOrderId,
             String poNumber,
+            Long supplierId,
+            String supplierCode,
+            String supplierName,
             String status,
             LocalDate expectedArrivalDate,
             BigDecimal openQty

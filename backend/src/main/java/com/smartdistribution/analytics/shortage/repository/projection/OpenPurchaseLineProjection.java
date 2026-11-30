@@ -13,6 +13,9 @@ public record OpenPurchaseLineProjection(
         Long companyItemId,
         Long purchaseOrderId,
         String poNumber,
+        Long supplierId,
+        String supplierCode,
+        String supplierName,
         String status,
         LocalDate expectedArrivalDate,
         BigDecimal openQty

@@ -2,7 +2,7 @@
 
 > 文件版本：v1.0  
 > 建立日期：2026-10-05  
-> 最後更新：2026-11-24  
+> 最後更新：2026-11-30  
 > 文件定位：說明系統元件、部署方式、後端模組邊界、外部整合、安全責任與主要資料流，作為開發、部署及簡報架構圖的共同參考。
 
 ---
@@ -187,7 +187,7 @@ smart-distribution-documents
 | `fulfillment` | DO 通知、揀貨、三聯出貨單及出貨過帳；透過 `SalesOrderDeliveryService` 讀 SO，過帳時呼叫庫存服務扣庫存與使用預留，並呼叫應收服務建立應收草稿（D-077） |
 | `receivable` | 客戶應收、外部發票資料、收款及核銷；不含供應商應付與付款。透過 `SalesOrderBillingService` 取得 SO 的付款條件與單價快照；過帳時需要的 DO 資料由 `fulfillment` 傳入並存成快照，不讀出貨模組（D-076、D-077） |
 | `analytics` | 儀表板指標、風險規則、趨勢及來源下鑽；沒有自己的資料表，以唯讀 SQL 讀其他模組的表，尚待規劃與供應狀態透過 `SalesOrderSupplyService` 取得（D-082） |
-| `ai` | OpenAI Client、LINE 解析 DTO、營運摘要輸入輸出及防護 |
+| `ai` | AI 營運摘要：依權限決定區塊、把分析結果整理成 AI 輸入、在背景呼叫 OpenAI、檢查來源並保存紀錄；只呼叫 `analytics` 的 service，不讀其他模組的表（D-090～D-093）。`ai/common` 放三個 AI 功能共用的來源檢查、輸出格式與呼叫結果。LINE 解析尚未實作 |
 | `integration.line` | LINE 綁定碼、帳號綁定、Webhook、簽章、event ID 防重與確認流程 |
 | `document` | PO／DO PDF 產生、檔案儲存（開發環境為本機，部署為 S3）及文件狀態；以文件類型加來源 ID 對應單據，不認得各種單據 |
 | `audit` | 重要操作、授權異動及資料前後值紀錄 |
@@ -219,7 +219,7 @@ com.smartdistribution
 ├── fulfillment         （同 sales 的分層，沒有 handler）
 ├── receivable          （同 sales 的分層，沒有 handler；應收與收款在同一個模組）
 ├── analytics           （依分析分子套件，見下方說明）
-├── ai                  （尚未實作）
+├── ai                  （依功能分子套件，見下方說明）
 ├── integration
 │   └── line            （尚未實作）
 └── shared
@@ -243,6 +243,19 @@ analytics
 ```
 
 `analytics` 的 repository 是 `@Repository` 類別，以 `NamedParameterJdbcTemplate` 寫唯讀 SQL；查詢結果是 `repository/projection` 裡的 record。類別名稱帶分析名稱的前綴（例如 `SalesAnalyticsRepository`），避免和 `sales` 模組的類別混淆。
+
+`ai` 先分成三個 AI 功能共用的 `common` 與各功能的子套件，功能內再依 controller、dto、entity、repository、service 分層：
+
+```text
+ai
+├── common     共用：config（ChatClient 共用設定）、source（來源集合與驗證）、output（結論、建議行動等輸出零件）、call（呼叫結果與失敗原因）
+└── summary    營運摘要
+    ├── input、output   後端和 AI 之間的格式；output 同時是 JSON Schema 的來源
+    ├── mapper          分析結果 → AI 輸入；摘要紀錄 → API 回應
+    └── worker          背景產生；Generator 是唯一直接呼叫 ChatClient 的類別
+```
+
+`input`、`output` 是後端和 AI 之間的格式，跟著提示詞調整；`dto` 是和前端之間的格式，改了要通知前端，所以兩者分開。
 
 共用規則：
 
@@ -337,20 +350,30 @@ AI 只負責解析，不直接執行 SQL 或建立 SO。最終建立動作須由
 ### 6.3 AI 營運摘要
 
 ```mermaid
-flowchart LR
-    DB[(RDS MySQL)]
-    ANALYTICS[Analytics Service<br/>固定規則計算]
-    DTO[Operational Summary DTO<br/>指標・異常・來源 ID]
-    AI[OpenAI API]
-    RESULT[摘要・可能原因<br/>建議處理順序・來源]
+sequenceDiagram
+    participant FE as Vue
+    participant API as Spring Boot
+    participant AN as Analytics Service
+    participant DB as RDS MySQL
+    participant AI as OpenAI API
 
-    DB --> ANALYTICS --> DTO --> AI --> RESULT
+    FE->>API: POST /ai/operational-summaries
+    API->>AN: 依產生者的權限呼叫各分析
+    API->>DB: 存輸入快照，狀態 GENERATING
+    API-->>FE: 202 Accepted
+    API->>AI: 背景：系統提示詞＋輸入＋JSON Schema
+    AI-->>API: Structured Output
+    API->>DB: 檢查來源後存成 COMPLETED 或 FAILED
+    loop 每 3 秒
+        FE->>API: GET /ai/operational-summaries/{id}
+    end
 ```
 
-- 指標、金額、庫存、逾期與風險名單由後端規則計算。
-- AI 不自行查詢資料庫，也不自行修改指標結果。
+- 指標、金額、庫存、逾期與風險名單由後端規則計算；AI 的輸入來自和儀表板相同的分析服務，數字和畫面一致（D-092）。
+- AI 不自行查詢資料庫，也不自行修改指標結果；不使用 tool calling。
 - 傳送給 OpenAI 的內容採資料最小化，只包含完成摘要所需欄位。
-- AI 輸出需保留資料期間、產生時間、模型資訊及可回查的來源 ID。
+- 呼叫 OpenAI 在背景執行，不佔用請求，也不開資料庫交易（D-090）。
+- AI 輸出保留資料期間、產生時間、實際模型、提示詞版本、token 數及可回查的來源 ID；來源由後端驗證後組成（D-093）。
 
 ## 7. 安全與權限架構
 
@@ -375,7 +398,7 @@ flowchart LR
 
 - 不把整個資料庫、資料表 Schema 或任意 SQL 能力提供給 AI。
 - LINE 解析只提供使用者輸入與必要比對結果；建立交易仍由後端控制。
-- 營運摘要只提供已計算的限定 DTO，敏感欄位依摘要目的移除或遮蔽。
+- 營運摘要只提供已計算的限定輸入，不含員工姓名、聯絡資料與單價；包含的區塊依產生者的分析權限決定。
 - Tool Calling 若使用，只註冊範圍明確、輸入 Schema 固定且可再次授權檢查的工具。
 
 ## 8. 建置與部署流程
@@ -420,7 +443,8 @@ flowchart LR
 | 單一 MySQL | 所有模組共享同一資料庫 | 先以模組邊界與權限隔離；有實際瓶頸後再評估拆分 |
 | 業務上的「今天」由注入的台北時區 `Clock` 取得（`shared/config/ClockConfig`）；時間戳記仍用 `Instant.now()` | 測試目前用真實的今天；寫死的測試日期都已在過去，結果不受執行日影響 | 需要測試「某一天」的情境時，在測試設定以 `Clock.fixed` 取代這個 bean |
 | 即時計算儀表板，不加快取（D-082） | 資料量大時查詢成本可能上升 | 依量測結果先增加索引，再考慮 View、排程彙總或快照 |
-| OpenAI 外部 API | 受網路、供應商限流與費用影響 | 加入 timeout、有限重試、錯誤提示及使用量監控 |
+| OpenAI 外部 API | 受網路、供應商限流與費用影響；已設定單次 120 秒逾時、重試 1 次與輸出上限，每筆保存 token 數 | 依保存的 token 數做使用量監控；需要時接 Spring AI 的 Observability |
+| AI 摘要的背景工作只在記憶體（`@Async`，D-090） | 重啟時產生中的摘要記為 `INTERRUPTED`；多台時，啟動收尾會誤判另一台正在產生的摘要 | 擴充成多台前，改成「超過一段時間仍在產生中才算中斷」，或改用工作佇列 |
 | 不使用向量資料庫 | 不提供文件語意搜尋或 RAG | 只有出現明確知識檢索需求時才評估向量儲存 |
 
 ## 10. 待確認事項
@@ -430,6 +454,6 @@ flowchart LR
 1. AWS Region、正式前端與 API 網域、DNS 服務及 ACM 憑證配置。
 2. Beanstalk EC2 與 RDS 的實際規格、備份天數及展示環境啟停策略。
 3. EC2 子網與對外連線方式：展示環境採受 Security Group 限制的公有子網，或私有子網搭配 NAT。
-4. Java、Spring Boot、Spring AI 與 Node.js 的固定版本。
+4. Java、Spring Boot 與 Node.js 的固定版本；Spring AI 已固定為 2.0.x（D-094）。
 
 上述項目定案後，應更新本文件並同步反映至部署設定；不得在程式碼中以硬編碼繞過環境差異。

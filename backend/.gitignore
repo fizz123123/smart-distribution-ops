@@ -39,3 +39,6 @@ build/
 
 ### Document storage ###
 /storage/
+
+### AI 手動驗收報告：留在本機比較各版提示詞，不進版控 ###
+/ai-eval-reports/

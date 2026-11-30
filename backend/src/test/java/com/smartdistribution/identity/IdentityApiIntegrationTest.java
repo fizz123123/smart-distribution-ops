@@ -382,7 +382,9 @@ class IdentityApiIntegrationTest {
                 "DO_DOCUMENT_VIEW",
                 "RECEIVABLE_VIEW",
                 "PAYMENT_VIEW",
-                "DASHBOARD_VIEW_ALL"
+                "DASHBOARD_VIEW_ALL",
+                "AI_SUMMARY_GENERATE",
+                "AI_SUMMARY_VIEW_ALL"
         );
 
         mockMvc.perform(get("/api/v1/users")

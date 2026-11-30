@@ -114,7 +114,7 @@ public class ShortageAnalyticsRepository {
     }
 
     /**
-     * 還沒結的 PO 明細：未核准的（已規劃未下單）與已核准未收齊的（採購在途），包含一般補庫的 PO
+     * 還沒結的 PO 明細：未核准的（已規劃未下單）與已核准未收齊的（採購在途），包含一般補庫的 PO；附上 PO 的供應商
      *
      * @return 依預計到貨日排序
      */
@@ -123,6 +123,9 @@ public class ShortageAnalyticsRepository {
                 SELECT purchase_order_line.company_item_id,
                        purchase_order.id AS purchase_order_id,
                        purchase_order.po_number,
+                       supplier.id AS supplier_id,
+                       supplier.supplier_code,
+                       supplier.name AS supplier_name,
                        purchase_order.status,
                        purchase_order.expected_arrival_date,
                        purchase_order_line.base_qty
@@ -130,6 +133,7 @@ public class ShortageAnalyticsRepository {
                            - purchase_order_line.cancelled_base_qty AS open_qty
                 FROM purchase_order_line
                 JOIN purchase_order ON purchase_order.id = purchase_order_line.purchase_order_id
+                JOIN supplier ON supplier.id = purchase_order.supplier_id
                 WHERE purchase_order.status IN (
                           'DRAFT', 'PENDING_APPROVAL', 'RETURNED', 'APPROVED', 'PARTIALLY_RECEIVED'
                       )
@@ -145,6 +149,9 @@ public class ShortageAnalyticsRepository {
                         rs.getLong("company_item_id"),
                         rs.getLong("purchase_order_id"),
                         rs.getString("po_number"),
+                        rs.getLong("supplier_id"),
+                        rs.getString("supplier_code"),
+                        rs.getString("supplier_name"),
                         rs.getString("status"),
                         rs.getObject("expected_arrival_date", LocalDate.class),
                         rs.getBigDecimal("open_qty")
