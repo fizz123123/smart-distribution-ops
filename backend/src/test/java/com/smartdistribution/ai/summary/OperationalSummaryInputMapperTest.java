@@ -1,5 +1,7 @@
 package com.smartdistribution.ai.summary;
 
+import com.smartdistribution.ai.common.input.AnalyticsInput;
+import com.smartdistribution.ai.common.input.AnalyticsInputMapper;
 import com.smartdistribution.ai.common.source.SourceReference;
 import com.smartdistribution.ai.summary.dto.request.GenerateOperationalSummaryRequest;
 import com.smartdistribution.ai.summary.entity.SummarySection;
@@ -37,7 +39,7 @@ class OperationalSummaryInputMapperTest {
     private static final GenerateOperationalSummaryRequest ALL =
             new GenerateOperationalSummaryRequest(null, null, null, null, null);
 
-    private final OperationalSummaryInputMapper mapper = new OperationalSummaryInputMapper();
+    private final OperationalSummaryInputMapper mapper = new OperationalSummaryInputMapper(new AnalyticsInputMapper());
 
     @Test
     void salesMetricsKeepNotesAndContributionsBecomeSources() {
@@ -46,7 +48,7 @@ class OperationalSummaryInputMapperTest {
         );
 
         //前期為 0 的說明要帶給 AI，AI 才會寫進資料限制
-        OperationalSummaryInput.Metric revenue = input.sales().metrics().getFirst();
+        AnalyticsInput.Metric revenue = input.sales().metrics().getFirst();
         assertThat(revenue.name()).isEqualTo("營收");
         assertThat(revenue.current()).isEqualByComparingTo("5000");
         assertThat(revenue.changeRate()).isNull();
@@ -86,7 +88,7 @@ class OperationalSummaryInputMapperTest {
         assertThat(input.shortage().suppliers()).hasSize(5);
 
         //每個料號有 5 張受影響的 SO，只列 3 張，也只登記這 3 張
-        OperationalSummaryInput.ShortageItem first = input.shortage().items().getFirst();
+        AnalyticsInput.ShortageItem first = input.shortage().items().getFirst();
         assertThat(first.risks()).containsExactly("可用量低於安全庫存", "已核准的訂單還有尚待規劃的數量");
         assertThat(first.unit()).isEqualTo("個");
         assertThat(first.affectedLineCount()).isEqualTo(5);
@@ -108,9 +110,9 @@ class OperationalSummaryInputMapperTest {
                 null, new ShortageAnalysisResponse(TODAY, List.of(item), List.of()), null, null
         );
 
-        List<OperationalSummaryInput.RelatedPurchaseOrder> purchaseOrders =
+        List<AnalyticsInput.RelatedPurchaseOrder> purchaseOrders =
                 input.shortage().items().getFirst().purchaseOrders();
-        assertThat(purchaseOrders).extracting(OperationalSummaryInput.RelatedPurchaseOrder::refId)
+        assertThat(purchaseOrders).extracting(AnalyticsInput.RelatedPurchaseOrder::refId)
                 .containsExactly("PO:88", "PO:91");
         assertThat(purchaseOrders.getFirst().openQty()).isEqualByComparingTo("5");
         assertThat(purchaseOrders.getFirst().status()).isEqualTo("已核准");
@@ -145,12 +147,12 @@ class OperationalSummaryInputMapperTest {
         assertThat(input.includedSections()).containsExactly("交易降溫", "應收與逾期");
         assertThat(input.customerCooling().totalCount()).isEqualTo(2);
         assertThat(input.customerCooling().customers())
-                .extracting(OperationalSummaryInput.CoolingCustomer::refId)
+                .extracting(AnalyticsInput.CoolingCustomer::refId)
                 .containsExactly("CUSTOMER:1", "CUSTOMER:2");
 
         //還沒逾期的不列；逾期的依未收金額由高到低
         assertThat(input.receivable().topOverdue())
-                .extracting(OperationalSummaryInput.OverdueReceivable::refId)
+                .extracting(AnalyticsInput.OverdueReceivable::refId)
                 .containsExactly("RECEIVABLE:13", "RECEIVABLE:11");
         //附上客戶名稱，模型才不會用來源編號稱呼客戶
         assertThat(input.receivable().topOverdue().getFirst().customerName()).isEqualTo("客戶 1");
