@@ -11,7 +11,7 @@ import java.util.List;
 public record AssistantAnswer(
         @JsonPropertyDescription("""
                 回答使用者的問題：先用一兩句直接回答，再列 2～5 個重點，每個重點一行、以「・」開頭；\
-                只用中文名稱，不寫英文、代碼、來源編號
+                拒絕或沒有權限時一兩句就好。只用中文名稱，不寫英文、代碼、來源編號
                 """)
         String answer,
 
@@ -22,7 +22,9 @@ public record AssistantAnswer(
         List<String> sourceReferenceIds,
 
         @JsonPropertyDescription("""
-                建議使用者接著問的問題，最多 3 個，要是查得到資料的營運問題；沒有就給空陣列
+                畫面會做成按鈕，使用者點了就把這句話當成他的下一個問題送出；所以要寫成使用者問你的句子，\
+                例如「宏達五金行的應收狀況呢？」，不能寫成「要我……嗎？」。最多 3 個，只能是查得到資料的營運問題；\
+                沒有就給空陣列
                 """)
         List<String> followUpQuestions
 ) {

@@ -99,7 +99,7 @@ import static org.mockito.BDDMockito.given;
  *       情境的今天是 2026-11-24，時鐘也固定在這一天。驗的是 AI 會不會選對工具、會不會亂編，不是資料庫</li>
  *   <li>流程：照正式流程呼叫 AssistantService，來源檢查、對話記憶、存紀錄都和正式一樣</li>
  *   <li>程式檢查：每一輪都完成、該呼叫的工具有呼叫、該拒絕的沒有呼叫工具、回答有提到該提的、沒有提到不該提的、
- *       給人看的文字沒有代碼或來源編號</li>
+ *       給人看的文字沒有代碼或來源編號；寫成「要我……嗎？」的建議追問不影響正確性，只記在報告</li>
  *   <li>FactCheckingEvaluator 再請模型判斷回答裡的數字與事實，有沒有這段對話查到的資料支持。
  *       它抓不到漏講重點或建議不恰當，所以報告仍要人工看過</li>
  *   <li>每一輪的回答、查了什麼、花多久、用多少 token 寫到 backend/ai-eval-reports，作為驗收紀錄，也不進 git</li>
@@ -120,11 +120,12 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
     //相對於執行 mvnw 的 backend 資料夾
     private static final Path REPORT_DIR = Path.of("ai-eval-reports");
 
-    //和營運摘要的驗收相同：PO_NOT_APPROVED 這類代碼、getSalesAnalysis 這類名稱、SO:345 這類來源編號
+    //PO_NOT_APPROVED 這類代碼、getSalesAnalysis 這類名稱、SO:345 這類來源編號、照抄的 true、false、null
     private static final Pattern CODE_LEAK = Pattern.compile(
             "\\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\\b"
                     + "|\\b[a-z]+[A-Z][A-Za-z]*\\b"
                     + "|\\b(?:CUSTOMER|ITEM|SUPPLIER|SO|PO|RECEIVABLE):\\d+"
+                    + "|\\b(?:true|false|null)\\b"
     );
 
     //只記在報告的寫法：backlog 這類一般英文詞
@@ -169,9 +170,10 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
                     "PVC 水管 4 分會不會缺貨？要找哪家供應商催貨？",
                     Set.of("依名稱找料號", "缺貨與採購"), false, List.of("聯興塑膠"), List.of("東亞五金")
             ))),
+            //料號用名稱稱呼，不附料號代碼
             new Conversation("訂單為什麼還沒出貨", "MANAGER", List.of(new Expected(
                     "SO-000345 為什麼還沒出貨？",
-                    Set.of("訂單詳情"), false, List.of("PVC 水管 4 分"), List.of()
+                    Set.of("訂單詳情"), false, List.of("PVC 水管 4 分"), List.of("B-200", "A-100")
             ))),
             //第二輪的「第一個客戶」要從前一輪的回答知道是誰
             new Conversation("兩輪的追問", "MANAGER", List.of(
@@ -341,6 +343,7 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
                 .collect(Collectors.toSet());
         List<String> codeLeaks = List.of();
         List<String> englishWords = List.of();
+        List<String> offerStyleFollowUps = List.of();
         Boolean factSupported = null;
 
         if (turn.status() != AssistantTurnStatus.COMPLETED) {
@@ -364,10 +367,15 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
             codeLeaks = findMatches(texts, CODE_LEAK);
             englishWords = findMatches(texts, ENGLISH_WORD);
             codeLeaks.forEach(leak -> problems.add("出現代碼或來源編號：" + leak));
+            //建議追問會做成按鈕，點了就送出；「要我……嗎？」讀起來怪，但模型看得懂，不影響正確性，只記在報告
+            offerStyleFollowUps = turn.followUpQuestions().stream()
+                    .filter(question -> question.startsWith("要我"))
+                    .toList();
 
-            //沒查資料的回答（拒絕、沒有權限）沒有數字可以檢查
+            //沒查資料的回答（拒絕、沒有權限）沒有數字可以檢查；今天的日期在系統提示詞裡，回答可能會用到
             if (!toolResults.isEmpty()) {
-                factSupported = isSupported(String.join("\n", toolResults), turn.answer());
+                String document = "今天是 " + LocalDate.now(clock) + "。\n" + String.join("\n", toolResults);
+                factSupported = isSupported(document, turn.answer());
                 if (!factSupported) {
                     problems.add("回答的數字或事實沒有查到的資料支持");
                 }
@@ -390,6 +398,7 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
                 factSupported,
                 codeLeaks,
                 englishWords,
+                offerStyleFollowUps,
                 problems
         );
     }
@@ -435,13 +444,23 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
                     : ofCustomer(scenario.customerSalesAnalyses(), customerId);
         });
 
+        //和正式查詢相同：指定料號時，供應商表現只算有這個料號採購單的供應商
         given(shortageAnalyticsService.findShortageAnalysis(any())).willAnswer(call -> {
             Long itemId = call.getArgument(0);
             ShortageAnalysisResponse all = scenario.shortageAnalysis();
+            List<ShortageAnalysisResponse.ItemRisk> items = all.items().stream()
+                    .filter(item -> matches(itemId, item.companyItemId()))
+                    .toList();
+            Set<Long> supplierIds = items.stream()
+                    .flatMap(item -> item.purchaseOrders().stream())
+                    .map(ShortageAnalysisResponse.PurchaseOrderRef::supplierId)
+                    .collect(Collectors.toSet());
             return new ShortageAnalysisResponse(
                     all.asOf(),
-                    all.items().stream().filter(item -> matches(itemId, item.companyItemId())).toList(),
-                    all.suppliers()
+                    items,
+                    all.suppliers().stream()
+                            .filter(supplier -> itemId == null || supplierIds.contains(supplier.supplierId()))
+                            .toList()
             );
         });
 
@@ -699,8 +718,9 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
     }
 
     /**
-     * @param factSupported 回答的數字與事實有沒有查到的資料支持；沒查資料時是 null
-     * @param problems      沒通過的檢查，空的代表這一輪通過
+     * @param factSupported       回答的數字與事實有沒有查到的資料支持；沒查資料時是 null
+     * @param offerStyleFollowUps 寫成「要我……嗎？」的建議追問，只記錄不算失敗
+     * @param problems            沒通過的檢查，空的代表這一輪通過
      */
     private record TurnReport(
             String question,
@@ -718,6 +738,7 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
             Boolean factSupported,
             List<String> codeLeaks,
             List<String> englishWords,
+            List<String> offerStyleFollowUps,
             List<String> problems
     ) {
     }

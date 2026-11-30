@@ -32,7 +32,7 @@ import java.util.List;
 public class AssistantAnswerGenerator {
 
     //提示詞的版本，存進每一輪的紀錄；改了提示詞檔或輸出欄位的說明（@JsonPropertyDescription）就要改這個值
-    public static final String PROMPT_VERSION = "v1";
+    public static final String PROMPT_VERSION = "v2";
 
     private final ChatClient chatClient;
     private final ChatMemory chatMemory;
