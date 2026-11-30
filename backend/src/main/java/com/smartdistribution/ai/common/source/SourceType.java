@@ -27,4 +27,25 @@ public enum SourceType {
     public String refIdOf(Long id) {
         return prefix + ":" + id;
     }
+
+    /**
+     * 來源編號 → 資料的 ID；營運助理的工具收到模型帶的編號時用
+     *
+     * @param refId 例如 CUSTOMER:12
+     * @return 例如 12
+     * @throws IllegalArgumentException 不是這個類型的編號；訊息會交回模型，讓它換參數
+     */
+    public Long idOf(String refId) {
+        String expectedPrefix = prefix + ":";
+        String value = refId == null ? "" : refId.strip();
+
+        if (value.startsWith(expectedPrefix)) {
+            try {
+                return Long.valueOf(value.substring(expectedPrefix.length()));
+            } catch (NumberFormatException exception) {
+                //格式不對，和前綴不對一樣處理
+            }
+        }
+        throw new IllegalArgumentException("「" + refId + "」不是這類資料的來源編號，要像 " + expectedPrefix + "12");
+    }
 }

@@ -8,12 +8,13 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
-import org.springframework.ai.model.tool.StructuredOutputChatOptions;
+import org.springframework.ai.openai.OpenAiChatOptions;
 
 import java.util.Deque;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 
 /**
@@ -24,7 +25,8 @@ public class ScriptedChatModel implements ChatModel {
 
     public static final String MODEL_NAME = "test-model";
 
-    private final Deque<Supplier<String>> replies = new ConcurrentLinkedDeque<>();
+    private final Deque<Supplier<AssistantMessage>> replies = new ConcurrentLinkedDeque<>();
+    private final AtomicInteger toolCallIds = new AtomicInteger();
     private final List<Prompt> prompts = new CopyOnWriteArrayList<>();
 
     /**
@@ -33,7 +35,25 @@ public class ScriptedChatModel implements ChatModel {
      * @param content AI 回傳的內容
      */
     public void replyWith(String content) {
-        replies.add(() -> content);
+        replies.add(() -> new AssistantMessage(content));
+    }
+
+    /**
+     * 下一次呼叫回「要呼叫這個工具」；Spring AI 會真的執行工具，把結果接回對話後再呼叫一次模型
+     *
+     * @param toolName      工具名稱，也就是 @Tool 方法的名稱
+     * @param argumentsJson 模型帶的參數，例如 {"customerRefId": "CUSTOMER:12"}
+     */
+    public void replyWithToolCall(String toolName, String argumentsJson) {
+        replies.add(() -> AssistantMessage.builder()
+                .content("")
+                .toolCalls(List.of(new AssistantMessage.ToolCall(
+                        "call-" + toolCallIds.incrementAndGet(),
+                        "function",
+                        toolName,
+                        argumentsJson
+                )))
+                .build());
     }
 
     /**
@@ -65,7 +85,7 @@ public class ScriptedChatModel implements ChatModel {
     public ChatResponse call(Prompt prompt) {
         prompts.add(prompt);
 
-        Supplier<String> reply = replies.poll();
+        Supplier<AssistantMessage> reply = replies.poll();
         if (reply == null) {
             throw new IllegalStateException("測試沒有先設定 AI 要回什麼，請先呼叫 replyWith 或 failWith");
         }
@@ -75,13 +95,14 @@ public class ScriptedChatModel implements ChatModel {
                 .usage(new DefaultUsage(100, 50))
                 .build();
 
-        return new ChatResponse(List.of(new Generation(new AssistantMessage(reply.get()))), metadata);
+        return new ChatResponse(List.of(new Generation(reply.get())), metadata);
     }
 
-    //和 OpenAI 一樣支援原生 Structured Output：ChatClient 會把 JSON Schema 放進選項，而不是附加在提示詞後面
+    //用 OpenAI 的選項：同時支援工具與原生 Structured Output，ChatClient 才會把工具定義與 JSON Schema 放進選項
+    //Spring AI 核心套件裡沒有同時實作兩者的選項類別
     @Override
     public ChatOptions getOptions() {
-        return StructuredOutputChatOptions.builder()
+        return OpenAiChatOptions.builder()
                 .model(MODEL_NAME)
                 .build();
     }
