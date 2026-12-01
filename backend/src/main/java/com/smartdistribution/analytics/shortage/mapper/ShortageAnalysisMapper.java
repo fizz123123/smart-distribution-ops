@@ -128,8 +128,20 @@ public class ShortageAnalysisMapper {
                 item.shippedQty(), item.averageLeadTimeDays(), item.baseUnit()
         );
 
+        //SO 明細關聯的 PO 一定也在這個料號還沒結的 PO 裡，供應商從這裡查，不必另外查採購模組
+        Map<Long, OpenPurchaseLineProjection> openPurchaseById = purchaseLines.stream()
+                .collect(Collectors.toMap(
+                        OpenPurchaseLineProjection::purchaseOrderId,
+                        line -> line,
+                        (first, second) -> first
+                ));
         List<AffectedLine> affectedLines = lines.stream()
-                .map(line -> toAffectedLine(line, SupplyStatus.of(line, today), customers.get(line.customerId())))
+                .map(line -> toAffectedLine(
+                        line,
+                        SupplyStatus.of(line, today),
+                        customers.get(line.customerId()),
+                        openPurchaseById
+                ))
                 .filter(line -> AFFECTED_STATUSES.contains(line.supplyStatus()))
                 .toList();
 
@@ -166,6 +178,9 @@ public class ShortageAnalysisMapper {
                         .map(line -> new PurchaseOrderRef(
                                 line.purchaseOrderId(),
                                 line.poNumber(),
+                                line.supplierId(),
+                                line.supplierCode(),
+                                line.supplierName(),
                                 line.status(),
                                 line.expectedArrivalDate(),
                                 line.openQty()
@@ -177,7 +192,8 @@ public class ShortageAnalysisMapper {
     private static AffectedLine toAffectedLine(
             ApprovedLineSupply line,
             SupplyStatus supplyStatus,
-            CustomerNameProjection customer
+            CustomerNameProjection customer,
+            Map<Long, OpenPurchaseLineProjection> openPurchaseById
     ) {
         return new AffectedLine(
                 line.salesOrderId(),
@@ -193,15 +209,22 @@ public class ShortageAnalysisMapper {
                 supplyStatus,
                 line.purchaseOrders().stream()
                         .filter(po -> PurchaseStatusRules.isOpen(po.status(), po.lineStatus()))
-                        .map(ShortageAnalysisMapper::toPurchaseOrderRef)
+                        .map(po -> toPurchaseOrderRef(po, openPurchaseById.get(po.purchaseOrderId())))
                         .toList()
         );
     }
 
-    private static PurchaseOrderRef toPurchaseOrderRef(LinkedPurchaseOrder po) {
+    //openPurchase 正常不會是 null；萬一對不到，供應商留空，其他欄位照常
+    private static PurchaseOrderRef toPurchaseOrderRef(
+            LinkedPurchaseOrder po,
+            OpenPurchaseLineProjection openPurchase
+    ) {
         return new PurchaseOrderRef(
                 po.purchaseOrderId(),
                 po.poNumber(),
+                openPurchase == null ? null : openPurchase.supplierId(),
+                openPurchase == null ? null : openPurchase.supplierCode(),
+                openPurchase == null ? null : openPurchase.supplierName(),
                 po.status(),
                 po.expectedArrivalDate(),
                 po.baseQty().subtract(po.receivedQty())

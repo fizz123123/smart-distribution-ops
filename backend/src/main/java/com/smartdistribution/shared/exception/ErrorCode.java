@@ -462,6 +462,20 @@ public enum ErrorCode {
             "分析期間不正確：起訖日要一起帶、起日不能晚於迄日、最長 366 天，分析基準日不能是未來。"
     ),
 
+    // AI
+    AI_SUMMARY_NOT_FOUND(
+            HttpStatus.NOT_FOUND,
+            "找不到指定的營運摘要。"
+    ),
+    AI_SUMMARY_IN_PROGRESS(
+            HttpStatus.CONFLICT,
+            "你已經有一份營運摘要正在產生，請等它完成後再產生新的。"
+    ),
+    AI_CONVERSATION_NOT_FOUND(
+            HttpStatus.NOT_FOUND,
+            "找不到指定的對話。"
+    ),
+
     // Document
     DOCUMENT_NOT_FOUND(
             HttpStatus.NOT_FOUND,

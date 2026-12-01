@@ -9,7 +9,9 @@ import java.time.LocalDate;
  * 並套用客戶、料號、負責業務的篩選
  * 合計（SalesAnalyticsRepository）、來源明細（SalesSourceRepository）與交易降溫的補充證據都讀同一段 CTE，
  * 所以同樣的條件下數字一定對得上
- * 欄位統一叫 business_date、amount；日期一律用 DATE(...) 和 LocalDate 比較，不傳 Instant，避免時區換算差 8 小時
+ * 欄位統一叫 business_date、amount；日期一律用 DATE(...) 和 LocalDate 比較，不傳 Instant
+ * 核准時間這類 Instant 欄位，Hibernate 以 UTC 存進 datetime，要先用 CONVERT_TZ 換成台北時間再取日期，
+ * 否則台北 00:00～08:00 核准的單會算到前一天
  */
 public final class SalesLineSql {
 
@@ -43,7 +45,7 @@ public final class SalesLineSql {
     //新增接單：已核准 SO 的每一筆明細，日期是核准日；SO 核准後不會再核准，所以就是首次核准
     public static final String NEW_ORDER_LINES = """
             WITH new_order_line AS (
-                SELECT DATE(sales_order.approved_at) AS business_date,
+                SELECT DATE(CONVERT_TZ(sales_order.approved_at, '+00:00', '+08:00')) AS business_date,
                        sales_order.id AS sales_order_id,
                        sales_order.so_number,
                        sales_order.customer_id,
@@ -63,7 +65,7 @@ public final class SalesLineSql {
     public static final String CANCELLATION_LINES = """
             WITH cancellation_line AS (
                 SELECT cancel_line.id AS line_id,
-                       DATE(cancellation.approved_at) AS business_date,
+                       DATE(CONVERT_TZ(cancellation.approved_at, '+00:00', '+08:00')) AS business_date,
                        cancellation.id AS cancellation_id,
                        cancellation.cancellation_number,
                        sales_order.id AS sales_order_id,

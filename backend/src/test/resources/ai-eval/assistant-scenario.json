@@ -1,0 +1,1889 @@
+{
+  "salesAnalysis": {
+    "period": {
+      "from": "2026-11-01",
+      "to": "2026-11-24",
+      "previousFrom": "2026-10-01",
+      "previousTo": "2026-10-24",
+      "periodComplete": false
+    },
+    "comparison": {
+      "revenue": {
+        "current": 615000,
+        "previous": 915000,
+        "change": -300000,
+        "changeRate": -0.3279,
+        "note": null
+      },
+      "newOrderAmount": {
+        "current": 265000,
+        "previous": 920000,
+        "change": -655000,
+        "changeRate": -0.712,
+        "note": null
+      },
+      "cancellationAmount": {
+        "current": 310000,
+        "previous": 0,
+        "change": 310000,
+        "changeRate": null,
+        "note": "NO_PRIOR_BASELINE"
+      },
+      "netOrderAmount": {
+        "current": -45000,
+        "previous": 920000,
+        "change": -965000,
+        "changeRate": -1.0489,
+        "note": null
+      },
+      "newOrderCount": {
+        "current": 4,
+        "previous": 4,
+        "change": 0,
+        "changeRate": 0,
+        "note": null
+      },
+      "averageOrderAmount": {
+        "current": 66250,
+        "previous": 230000,
+        "change": -163750,
+        "changeRate": -0.712,
+        "note": null
+      },
+      "activeCustomerCount": {
+        "current": 5,
+        "previous": 3,
+        "change": 2,
+        "changeRate": 0.6667,
+        "note": null
+      },
+      "orderingCustomerCount": {
+        "current": 3,
+        "previous": 2,
+        "change": 1,
+        "changeRate": 0.5,
+        "note": null
+      },
+      "onTimeDelivery": {
+        "current": {
+          "shippedLineCount": 7,
+          "onTimeLineCount": 4,
+          "rate": 0.5714,
+          "note": null
+        },
+        "previous": {
+          "shippedLineCount": 6,
+          "onTimeLineCount": 4,
+          "rate": 0.6667,
+          "note": null
+        }
+      }
+    },
+    "trend": [],
+    "contributions": {
+      "customerIncreases": [
+        {
+          "id": 21,
+          "code": "C0021",
+          "name": "大成水電",
+          "currentAmount": 310000,
+          "previousAmount": 150000,
+          "change": 160000
+        },
+        {
+          "id": 18,
+          "code": "C0018",
+          "name": "新豐建材",
+          "currentAmount": 70000,
+          "previousAmount": 0,
+          "change": 70000
+        },
+        {
+          "id": 25,
+          "code": "C0025",
+          "name": "順達工程",
+          "currentAmount": 45000,
+          "previousAmount": 0,
+          "change": 45000
+        }
+      ],
+      "customerDecreases": [
+        {
+          "id": 12,
+          "code": "C0012",
+          "name": "宏達五金行",
+          "currentAmount": 100000,
+          "previousAmount": 460000,
+          "change": -360000
+        },
+        {
+          "id": 15,
+          "code": "C0015",
+          "name": "永盛建材",
+          "currentAmount": 90000,
+          "previousAmount": 305000,
+          "change": -215000
+        }
+      ],
+      "itemIncreases": [
+        {
+          "id": 11,
+          "code": "B-210",
+          "name": "PVC 水管 6 分",
+          "currentAmount": 130000,
+          "previousAmount": 0,
+          "change": 130000
+        },
+        {
+          "id": 7,
+          "code": "A-100",
+          "name": "不鏽鋼螺絲 M8",
+          "currentAmount": 375000,
+          "previousAmount": 330000,
+          "change": 45000
+        }
+      ],
+      "itemDecreases": [
+        {
+          "id": 9,
+          "code": "B-200",
+          "name": "PVC 水管 4 分",
+          "currentAmount": 40000,
+          "previousAmount": 480000,
+          "change": -440000
+        },
+        {
+          "id": 13,
+          "code": "C-300",
+          "name": "銅製球閥 1/2 吋",
+          "currentAmount": 70000,
+          "previousAmount": 105000,
+          "change": -35000
+        }
+      ]
+    },
+    "backlog": {
+      "amount": 645000,
+      "lineCount": 11,
+      "overdueAmount": 65000,
+      "overdueLineCount": 2,
+      "shortageImpactAmount": 200000,
+      "shortageImpactLineCount": 4,
+      "shortageImpactItemCount": 1,
+      "bySupplyStatus": [
+        {
+          "status": "UNPLANNED",
+          "amount": 152000,
+          "lineCount": 3
+        },
+        {
+          "status": "PURCHASE_DELAY_RISK",
+          "amount": 48000,
+          "lineCount": 1
+        },
+        {
+          "status": "PLANNED_NOT_ORDERED",
+          "amount": 90000,
+          "lineCount": 2
+        },
+        {
+          "status": "READY",
+          "amount": 355000,
+          "lineCount": 5
+        }
+      ]
+    }
+  },
+  "customerSalesAnalyses": {
+    "12": {
+      "period": {
+        "from": "2026-11-01",
+        "to": "2026-11-24",
+        "previousFrom": "2026-10-01",
+        "previousTo": "2026-10-24",
+        "periodComplete": false
+      },
+      "comparison": {
+        "revenue": {
+          "current": 100000,
+          "previous": 460000,
+          "change": -360000,
+          "changeRate": -0.7826,
+          "note": null
+        },
+        "newOrderAmount": {
+          "current": 0,
+          "previous": 0,
+          "change": 0,
+          "changeRate": null,
+          "note": "NO_PRIOR_BASELINE"
+        },
+        "cancellationAmount": {
+          "current": 40000,
+          "previous": 0,
+          "change": 40000,
+          "changeRate": null,
+          "note": "NO_PRIOR_BASELINE"
+        },
+        "netOrderAmount": {
+          "current": -40000,
+          "previous": 0,
+          "change": -40000,
+          "changeRate": null,
+          "note": "NO_PRIOR_BASELINE"
+        },
+        "newOrderCount": {
+          "current": 0,
+          "previous": 0,
+          "change": 0,
+          "changeRate": null,
+          "note": "NO_PRIOR_BASELINE"
+        },
+        "averageOrderAmount": {
+          "current": null,
+          "previous": null,
+          "change": null,
+          "changeRate": null,
+          "note": "INSUFFICIENT_DATA"
+        },
+        "activeCustomerCount": {
+          "current": 1,
+          "previous": 1,
+          "change": 0,
+          "changeRate": 0,
+          "note": null
+        },
+        "orderingCustomerCount": {
+          "current": 0,
+          "previous": 0,
+          "change": 0,
+          "changeRate": null,
+          "note": "NO_PRIOR_BASELINE"
+        },
+        "onTimeDelivery": {
+          "current": {
+            "shippedLineCount": 2,
+            "onTimeLineCount": 0,
+            "rate": 0,
+            "note": null
+          },
+          "previous": {
+            "shippedLineCount": 3,
+            "onTimeLineCount": 2,
+            "rate": 0.6667,
+            "note": null
+          }
+        }
+      },
+      "trend": [],
+      "contributions": {
+        "customerIncreases": [],
+        "customerDecreases": [
+          {
+            "id": 12,
+            "code": "C0012",
+            "name": "宏達五金行",
+            "currentAmount": 100000,
+            "previousAmount": 460000,
+            "change": -360000
+          }
+        ],
+        "itemIncreases": [],
+        "itemDecreases": [
+          {
+            "id": 9,
+            "code": "B-200",
+            "name": "PVC 水管 4 分",
+            "currentAmount": 40000,
+            "previousAmount": 280000,
+            "change": -240000
+          },
+          {
+            "id": 7,
+            "code": "A-100",
+            "name": "不鏽鋼螺絲 M8",
+            "currentAmount": 60000,
+            "previousAmount": 180000,
+            "change": -120000
+          }
+        ]
+      },
+      "backlog": {
+        "amount": 155000,
+        "lineCount": 4,
+        "overdueAmount": 65000,
+        "overdueLineCount": 2,
+        "shortageImpactAmount": 60000,
+        "shortageImpactLineCount": 1,
+        "shortageImpactItemCount": 1,
+        "bySupplyStatus": [
+          {
+            "status": "UNPLANNED",
+            "amount": 60000,
+            "lineCount": 1
+          },
+          {
+            "status": "READY",
+            "amount": 95000,
+            "lineCount": 3
+          }
+        ]
+      }
+    }
+  },
+  "shortageAnalysis": {
+    "asOf": "2026-11-24",
+    "items": [
+      {
+        "companyItemId": 9,
+        "itemCode": "B-200",
+        "itemName": "PVC 水管 4 分",
+        "baseUnit": "STICK",
+        "active": true,
+        "stockRisks": [
+          "BELOW_SAFETY_STOCK",
+          "BELOW_REORDER_POINT"
+        ],
+        "supplyRisks": [
+          "UNPLANNED_DEMAND",
+          "ARRIVAL_AFTER_DELIVERY"
+        ],
+        "earliestDeliveryDate": "2026-11-26",
+        "stock": {
+          "onHandQty": 170,
+          "reservedQty": 50,
+          "availableQty": 120,
+          "safetyStockQty": 300,
+          "averageDailyShipment": 3.3,
+          "coverageDays": 36.4,
+          "coverageNote": null,
+          "averageLeadTimeDays": 14.5,
+          "leadTimeNote": null,
+          "reorderPoint": 348
+        },
+        "replenishment": {
+          "unplannedQty": 380,
+          "plannedNotOrderedQty": 0,
+          "inTransitQty": 120
+        },
+        "affectedLines": [
+          {
+            "salesOrderId": 349,
+            "soNumber": "SO-000349",
+            "salesOrderLineId": 3491,
+            "lineNo": 1,
+            "customerId": 15,
+            "customerCode": "C0015",
+            "customerName": "永盛建材",
+            "deliveryDate": "2026-11-26",
+            "remainingQty": 200,
+            "unplannedQty": 200,
+            "supplyStatus": "UNPLANNED",
+            "purchaseOrders": []
+          },
+          {
+            "salesOrderId": 345,
+            "soNumber": "SO-000345",
+            "salesOrderLineId": 3451,
+            "lineNo": 1,
+            "customerId": 12,
+            "customerCode": "C0012",
+            "customerName": "宏達五金行",
+            "deliveryDate": "2026-11-27",
+            "remainingQty": 150,
+            "unplannedQty": 150,
+            "supplyStatus": "UNPLANNED",
+            "purchaseOrders": []
+          },
+          {
+            "salesOrderId": 360,
+            "soNumber": "SO-000360",
+            "salesOrderLineId": 3602,
+            "lineNo": 2,
+            "customerId": 18,
+            "customerCode": "C0018",
+            "customerName": "新豐建材",
+            "deliveryDate": "2026-11-28",
+            "remainingQty": 120,
+            "unplannedQty": 0,
+            "supplyStatus": "PURCHASE_DELAY_RISK",
+            "purchaseOrders": [
+              {
+                "purchaseOrderId": 88,
+                "poNumber": "PO-000088",
+                "supplierId": 3,
+                "supplierCode": "S003",
+                "supplierName": "聯興塑膠",
+                "status": "APPROVED",
+                "expectedArrivalDate": "2026-12-02",
+                "openQty": 120
+              }
+            ]
+          },
+          {
+            "salesOrderId": 363,
+            "soNumber": "SO-000363",
+            "salesOrderLineId": 3632,
+            "lineNo": 2,
+            "customerId": 25,
+            "customerCode": "C0025",
+            "customerName": "順達工程",
+            "deliveryDate": "2026-12-03",
+            "remainingQty": 30,
+            "unplannedQty": 30,
+            "supplyStatus": "UNPLANNED",
+            "purchaseOrders": []
+          }
+        ],
+        "purchaseOrders": [
+          {
+            "purchaseOrderId": 88,
+            "poNumber": "PO-000088",
+            "supplierId": 3,
+            "supplierCode": "S003",
+            "supplierName": "聯興塑膠",
+            "status": "APPROVED",
+            "expectedArrivalDate": "2026-12-02",
+            "openQty": 120
+          }
+        ]
+      },
+      {
+        "companyItemId": 7,
+        "itemCode": "A-100",
+        "itemName": "不鏽鋼螺絲 M8",
+        "baseUnit": "BOX",
+        "active": true,
+        "stockRisks": [
+          "BELOW_REORDER_POINT"
+        ],
+        "supplyRisks": [
+          "PO_NOT_APPROVED"
+        ],
+        "earliestDeliveryDate": "2026-12-05",
+        "stock": {
+          "onHandQty": 210,
+          "reservedQty": 130,
+          "availableQty": 80,
+          "safetyStockQty": 50,
+          "averageDailyShipment": 8.3,
+          "coverageDays": 9.6,
+          "coverageNote": null,
+          "averageLeadTimeDays": null,
+          "leadTimeNote": "INSUFFICIENT_HISTORY",
+          "reorderPoint": 150
+        },
+        "replenishment": {
+          "unplannedQty": 0,
+          "plannedNotOrderedQty": 60,
+          "inTransitQty": 0
+        },
+        "affectedLines": [
+          {
+            "salesOrderId": 362,
+            "soNumber": "SO-000362",
+            "salesOrderLineId": 3621,
+            "lineNo": 1,
+            "customerId": 21,
+            "customerCode": "C0021",
+            "customerName": "大成水電",
+            "deliveryDate": "2026-12-05",
+            "remainingQty": 40,
+            "unplannedQty": 0,
+            "supplyStatus": "PLANNED_NOT_ORDERED",
+            "purchaseOrders": [
+              {
+                "purchaseOrderId": 91,
+                "poNumber": "PO-000091",
+                "supplierId": 5,
+                "supplierCode": "S005",
+                "supplierName": "東亞五金",
+                "status": "PENDING_APPROVAL",
+                "expectedArrivalDate": "2026-12-10",
+                "openQty": 60
+              }
+            ]
+          },
+          {
+            "salesOrderId": 365,
+            "soNumber": "SO-000365",
+            "salesOrderLineId": 3651,
+            "lineNo": 1,
+            "customerId": 18,
+            "customerCode": "C0018",
+            "customerName": "新豐建材",
+            "deliveryDate": "2026-12-08",
+            "remainingQty": 20,
+            "unplannedQty": 0,
+            "supplyStatus": "PLANNED_NOT_ORDERED",
+            "purchaseOrders": [
+              {
+                "purchaseOrderId": 91,
+                "poNumber": "PO-000091",
+                "supplierId": 5,
+                "supplierCode": "S005",
+                "supplierName": "東亞五金",
+                "status": "PENDING_APPROVAL",
+                "expectedArrivalDate": "2026-12-10",
+                "openQty": 60
+              }
+            ]
+          }
+        ],
+        "purchaseOrders": [
+          {
+            "purchaseOrderId": 91,
+            "poNumber": "PO-000091",
+            "supplierId": 5,
+            "supplierCode": "S005",
+            "supplierName": "東亞五金",
+            "status": "PENDING_APPROVAL",
+            "expectedArrivalDate": "2026-12-10",
+            "openQty": 60
+          }
+        ]
+      }
+    ],
+    "suppliers": [
+      {
+        "supplierId": 3,
+        "supplierCode": "S003",
+        "supplierName": "聯興塑膠",
+        "closedLineCount": 8,
+        "onTimeLineCount": 4,
+        "onTimeRate": 0.5,
+        "onTimeNote": null,
+        "averageLeadTimeDays": 16.2,
+        "receiptLineCount": 8,
+        "exceptionLineCount": 1,
+        "exceptionRate": 0.125,
+        "overduePurchaseOrderCount": 2
+      },
+      {
+        "supplierId": 5,
+        "supplierCode": "S005",
+        "supplierName": "東亞五金",
+        "closedLineCount": 20,
+        "onTimeLineCount": 17,
+        "onTimeRate": 0.85,
+        "onTimeNote": null,
+        "averageLeadTimeDays": 9.0,
+        "receiptLineCount": 20,
+        "exceptionLineCount": 0,
+        "exceptionRate": 0.0,
+        "overduePurchaseOrderCount": 0
+      }
+    ]
+  },
+  "coolingAnalysis": {
+    "asOf": "2026-11-24",
+    "period": {
+      "from": "2026-11-01",
+      "to": "2026-11-24",
+      "previousFrom": "2026-10-01",
+      "previousTo": "2026-10-24",
+      "periodComplete": false
+    },
+    "customers": [
+      {
+        "customerId": 12,
+        "customerCode": "C0012",
+        "customerName": "宏達五金行",
+        "active": true,
+        "level": "HIGH",
+        "note": null,
+        "lastTradeDate": "2026-09-28",
+        "daysSinceLastTrade": 57,
+        "approvedOrderCount": 9,
+        "tradeDayCount": 9,
+        "averageCycleDays": 21.5,
+        "cycleRatio": 2.65,
+        "averageMonthlyRevenue": 380000,
+        "evidence": {
+          "orderCount": {
+            "current": 0,
+            "previous": 0,
+            "change": 0,
+            "changeRate": null,
+            "note": "NO_PRIOR_BASELINE"
+          },
+          "orderAmount": {
+            "current": 0,
+            "previous": 0,
+            "change": 0,
+            "changeRate": null,
+            "note": "NO_PRIOR_BASELINE"
+          },
+          "revenue": {
+            "current": 100000,
+            "previous": 460000,
+            "change": -360000,
+            "changeRate": -0.7826,
+            "note": null
+          },
+          "shortageLineCount": 1,
+          "cancellationCount": 1,
+          "lateShipmentLineCount": 2
+        }
+      },
+      {
+        "customerId": 15,
+        "customerCode": "C0015",
+        "customerName": "永盛建材",
+        "active": true,
+        "level": "MEDIUM",
+        "note": null,
+        "lastTradeDate": "2026-10-20",
+        "daysSinceLastTrade": 35,
+        "approvedOrderCount": 7,
+        "tradeDayCount": 7,
+        "averageCycleDays": 20.0,
+        "cycleRatio": 1.75,
+        "averageMonthlyRevenue": 260000,
+        "evidence": {
+          "orderCount": {
+            "current": 0,
+            "previous": 2,
+            "change": -2,
+            "changeRate": -1,
+            "note": null
+          },
+          "orderAmount": {
+            "current": 0,
+            "previous": 340000,
+            "change": -340000,
+            "changeRate": -1,
+            "note": null
+          },
+          "revenue": {
+            "current": 90000,
+            "previous": 305000,
+            "change": -215000,
+            "changeRate": -0.7049,
+            "note": null
+          },
+          "shortageLineCount": 1,
+          "cancellationCount": 1,
+          "lateShipmentLineCount": 1
+        }
+      },
+      {
+        "customerId": 21,
+        "customerCode": "C0021",
+        "customerName": "大成水電",
+        "active": true,
+        "level": null,
+        "note": null,
+        "lastTradeDate": "2026-11-18",
+        "daysSinceLastTrade": 6,
+        "approvedOrderCount": 8,
+        "tradeDayCount": 8,
+        "averageCycleDays": 18.0,
+        "cycleRatio": 0.33,
+        "averageMonthlyRevenue": 310000,
+        "evidence": {
+          "orderCount": {
+            "current": 1,
+            "previous": 2,
+            "change": -1,
+            "changeRate": -0.5,
+            "note": null
+          },
+          "orderAmount": {
+            "current": 60000,
+            "previous": 580000,
+            "change": -520000,
+            "changeRate": -0.8966,
+            "note": null
+          },
+          "revenue": {
+            "current": 310000,
+            "previous": 150000,
+            "change": 160000,
+            "changeRate": 1.0667,
+            "note": null
+          },
+          "shortageLineCount": 0,
+          "cancellationCount": 1,
+          "lateShipmentLineCount": 0
+        }
+      },
+      {
+        "customerId": 18,
+        "customerCode": "C0018",
+        "customerName": "新豐建材",
+        "active": true,
+        "level": null,
+        "note": "INSUFFICIENT_DATA",
+        "lastTradeDate": "2026-11-21",
+        "daysSinceLastTrade": 3,
+        "approvedOrderCount": 2,
+        "tradeDayCount": 2,
+        "averageCycleDays": null,
+        "cycleRatio": null,
+        "averageMonthlyRevenue": 70000,
+        "evidence": {
+          "orderCount": {
+            "current": 2,
+            "previous": 0,
+            "change": 2,
+            "changeRate": null,
+            "note": "NO_PRIOR_BASELINE"
+          },
+          "orderAmount": {
+            "current": 148000,
+            "previous": 0,
+            "change": 148000,
+            "changeRate": null,
+            "note": "NO_PRIOR_BASELINE"
+          },
+          "revenue": {
+            "current": 70000,
+            "previous": 0,
+            "change": 70000,
+            "changeRate": null,
+            "note": "NO_PRIOR_BASELINE"
+          },
+          "shortageLineCount": 1,
+          "cancellationCount": 0,
+          "lateShipmentLineCount": 0
+        }
+      },
+      {
+        "customerId": 25,
+        "customerCode": "C0025",
+        "customerName": "順達工程",
+        "active": true,
+        "level": null,
+        "note": "INSUFFICIENT_DATA",
+        "lastTradeDate": "2026-11-20",
+        "daysSinceLastTrade": 4,
+        "approvedOrderCount": 1,
+        "tradeDayCount": 1,
+        "averageCycleDays": null,
+        "cycleRatio": null,
+        "averageMonthlyRevenue": 45000,
+        "evidence": {
+          "orderCount": {
+            "current": 1,
+            "previous": 0,
+            "change": 1,
+            "changeRate": null,
+            "note": "NO_PRIOR_BASELINE"
+          },
+          "orderAmount": {
+            "current": 57000,
+            "previous": 0,
+            "change": 57000,
+            "changeRate": null,
+            "note": "NO_PRIOR_BASELINE"
+          },
+          "revenue": {
+            "current": 45000,
+            "previous": 0,
+            "change": 45000,
+            "changeRate": null,
+            "note": "NO_PRIOR_BASELINE"
+          },
+          "shortageLineCount": 1,
+          "cancellationCount": 0,
+          "lateShipmentLineCount": 0
+        }
+      }
+    ]
+  },
+  "receivableAnalysis": {
+    "asOf": "2026-11-24",
+    "summary": {
+      "totalAmount": 2252250,
+      "outstandingAmount": 1559250,
+      "pendingConfirmationCount": 1,
+      "pendingConfirmationAmount": 47250,
+      "dueSoon": {
+        "count": 2,
+        "outstandingAmount": 210000,
+        "unconfirmedCount": 0
+      },
+      "overdue": {
+        "count": 5,
+        "outstandingAmount": 750750,
+        "unconfirmedCount": 0
+      }
+    },
+    "aging": [
+      {
+        "bucket": "NOT_DUE",
+        "count": 8,
+        "outstandingAmount": 808500
+      },
+      {
+        "bucket": "DAYS_1_30",
+        "count": 3,
+        "outstandingAmount": 267750
+      },
+      {
+        "bucket": "DAYS_31_60",
+        "count": 1,
+        "outstandingAmount": 378000
+      },
+      {
+        "bucket": "DAYS_61_90",
+        "count": 1,
+        "outstandingAmount": 105000
+      },
+      {
+        "bucket": "OVER_90",
+        "count": 0,
+        "outstandingAmount": 0
+      }
+    ],
+    "dueReceivables": [
+      {
+        "receivableId": 131,
+        "receivableNumber": "AR-000131",
+        "status": "OPEN",
+        "dueStatus": "OVERDUE",
+        "customerId": 15,
+        "customerCode": "C0015",
+        "customerName": "永盛建材",
+        "salesOrderId": null,
+        "soNumber": null,
+        "deliveryOrderId": null,
+        "doNumber": null,
+        "dueDate": "2026-09-20",
+        "daysPastDue": 65,
+        "outstandingAmount": 105000
+      },
+      {
+        "receivableId": 120,
+        "receivableNumber": "AR-000120",
+        "status": "OPEN",
+        "dueStatus": "OVERDUE",
+        "customerId": 12,
+        "customerCode": "C0012",
+        "customerName": "宏達五金行",
+        "salesOrderId": null,
+        "soNumber": null,
+        "deliveryOrderId": null,
+        "doNumber": null,
+        "dueDate": "2026-10-10",
+        "daysPastDue": 45,
+        "outstandingAmount": 378000
+      },
+      {
+        "receivableId": 138,
+        "receivableNumber": "AR-000138",
+        "status": "PARTIALLY_PAID",
+        "dueStatus": "OVERDUE",
+        "customerId": 12,
+        "customerCode": "C0012",
+        "customerName": "宏達五金行",
+        "salesOrderId": 338,
+        "soNumber": "SO-000338",
+        "deliveryOrderId": 238,
+        "doNumber": "DO-000238",
+        "dueDate": "2026-11-08",
+        "daysPastDue": 16,
+        "outstandingAmount": 63000
+      },
+      {
+        "receivableId": 139,
+        "receivableNumber": "AR-000139",
+        "status": "PARTIALLY_PAID",
+        "dueStatus": "OVERDUE",
+        "customerId": 21,
+        "customerCode": "C0021",
+        "customerName": "大成水電",
+        "salesOrderId": 335,
+        "soNumber": "SO-000335",
+        "deliveryOrderId": 239,
+        "doNumber": "DO-000239",
+        "dueDate": "2026-11-13",
+        "daysPastDue": 11,
+        "outstandingAmount": 94500
+      },
+      {
+        "receivableId": 141,
+        "receivableNumber": "AR-000141",
+        "status": "OPEN",
+        "dueStatus": "OVERDUE",
+        "customerId": 15,
+        "customerCode": "C0015",
+        "customerName": "永盛建材",
+        "salesOrderId": 341,
+        "soNumber": "SO-000341",
+        "deliveryOrderId": 241,
+        "doNumber": "DO-000241",
+        "dueDate": "2026-11-20",
+        "daysPastDue": 4,
+        "outstandingAmount": 110250
+      },
+      {
+        "receivableId": 144,
+        "receivableNumber": "AR-000144",
+        "status": "OPEN",
+        "dueStatus": "DUE_SOON",
+        "customerId": 21,
+        "customerCode": "C0021",
+        "customerName": "大成水電",
+        "salesOrderId": null,
+        "soNumber": null,
+        "deliveryOrderId": null,
+        "doNumber": null,
+        "dueDate": "2026-11-27",
+        "daysPastDue": 0,
+        "outstandingAmount": 126000
+      },
+      {
+        "receivableId": 146,
+        "receivableNumber": "AR-000146",
+        "status": "OPEN",
+        "dueStatus": "DUE_SOON",
+        "customerId": 15,
+        "customerCode": "C0015",
+        "customerName": "永盛建材",
+        "salesOrderId": null,
+        "soNumber": null,
+        "deliveryOrderId": null,
+        "doNumber": null,
+        "dueDate": "2026-11-30",
+        "daysPastDue": 0,
+        "outstandingAmount": 84000
+      }
+    ]
+  },
+  "customerReceivableAnalyses": {
+    "12": {
+      "asOf": "2026-11-24",
+      "summary": {
+        "totalAmount": 966000,
+        "outstandingAmount": 546000,
+        "pendingConfirmationCount": 0,
+        "pendingConfirmationAmount": 0,
+        "dueSoon": {
+          "count": 0,
+          "outstandingAmount": 0,
+          "unconfirmedCount": 0
+        },
+        "overdue": {
+          "count": 2,
+          "outstandingAmount": 441000,
+          "unconfirmedCount": 0
+        }
+      },
+      "aging": [
+        {
+          "bucket": "NOT_DUE",
+          "count": 2,
+          "outstandingAmount": 105000
+        },
+        {
+          "bucket": "DAYS_1_30",
+          "count": 1,
+          "outstandingAmount": 63000
+        },
+        {
+          "bucket": "DAYS_31_60",
+          "count": 1,
+          "outstandingAmount": 378000
+        },
+        {
+          "bucket": "DAYS_61_90",
+          "count": 0,
+          "outstandingAmount": 0
+        },
+        {
+          "bucket": "OVER_90",
+          "count": 0,
+          "outstandingAmount": 0
+        }
+      ],
+      "dueReceivables": [
+        {
+          "receivableId": 120,
+          "receivableNumber": "AR-000120",
+          "status": "OPEN",
+          "dueStatus": "OVERDUE",
+          "customerId": 12,
+          "customerCode": "C0012",
+          "customerName": "宏達五金行",
+          "salesOrderId": null,
+          "soNumber": null,
+          "deliveryOrderId": null,
+          "doNumber": null,
+          "dueDate": "2026-10-10",
+          "daysPastDue": 45,
+          "outstandingAmount": 378000
+        },
+        {
+          "receivableId": 138,
+          "receivableNumber": "AR-000138",
+          "status": "PARTIALLY_PAID",
+          "dueStatus": "OVERDUE",
+          "customerId": 12,
+          "customerCode": "C0012",
+          "customerName": "宏達五金行",
+          "salesOrderId": 338,
+          "soNumber": "SO-000338",
+          "deliveryOrderId": 238,
+          "doNumber": "DO-000238",
+          "dueDate": "2026-11-08",
+          "daysPastDue": 16,
+          "outstandingAmount": 63000
+        }
+      ]
+    }
+  },
+  "revenueSources": [
+    {
+      "shipmentDate": "2026-11-21",
+      "receivableId": 160,
+      "receivableNumber": "AR-000160",
+      "deliveryOrderId": 260,
+      "doNumber": "DO-000260",
+      "salesOrderId": 363,
+      "soNumber": "SO-000363",
+      "customerId": 25,
+      "customerCode": "C0025",
+      "customerName": "順達工程",
+      "companyItemId": 7,
+      "itemCode": "A-100",
+      "itemName": "不鏽鋼螺絲 M8",
+      "quantity": 30,
+      "unit": "BOX",
+      "unitPrice": 1500,
+      "amount": 45000
+    },
+    {
+      "shipmentDate": "2026-11-19",
+      "receivableId": 158,
+      "receivableNumber": "AR-000158",
+      "deliveryOrderId": 258,
+      "doNumber": "DO-000258",
+      "salesOrderId": 355,
+      "soNumber": "SO-000355",
+      "customerId": 21,
+      "customerCode": "C0021",
+      "customerName": "大成水電",
+      "companyItemId": 11,
+      "itemCode": "B-210",
+      "itemName": "PVC 水管 6 分",
+      "quantity": 200,
+      "unit": "STICK",
+      "unitPrice": 650,
+      "amount": 130000
+    },
+    {
+      "shipmentDate": "2026-11-14",
+      "receivableId": 156,
+      "receivableNumber": "AR-000156",
+      "deliveryOrderId": 256,
+      "doNumber": "DO-000256",
+      "salesOrderId": 360,
+      "soNumber": "SO-000360",
+      "customerId": 18,
+      "customerCode": "C0018",
+      "customerName": "新豐建材",
+      "companyItemId": 13,
+      "itemCode": "C-300",
+      "itemName": "銅製球閥 1/2 吋",
+      "quantity": 200,
+      "unit": "PCS",
+      "unitPrice": 350,
+      "amount": 70000
+    },
+    {
+      "shipmentDate": "2026-11-12",
+      "receivableId": 155,
+      "receivableNumber": "AR-000155",
+      "deliveryOrderId": 255,
+      "doNumber": "DO-000255",
+      "salesOrderId": 330,
+      "soNumber": "SO-000330",
+      "customerId": 12,
+      "customerCode": "C0012",
+      "customerName": "宏達五金行",
+      "companyItemId": 9,
+      "itemCode": "B-200",
+      "itemName": "PVC 水管 4 分",
+      "quantity": 100,
+      "unit": "STICK",
+      "unitPrice": 400,
+      "amount": 40000
+    },
+    {
+      "shipmentDate": "2026-11-10",
+      "receivableId": 153,
+      "receivableNumber": "AR-000153",
+      "deliveryOrderId": 253,
+      "doNumber": "DO-000253",
+      "salesOrderId": 351,
+      "soNumber": "SO-000351",
+      "customerId": 21,
+      "customerCode": "C0021",
+      "customerName": "大成水電",
+      "companyItemId": 7,
+      "itemCode": "A-100",
+      "itemName": "不鏽鋼螺絲 M8",
+      "quantity": 120,
+      "unit": "BOX",
+      "unitPrice": 1500,
+      "amount": 180000
+    },
+    {
+      "shipmentDate": "2026-11-07",
+      "receivableId": 152,
+      "receivableNumber": "AR-000152",
+      "deliveryOrderId": 252,
+      "doNumber": "DO-000252",
+      "salesOrderId": 341,
+      "soNumber": "SO-000341",
+      "customerId": 15,
+      "customerCode": "C0015",
+      "customerName": "永盛建材",
+      "companyItemId": 7,
+      "itemCode": "A-100",
+      "itemName": "不鏽鋼螺絲 M8",
+      "quantity": 60,
+      "unit": "BOX",
+      "unitPrice": 1500,
+      "amount": 90000
+    },
+    {
+      "shipmentDate": "2026-11-05",
+      "receivableId": 150,
+      "receivableNumber": "AR-000150",
+      "deliveryOrderId": 250,
+      "doNumber": "DO-000250",
+      "salesOrderId": 338,
+      "soNumber": "SO-000338",
+      "customerId": 12,
+      "customerCode": "C0012",
+      "customerName": "宏達五金行",
+      "companyItemId": 7,
+      "itemCode": "A-100",
+      "itemName": "不鏽鋼螺絲 M8",
+      "quantity": 40,
+      "unit": "BOX",
+      "unitPrice": 1500,
+      "amount": 60000
+    },
+    {
+      "shipmentDate": "2026-10-21",
+      "receivableId": 141,
+      "receivableNumber": "AR-000141",
+      "deliveryOrderId": 241,
+      "doNumber": "DO-000241",
+      "salesOrderId": 341,
+      "soNumber": "SO-000341",
+      "customerId": 15,
+      "customerCode": "C0015",
+      "customerName": "永盛建材",
+      "companyItemId": 13,
+      "itemCode": "C-300",
+      "itemName": "銅製球閥 1/2 吋",
+      "quantity": 300,
+      "unit": "PCS",
+      "unitPrice": 350,
+      "amount": 105000
+    },
+    {
+      "shipmentDate": "2026-10-17",
+      "receivableId": 140,
+      "receivableNumber": "AR-000140",
+      "deliveryOrderId": 240,
+      "doNumber": "DO-000240",
+      "salesOrderId": 338,
+      "soNumber": "SO-000338",
+      "customerId": 12,
+      "customerCode": "C0012",
+      "customerName": "宏達五金行",
+      "companyItemId": 9,
+      "itemCode": "B-200",
+      "itemName": "PVC 水管 4 分",
+      "quantity": 300,
+      "unit": "STICK",
+      "unitPrice": 400,
+      "amount": 120000
+    },
+    {
+      "shipmentDate": "2026-10-14",
+      "receivableId": 139,
+      "receivableNumber": "AR-000139",
+      "deliveryOrderId": 239,
+      "doNumber": "DO-000239",
+      "salesOrderId": 335,
+      "soNumber": "SO-000335",
+      "customerId": 21,
+      "customerCode": "C0021",
+      "customerName": "大成水電",
+      "companyItemId": 7,
+      "itemCode": "A-100",
+      "itemName": "不鏽鋼螺絲 M8",
+      "quantity": 100,
+      "unit": "BOX",
+      "unitPrice": 1500,
+      "amount": 150000
+    },
+    {
+      "shipmentDate": "2026-10-09",
+      "receivableId": 138,
+      "receivableNumber": "AR-000138",
+      "deliveryOrderId": 238,
+      "doNumber": "DO-000238",
+      "salesOrderId": 338,
+      "soNumber": "SO-000338",
+      "customerId": 12,
+      "customerCode": "C0012",
+      "customerName": "宏達五金行",
+      "companyItemId": 7,
+      "itemCode": "A-100",
+      "itemName": "不鏽鋼螺絲 M8",
+      "quantity": 120,
+      "unit": "BOX",
+      "unitPrice": 1500,
+      "amount": 180000
+    },
+    {
+      "shipmentDate": "2026-10-06",
+      "receivableId": 137,
+      "receivableNumber": "AR-000137",
+      "deliveryOrderId": 237,
+      "doNumber": "DO-000237",
+      "salesOrderId": 341,
+      "soNumber": "SO-000341",
+      "customerId": 15,
+      "customerCode": "C0015",
+      "customerName": "永盛建材",
+      "companyItemId": 9,
+      "itemCode": "B-200",
+      "itemName": "PVC 水管 4 分",
+      "quantity": 500,
+      "unit": "STICK",
+      "unitPrice": 400,
+      "amount": 200000
+    },
+    {
+      "shipmentDate": "2026-10-03",
+      "receivableId": 136,
+      "receivableNumber": "AR-000136",
+      "deliveryOrderId": 236,
+      "doNumber": "DO-000236",
+      "salesOrderId": 330,
+      "soNumber": "SO-000330",
+      "customerId": 12,
+      "customerCode": "C0012",
+      "customerName": "宏達五金行",
+      "companyItemId": 9,
+      "itemCode": "B-200",
+      "itemName": "PVC 水管 4 分",
+      "quantity": 400,
+      "unit": "STICK",
+      "unitPrice": 400,
+      "amount": 160000
+    }
+  ],
+  "newOrderSources": [
+    {
+      "approvedDate": "2026-11-21",
+      "salesOrderId": 365,
+      "soNumber": "SO-000365",
+      "customerId": 18,
+      "customerCode": "C0018",
+      "customerName": "新豐建材",
+      "responsibleSalesUserId": null,
+      "responsibleSalesName": null,
+      "amount": 30000
+    },
+    {
+      "approvedDate": "2026-11-20",
+      "salesOrderId": 363,
+      "soNumber": "SO-000363",
+      "customerId": 25,
+      "customerCode": "C0025",
+      "customerName": "順達工程",
+      "responsibleSalesUserId": null,
+      "responsibleSalesName": null,
+      "amount": 57000
+    },
+    {
+      "approvedDate": "2026-11-18",
+      "salesOrderId": 362,
+      "soNumber": "SO-000362",
+      "customerId": 21,
+      "customerCode": "C0021",
+      "customerName": "大成水電",
+      "responsibleSalesUserId": null,
+      "responsibleSalesName": null,
+      "amount": 60000
+    },
+    {
+      "approvedDate": "2026-11-03",
+      "salesOrderId": 360,
+      "soNumber": "SO-000360",
+      "customerId": 18,
+      "customerCode": "C0018",
+      "customerName": "新豐建材",
+      "responsibleSalesUserId": null,
+      "responsibleSalesName": null,
+      "amount": 118000
+    },
+    {
+      "approvedDate": "2026-10-22",
+      "salesOrderId": 355,
+      "soNumber": "SO-000355",
+      "customerId": 21,
+      "customerCode": "C0021",
+      "customerName": "大成水電",
+      "responsibleSalesUserId": null,
+      "responsibleSalesName": null,
+      "amount": 280000
+    },
+    {
+      "approvedDate": "2026-10-20",
+      "salesOrderId": 352,
+      "soNumber": "SO-000352",
+      "customerId": 15,
+      "customerCode": "C0015",
+      "customerName": "永盛建材",
+      "responsibleSalesUserId": null,
+      "responsibleSalesName": null,
+      "amount": 140000
+    },
+    {
+      "approvedDate": "2026-10-15",
+      "salesOrderId": 351,
+      "soNumber": "SO-000351",
+      "customerId": 21,
+      "customerCode": "C0021",
+      "customerName": "大成水電",
+      "responsibleSalesUserId": null,
+      "responsibleSalesName": null,
+      "amount": 300000
+    },
+    {
+      "approvedDate": "2026-10-10",
+      "salesOrderId": 349,
+      "soNumber": "SO-000349",
+      "customerId": 15,
+      "customerCode": "C0015",
+      "customerName": "永盛建材",
+      "responsibleSalesUserId": null,
+      "responsibleSalesName": null,
+      "amount": 200000
+    },
+    {
+      "approvedDate": "2026-09-28",
+      "salesOrderId": 345,
+      "soNumber": "SO-000345",
+      "customerId": 12,
+      "customerCode": "C0012",
+      "customerName": "宏達五金行",
+      "responsibleSalesUserId": null,
+      "responsibleSalesName": null,
+      "amount": 90000
+    },
+    {
+      "approvedDate": "2026-09-20",
+      "salesOrderId": 335,
+      "soNumber": "SO-000335",
+      "customerId": 21,
+      "customerCode": "C0021",
+      "customerName": "大成水電",
+      "responsibleSalesUserId": null,
+      "responsibleSalesName": null,
+      "amount": 150000
+    },
+    {
+      "approvedDate": "2026-09-20",
+      "salesOrderId": 341,
+      "soNumber": "SO-000341",
+      "customerId": 15,
+      "customerCode": "C0015",
+      "customerName": "永盛建材",
+      "responsibleSalesUserId": null,
+      "responsibleSalesName": null,
+      "amount": 395000
+    },
+    {
+      "approvedDate": "2026-09-15",
+      "salesOrderId": 338,
+      "soNumber": "SO-000338",
+      "customerId": 12,
+      "customerCode": "C0012",
+      "customerName": "宏達五金行",
+      "responsibleSalesUserId": null,
+      "responsibleSalesName": null,
+      "amount": 425000
+    },
+    {
+      "approvedDate": "2026-09-01",
+      "salesOrderId": 330,
+      "soNumber": "SO-000330",
+      "customerId": 12,
+      "customerCode": "C0012",
+      "customerName": "宏達五金行",
+      "responsibleSalesUserId": null,
+      "responsibleSalesName": null,
+      "amount": 240000
+    }
+  ],
+  "cancellationSources": [
+    {
+      "approvedDate": "2026-11-20",
+      "cancellationId": 57,
+      "cancellationNumber": "SOC-000057",
+      "salesOrderId": 355,
+      "soNumber": "SO-000355",
+      "customerId": 21,
+      "customerCode": "C0021",
+      "customerName": "大成水電",
+      "companyItemId": 7,
+      "itemCode": "A-100",
+      "itemName": "不鏽鋼螺絲 M8",
+      "quantity": 100,
+      "unit": "BOX",
+      "amount": 150000
+    },
+    {
+      "approvedDate": "2026-11-18",
+      "cancellationId": 55,
+      "cancellationNumber": "SOC-000055",
+      "salesOrderId": 349,
+      "soNumber": "SO-000349",
+      "customerId": 15,
+      "customerCode": "C0015",
+      "customerName": "永盛建材",
+      "companyItemId": 9,
+      "itemCode": "B-200",
+      "itemName": "PVC 水管 4 分",
+      "quantity": 300,
+      "unit": "STICK",
+      "amount": 120000
+    },
+    {
+      "approvedDate": "2026-11-12",
+      "cancellationId": 52,
+      "cancellationNumber": "SOC-000052",
+      "salesOrderId": 330,
+      "soNumber": "SO-000330",
+      "customerId": 12,
+      "customerCode": "C0012",
+      "customerName": "宏達五金行",
+      "companyItemId": 9,
+      "itemCode": "B-200",
+      "itemName": "PVC 水管 4 分",
+      "quantity": 100,
+      "unit": "STICK",
+      "amount": 40000
+    }
+  ],
+  "backlogSources": [
+    {
+      "salesOrderLineId": 3381,
+      "salesOrderId": 338,
+      "soNumber": "SO-000338",
+      "lineNo": 1,
+      "customerId": 12,
+      "customerCode": "C0012",
+      "customerName": "宏達五金行",
+      "companyItemId": 7,
+      "itemCode": "A-100",
+      "itemName": "不鏽鋼螺絲 M8",
+      "deliveryDate": "2026-10-10",
+      "remainingQuantity": 30,
+      "unit": "BOX",
+      "amount": 45000,
+      "supplyStatus": "READY",
+      "overdue": true
+    },
+    {
+      "salesOrderLineId": 3382,
+      "salesOrderId": 338,
+      "soNumber": "SO-000338",
+      "lineNo": 2,
+      "customerId": 12,
+      "customerCode": "C0012",
+      "customerName": "宏達五金行",
+      "companyItemId": 9,
+      "itemCode": "B-200",
+      "itemName": "PVC 水管 4 分",
+      "deliveryDate": "2026-10-20",
+      "remainingQuantity": 50,
+      "unit": "STICK",
+      "amount": 20000,
+      "supplyStatus": "READY",
+      "overdue": true
+    },
+    {
+      "salesOrderLineId": 3511,
+      "salesOrderId": 351,
+      "soNumber": "SO-000351",
+      "lineNo": 1,
+      "customerId": 21,
+      "customerCode": "C0021",
+      "customerName": "大成水電",
+      "companyItemId": 7,
+      "itemCode": "A-100",
+      "itemName": "不鏽鋼螺絲 M8",
+      "deliveryDate": "2026-11-25",
+      "remainingQuantity": 80,
+      "unit": "BOX",
+      "amount": 120000,
+      "supplyStatus": "READY",
+      "overdue": false
+    },
+    {
+      "salesOrderLineId": 3491,
+      "salesOrderId": 349,
+      "soNumber": "SO-000349",
+      "lineNo": 1,
+      "customerId": 15,
+      "customerCode": "C0015",
+      "customerName": "永盛建材",
+      "companyItemId": 9,
+      "itemCode": "B-200",
+      "itemName": "PVC 水管 4 分",
+      "deliveryDate": "2026-11-26",
+      "remainingQuantity": 200,
+      "unit": "STICK",
+      "amount": 80000,
+      "supplyStatus": "UNPLANNED",
+      "overdue": false
+    },
+    {
+      "salesOrderLineId": 3451,
+      "salesOrderId": 345,
+      "soNumber": "SO-000345",
+      "lineNo": 1,
+      "customerId": 12,
+      "customerCode": "C0012",
+      "customerName": "宏達五金行",
+      "companyItemId": 9,
+      "itemCode": "B-200",
+      "itemName": "PVC 水管 4 分",
+      "deliveryDate": "2026-11-27",
+      "remainingQuantity": 150,
+      "unit": "STICK",
+      "amount": 60000,
+      "supplyStatus": "UNPLANNED",
+      "overdue": false
+    },
+    {
+      "salesOrderLineId": 3452,
+      "salesOrderId": 345,
+      "soNumber": "SO-000345",
+      "lineNo": 2,
+      "customerId": 12,
+      "customerCode": "C0012",
+      "customerName": "宏達五金行",
+      "companyItemId": 7,
+      "itemCode": "A-100",
+      "itemName": "不鏽鋼螺絲 M8",
+      "deliveryDate": "2026-11-27",
+      "remainingQuantity": 20,
+      "unit": "BOX",
+      "amount": 30000,
+      "supplyStatus": "READY",
+      "overdue": false
+    },
+    {
+      "salesOrderLineId": 3602,
+      "salesOrderId": 360,
+      "soNumber": "SO-000360",
+      "lineNo": 2,
+      "customerId": 18,
+      "customerCode": "C0018",
+      "customerName": "新豐建材",
+      "companyItemId": 9,
+      "itemCode": "B-200",
+      "itemName": "PVC 水管 4 分",
+      "deliveryDate": "2026-11-28",
+      "remainingQuantity": 120,
+      "unit": "STICK",
+      "amount": 48000,
+      "supplyStatus": "PURCHASE_DELAY_RISK",
+      "overdue": false
+    },
+    {
+      "salesOrderLineId": 3521,
+      "salesOrderId": 352,
+      "soNumber": "SO-000352",
+      "lineNo": 1,
+      "customerId": 15,
+      "customerCode": "C0015",
+      "customerName": "永盛建材",
+      "companyItemId": 13,
+      "itemCode": "C-300",
+      "itemName": "銅製球閥 1/2 吋",
+      "deliveryDate": "2026-11-30",
+      "remainingQuantity": 400,
+      "unit": "PCS",
+      "amount": 140000,
+      "supplyStatus": "READY",
+      "overdue": false
+    },
+    {
+      "salesOrderLineId": 3632,
+      "salesOrderId": 363,
+      "soNumber": "SO-000363",
+      "lineNo": 2,
+      "customerId": 25,
+      "customerCode": "C0025",
+      "customerName": "順達工程",
+      "companyItemId": 9,
+      "itemCode": "B-200",
+      "itemName": "PVC 水管 4 分",
+      "deliveryDate": "2026-12-03",
+      "remainingQuantity": 30,
+      "unit": "STICK",
+      "amount": 12000,
+      "supplyStatus": "UNPLANNED",
+      "overdue": false
+    },
+    {
+      "salesOrderLineId": 3621,
+      "salesOrderId": 362,
+      "soNumber": "SO-000362",
+      "lineNo": 1,
+      "customerId": 21,
+      "customerCode": "C0021",
+      "customerName": "大成水電",
+      "companyItemId": 7,
+      "itemCode": "A-100",
+      "itemName": "不鏽鋼螺絲 M8",
+      "deliveryDate": "2026-12-05",
+      "remainingQuantity": 40,
+      "unit": "BOX",
+      "amount": 60000,
+      "supplyStatus": "PLANNED_NOT_ORDERED",
+      "overdue": false
+    },
+    {
+      "salesOrderLineId": 3651,
+      "salesOrderId": 365,
+      "soNumber": "SO-000365",
+      "lineNo": 1,
+      "customerId": 18,
+      "customerCode": "C0018",
+      "customerName": "新豐建材",
+      "companyItemId": 7,
+      "itemCode": "A-100",
+      "itemName": "不鏽鋼螺絲 M8",
+      "deliveryDate": "2026-12-08",
+      "remainingQuantity": 20,
+      "unit": "BOX",
+      "amount": 30000,
+      "supplyStatus": "PLANNED_NOT_ORDERED",
+      "overdue": false
+    }
+  ],
+  "customers": [
+    {
+      "id": 12,
+      "customerCode": "C0012",
+      "name": "宏達五金行",
+      "paymentTerm": "NET_30",
+      "status": "ACTIVE",
+      "version": 0
+    },
+    {
+      "id": 15,
+      "customerCode": "C0015",
+      "name": "永盛建材",
+      "paymentTerm": "NET_30",
+      "status": "ACTIVE",
+      "version": 0
+    },
+    {
+      "id": 21,
+      "customerCode": "C0021",
+      "name": "大成水電",
+      "paymentTerm": "NET_30",
+      "status": "ACTIVE",
+      "version": 0
+    },
+    {
+      "id": 18,
+      "customerCode": "C0018",
+      "name": "新豐建材",
+      "paymentTerm": "NET_30",
+      "status": "ACTIVE",
+      "version": 0
+    },
+    {
+      "id": 25,
+      "customerCode": "C0025",
+      "name": "順達工程",
+      "paymentTerm": "NET_30",
+      "status": "ACTIVE",
+      "version": 0
+    }
+  ],
+  "items": [
+    {
+      "id": 7,
+      "itemCode": "A-100",
+      "name": "不鏽鋼螺絲 M8",
+      "baseUnit": "BOX",
+      "preferredSupplierId": 5,
+      "status": "ACTIVE",
+      "version": 0
+    },
+    {
+      "id": 9,
+      "itemCode": "B-200",
+      "name": "PVC 水管 4 分",
+      "baseUnit": "STICK",
+      "preferredSupplierId": 3,
+      "status": "ACTIVE",
+      "version": 0
+    },
+    {
+      "id": 11,
+      "itemCode": "B-210",
+      "name": "PVC 水管 6 分",
+      "baseUnit": "STICK",
+      "preferredSupplierId": 3,
+      "status": "ACTIVE",
+      "version": 0
+    },
+    {
+      "id": 13,
+      "itemCode": "C-300",
+      "name": "銅製球閥 1/2 吋",
+      "baseUnit": "PCS",
+      "preferredSupplierId": 5,
+      "status": "ACTIVE",
+      "version": 0
+    }
+  ],
+  "salesOrders": [
+    {
+      "id": 345,
+      "soNumber": "SO-000345",
+      "status": "APPROVED",
+      "customer": {
+        "id": 12,
+        "customerCode": "C0012",
+        "name": "宏達五金行"
+      },
+      "orderDate": "2026-09-28",
+      "untaxedAmount": 90000,
+      "effectiveUntaxedAmount": 90000,
+      "lines": [
+        {
+          "id": 3451,
+          "lineNo": 1,
+          "companyItemId": 9,
+          "itemCode": "B-200",
+          "itemName": "PVC 水管 4 分",
+          "baseUnit": "STICK",
+          "quantity": 150,
+          "unit": "STICK",
+          "conversionFactor": 1,
+          "baseQty": 150,
+          "unitPriceExcludingTax": 400,
+          "lineAmountExcludingTax": 60000,
+          "cancelledQuantity": 0,
+          "effectiveQuantity": 150,
+          "effectiveLineAmount": 60000,
+          "deliveryDate": "2026-11-27",
+          "supply": {
+            "reservedQty": 0,
+            "plannedNotOrderedQty": 0,
+            "inTransitQty": 0,
+            "deliveringQty": 0,
+            "shippedQty": 0,
+            "cancelledQty": 0,
+            "unplannedQty": 150,
+            "purchaseOrders": []
+          }
+        },
+        {
+          "id": 3452,
+          "lineNo": 2,
+          "companyItemId": 7,
+          "itemCode": "A-100",
+          "itemName": "不鏽鋼螺絲 M8",
+          "baseUnit": "BOX",
+          "quantity": 20,
+          "unit": "BOX",
+          "conversionFactor": 1,
+          "baseQty": 20,
+          "unitPriceExcludingTax": 1500,
+          "lineAmountExcludingTax": 30000,
+          "cancelledQuantity": 0,
+          "effectiveQuantity": 20,
+          "effectiveLineAmount": 30000,
+          "deliveryDate": "2026-11-27",
+          "supply": {
+            "reservedQty": 20,
+            "plannedNotOrderedQty": 0,
+            "inTransitQty": 0,
+            "deliveringQty": 0,
+            "shippedQty": 0,
+            "cancelledQty": 0,
+            "unplannedQty": 0,
+            "purchaseOrders": []
+          }
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "id": 362,
+      "soNumber": "SO-000362",
+      "status": "APPROVED",
+      "customer": {
+        "id": 21,
+        "customerCode": "C0021",
+        "name": "大成水電"
+      },
+      "orderDate": "2026-11-18",
+      "untaxedAmount": 60000,
+      "effectiveUntaxedAmount": 60000,
+      "lines": [
+        {
+          "id": 3621,
+          "lineNo": 1,
+          "companyItemId": 7,
+          "itemCode": "A-100",
+          "itemName": "不鏽鋼螺絲 M8",
+          "baseUnit": "BOX",
+          "quantity": 40,
+          "unit": "BOX",
+          "conversionFactor": 1,
+          "baseQty": 40,
+          "unitPriceExcludingTax": 1500,
+          "lineAmountExcludingTax": 60000,
+          "cancelledQuantity": 0,
+          "effectiveQuantity": 40,
+          "effectiveLineAmount": 60000,
+          "deliveryDate": "2026-12-05",
+          "supply": {
+            "reservedQty": 0,
+            "plannedNotOrderedQty": 40,
+            "inTransitQty": 0,
+            "deliveringQty": 0,
+            "shippedQty": 0,
+            "cancelledQty": 0,
+            "unplannedQty": 0,
+            "purchaseOrders": [
+              {
+                "purchaseOrderId": 91,
+                "poNumber": "PO-000091",
+                "status": "PENDING_APPROVAL",
+                "lineStatus": "OPEN",
+                "baseQty": 60,
+                "receivedQty": 0,
+                "expectedArrivalDate": "2026-12-10"
+              }
+            ]
+          }
+        }
+      ],
+      "warnings": []
+    }
+  ]
+}

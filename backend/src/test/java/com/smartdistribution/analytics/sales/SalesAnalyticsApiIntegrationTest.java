@@ -295,6 +295,27 @@ class SalesAnalyticsApiIntegrationTest extends ReceivableTestSupport {
     }
 
     @Test
+    void approvalsInTheTaipeiEarlyMorningCountOnThatDay() throws Exception {
+        String warehouseManager = login(createUser("wh-manager", "WAREHOUSE_MANAGER"));
+        String salesManager = login(createUser("sales-manager", "SALES_MANAGER"));
+        MainOrder order = createMainOrder(warehouseManager, salesManager, PaymentTerm.NET_30);
+        //核准時間以 UTC 存：昨天 16:30（UTC）就是台北今天 00:30
+        jdbcTemplate.update(
+                "UPDATE sales_order SET approved_at = ? WHERE id = ?",
+                today().minusDays(1).atTime(16, 30),
+                order.salesOrderId()
+        );
+
+        mockMvc.perform(get("/api/v1/analytics/sales")
+                        .header("Authorization", bearer(salesManager))
+                        .param("from", today().toString())
+                        .param("to", today().toString())
+                        .param("customerId", order.customer().getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.comparison.newOrderAmount.current").value(2000));
+    }
+
+    @Test
     void defaultPeriodIsMonthToDateAndInvalidPeriodIsRejected() throws Exception {
         String manager = login(createUser("manager", "MANAGER"));
 
