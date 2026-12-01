@@ -56,7 +56,7 @@ const open = computed({
   },
 })
 
-// 負責業務：預設是建立者本人。可以指定的業務名單目前沒有 API，先只列自己（待確認）
+// 負責業務：預設是建立者本人；編輯時保留原本的負責業務
 const salesOptions = computed(() => {
   const me = authStore.user ? [{ id: authStore.user.id, name: authStore.user.name }] : []
   const current = order.value?.responsibleSales
@@ -299,12 +299,11 @@ defineExpose({ openCreate, openEdit })
         <div class="help">只能選已啟用的客戶；換客戶會清空明細。</div>
       </el-form-item>
 
-      <el-form-item for="so-sales" :error="fieldErrorOf('responsibleSalesUserId')">
-        <template #label>負責業務<span class="pending-tag">待確認</span></template>
+      <el-form-item label="負責業務" for="so-sales" :error="fieldErrorOf('responsibleSalesUserId')">
         <el-select id="so-sales" v-model="form.responsibleSalesUserId" style="width: 100%">
           <el-option v-for="u in salesOptions" :key="u.id" :label="u.name" :value="u.id" />
         </el-select>
-        <div class="help">目前只能選自己；可以指定的業務名單還在確認中。</div>
+        <div class="help">預設是建立者本人。</div>
       </el-form-item>
 
       <el-form-item for="so-order-number" :error="fieldErrorOf('customerOrderNumber')">
@@ -423,17 +422,6 @@ defineExpose({ openCreate, openEdit })
   font-size: 12px;
   font-weight: 400;
   color: var(--ink-3);
-}
-
-/* 還沒定案的欄位 */
-.pending-tag {
-  margin-left: 8px;
-  padding: 1px 8px;
-  border-radius: var(--r-xs);
-  background: var(--warning-soft);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--warning);
 }
 
 .help {
