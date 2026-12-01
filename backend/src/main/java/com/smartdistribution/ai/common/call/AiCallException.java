@@ -1,7 +1,7 @@
 package com.smartdistribution.ai.common.call;
 
 /**
- * 呼叫 AI 失敗；帶著失敗原因，讓背景工作直接記到紀錄上
+ * 呼叫 AI 失敗；帶著失敗原因，讓呼叫端直接記到紀錄上
  */
 public class AiCallException extends RuntimeException {
 
@@ -28,5 +28,18 @@ public class AiCallException extends RuntimeException {
 
     public AiFailureReason getReason() {
         return reason;
+    }
+
+    /**
+     * 寫 log 用：一行看得出底層發生什麼事
+     *
+     * @return 底層例外的類別與訊息，例如 OpenAI 回的錯誤；沒有底層例外時是這個例外自己的訊息，例如不合法的來源編號
+     */
+    public String describeCause() {
+        Throwable cause = getCause();
+        if (cause == null) {
+            return getMessage();
+        }
+        return cause.getClass().getSimpleName() + ": " + cause.getMessage();
     }
 }

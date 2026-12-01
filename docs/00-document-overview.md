@@ -15,7 +15,7 @@
 | [04-roles-and-permissions.md](04-roles-and-permissions.md) | 角色與權限 | 角色責任、核准邊界與權限矩陣 |
 | [05-domain-rules.md](05-domain-rules.md) | 領域規則 | 名詞、價格、單位、庫存、採購供應、財務與單據規則 |
 | [06-analytics-and-dashboard.md](06-analytics-and-dashboard.md) | 營運分析 | 淨接單、營收、缺貨風險、交易降溫與應收分析 |
-| [07-ai-features.md](07-ai-features.md) | AI 功能 | LINE AI 建單與 AI 營運摘要 |
+| [07-ai-features.md](07-ai-features.md) | AI 功能 | LINE AI 建單、AI 營運摘要與 AI 營運助理 |
 | [08-user-stories.md](08-user-stories.md) | User Story Backlog | 核心 User Story |
 | [09-decision-log.md](09-decision-log.md) | 決策紀錄 | 已確認的重要範圍與設計決策、採用理由及影響 |
 | [10-data-model.md](10-data-model.md) | 邏輯資料模型 | 核心實體、關係、資料責任、重要限制與 ER 圖 |

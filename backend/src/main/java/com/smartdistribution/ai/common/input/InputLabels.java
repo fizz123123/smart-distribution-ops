@@ -1,12 +1,13 @@
-package com.smartdistribution.ai.summary.mapper;
+package com.smartdistribution.ai.common.input;
 
-import com.smartdistribution.ai.summary.entity.SummarySection;
 import com.smartdistribution.analytics.common.service.AnalyticsNote;
 import com.smartdistribution.analytics.common.service.PurchaseStatusRules;
 import com.smartdistribution.analytics.common.service.SupplyStatus;
 import com.smartdistribution.analytics.cooling.service.CoolingLevel;
 import com.smartdistribution.analytics.receivable.service.AgingBucket;
 import com.smartdistribution.analytics.shortage.service.ShortageRisk;
+import com.smartdistribution.masterdata.common.UnitOfMeasure;
+import com.smartdistribution.sales.entity.SalesOrderStatus;
 
 /**
  * 把分析結果裡的代碼換成給 AI 看的中文
@@ -16,21 +17,15 @@ import com.smartdistribution.analytics.shortage.service.ShortageRisk;
  *
  * <p>switch 沒有 default：分析模組新增代碼而這裡忘了翻，會直接編譯失敗
  */
-final class InputLabels {
+public final class InputLabels {
 
     private InputLabels() {
     }
 
-    static String of(SummarySection section) {
-        return switch (section) {
-            case SALES -> "接單與營收";
-            case SHORTAGE -> "缺貨與採購";
-            case CUSTOMER_COOLING -> "交易降溫";
-            case RECEIVABLE -> "應收與逾期";
-        };
-    }
-
-    static String of(AnalyticsNote note) {
+    /**
+     * @return 指標沒有算出數字的原因；沒有說明時為 null
+     */
+    public static String of(AnalyticsNote note) {
         if (note == null) {
             return null;
         }
@@ -42,7 +37,10 @@ final class InputLabels {
         };
     }
 
-    static String of(ShortageRisk risk) {
+    /**
+     * @return 缺貨風險的白話說明
+     */
+    public static String of(ShortageRisk risk) {
         return switch (risk) {
             case BELOW_SAFETY_STOCK -> "可用量低於安全庫存";
             case BELOW_REORDER_POINT -> "可用量加採購在途低於再訂購點，現在不下單，下一批到之前就會斷貨";
@@ -53,7 +51,10 @@ final class InputLabels {
         };
     }
 
-    static String of(SupplyStatus status) {
+    /**
+     * @return 訂單明細的供應狀態，和儀表板的分類名稱相同
+     */
+    public static String of(SupplyStatus status) {
         return switch (status) {
             case UNPLANNED -> "缺料待處理";
             case PURCHASE_DELAY_RISK -> "採購延遲風險";
@@ -64,14 +65,20 @@ final class InputLabels {
         };
     }
 
-    static String of(CoolingLevel level) {
+    /**
+     * @return 交易降溫等級與判斷標準
+     */
+    public static String of(CoolingLevel level) {
         return switch (level) {
             case HIGH -> "高：距上次交易超過平均交易週期 2 倍";
             case MEDIUM -> "中：距上次交易超過平均交易週期 1.5 倍";
         };
     }
 
-    static String of(AgingBucket bucket) {
+    /**
+     * @return 帳齡區間
+     */
+    public static String of(AgingBucket bucket) {
         return switch (bucket) {
             case NOT_DUE -> "未到期";
             case DAYS_1_30 -> "逾期 1～30 天";
@@ -81,8 +88,34 @@ final class InputLabels {
         };
     }
 
-    //PO 狀態是字串，分類和採購在途、已規劃未下單的算法相同
-    static String purchaseOrderStatus(String status) {
+    /**
+     * PO 狀態是字串，分類和採購在途、已規劃未下單的算法相同
+     *
+     * @return 已核准或尚未核准
+     */
+    public static String purchaseOrderStatus(String status) {
         return PurchaseStatusRules.isApproved(status) ? "已核准" : "尚未核准";
+    }
+
+    /**
+     * @return 訂單狀態，和畫面上的名稱相同
+     */
+    public static String of(SalesOrderStatus status) {
+        return switch (status) {
+            case DRAFT -> "草稿";
+            case PENDING_APPROVAL -> "待核准";
+            case RETURNED -> "已退回";
+            case APPROVED -> "已核准";
+            case CLOSED -> "已結案";
+            case CANCELLED -> "已取消";
+        };
+    }
+
+    /**
+     * @param unitCode 明細裡的單位代碼，例如 PCS
+     * @return 單位的中文，例如「個」
+     */
+    public static String unitOf(String unitCode) {
+        return unitCode == null ? null : UnitOfMeasure.valueOf(unitCode).getDisplayName();
     }
 }

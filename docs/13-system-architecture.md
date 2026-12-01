@@ -2,7 +2,7 @@
 
 > 文件版本：v1.0  
 > 建立日期：2026-10-05  
-> 最後更新：2026-11-30  
+> 最後更新：2026-12-01  
 > 文件定位：說明系統元件、部署方式、後端模組邊界、外部整合、安全責任與主要資料流，作為開發、部署及簡報架構圖的共同參考。
 
 ---
@@ -28,7 +28,7 @@
 | 架構型態 | 模組化單體 | 單一部署單元、單一關聯式資料庫，程式內維持領域邊界 |
 | 資料庫 | Amazon RDS for MySQL 8.4 | 使用 InnoDB、`utf8mb4`，資料時間以 UTC 保存 |
 | 正式文件 | 獨立私有 S3 Bucket | 只保存正式 PO 與 DO PDF；資料庫保存物件位置及文件資訊 |
-| AI | OpenAI API | LINE 訂單解析及營運摘要；不部署本機模型 |
+| AI | OpenAI API | LINE 訂單解析、營運摘要及營運助理；不部署本機模型 |
 | LINE | LINE Messaging API | Webhook 進入相同 Spring Boot 應用程式 |
 | 寄信 | Gmail SMTP | 寄送設定密碼與重設密碼的 HTML 信件；帳號與應用程式密碼以環境變數提供 |
 | 機密資訊 | AWS Secrets Manager | 保存資料庫密碼、OpenAI API Key、LINE Channel Secret、Gmail 應用程式密碼等 |
@@ -147,6 +147,7 @@ flowchart TB
 - 採 Load-balanced Environment，ALB 建立 HTTPS Listener 並使用 ACM 憑證。
 - 展示環境的 Auto Scaling 最小與最大執行個體數均設為 1，不代表需要同時運行多台應用主機。
 - 應用程式提供健康檢查端點，例如 `/actuator/health`。
+- ALB 閒置逾時從預設 60 秒調為 120 秒（`aws:elbv2:loadbalancer` 的 `IdleTimeout`）：營運助理同步回答，一輪一般 5～15 秒（D-096）。
 - ALB 到 EC2 先採 VPC 內 HTTP；EC2 的入站規則只允許 ALB Security Group 存取應用連接埠。
 - 單一執行個體仍可能在部署、重啟或主機異常期間暫時無法服務；未來可將最小與最大數量提高以增加可用性。
 - RDS 必須獨立建立，不與 Beanstalk 環境生命週期綁定。
@@ -187,7 +188,7 @@ smart-distribution-documents
 | `fulfillment` | DO 通知、揀貨、三聯出貨單及出貨過帳；透過 `SalesOrderDeliveryService` 讀 SO，過帳時呼叫庫存服務扣庫存與使用預留，並呼叫應收服務建立應收草稿（D-077） |
 | `receivable` | 客戶應收、外部發票資料、收款及核銷；不含供應商應付與付款。透過 `SalesOrderBillingService` 取得 SO 的付款條件與單價快照；過帳時需要的 DO 資料由 `fulfillment` 傳入並存成快照，不讀出貨模組（D-076、D-077） |
 | `analytics` | 儀表板指標、風險規則、趨勢及來源下鑽；沒有自己的資料表，以唯讀 SQL 讀其他模組的表，尚待規劃與供應狀態透過 `SalesOrderSupplyService` 取得（D-082） |
-| `ai` | AI 營運摘要：依權限決定區塊、把分析結果整理成 AI 輸入、在背景呼叫 OpenAI、檢查來源並保存紀錄；只呼叫 `analytics` 的 service，不讀其他模組的表（D-090～D-093）。`ai/common` 放三個 AI 功能共用的來源檢查、輸出格式與呼叫結果。LINE 解析尚未實作 |
+| `ai` | AI 營運摘要：依權限決定區塊、把分析結果整理成 AI 輸入、在背景呼叫 OpenAI、檢查來源並保存紀錄（D-090～D-093）。AI 營運助理：以唯讀工具呼叫分析、客戶、料號與 SO 的查詢服務，同步回答並保存每一輪（D-095～D-098）。只呼叫其他模組的 service，不讀其他模組的表。`ai/common` 放 AI 功能共用的來源檢查、分析輸入格式、輸出格式與呼叫結果。LINE 解析尚未實作 |
 | `integration.line` | LINE 綁定碼、帳號綁定、Webhook、簽章、event ID 防重與確認流程 |
 | `document` | PO／DO PDF 產生、檔案儲存（開發環境為本機，部署為 S3）及文件狀態；以文件類型加來源 ID 對應單據，不認得各種單據 |
 | `audit` | 重要操作、授權異動及資料前後值紀錄 |
@@ -370,10 +371,39 @@ sequenceDiagram
 ```
 
 - 指標、金額、庫存、逾期與風險名單由後端規則計算；AI 的輸入來自和儀表板相同的分析服務，數字和畫面一致（D-092）。
-- AI 不自行查詢資料庫，也不自行修改指標結果；不使用 tool calling。
+- AI 不自行查詢資料庫，也不自行修改指標結果；摘要不使用 tool calling，營運助理見第 6.4 節。
 - 傳送給 OpenAI 的內容採資料最小化，只包含完成摘要所需欄位。
 - 呼叫 OpenAI 在背景執行，不佔用請求，也不開資料庫交易（D-090）。
 - AI 輸出保留資料期間、產生時間、實際模型、提示詞版本、token 數及可回查的來源 ID；來源由後端驗證後組成（D-093）。
+
+### 6.4 AI 營運助理
+
+```mermaid
+sequenceDiagram
+    participant FE as Vue
+    participant API as Spring Boot
+    participant AI as OpenAI API
+    participant SV as 分析與查詢 Service
+    participant DB as RDS MySQL
+
+    FE->>API: POST /ai/assistant/conversations/{id}/turns
+    API->>DB: 讀前幾輪的問答與引用過的來源
+    API->>AI: 系統提示詞＋前幾輪的問答＋問題＋工具說明
+    loop 最多 5 次工具呼叫
+        AI-->>API: 要呼叫某個工具
+        API->>SV: 用提問者的權限查詢
+        SV-->>API: 結果（沒有權限時回錯誤訊息給 AI）
+        API->>AI: 工具結果
+    end
+    AI-->>API: Structured Output（回答、來源、建議追問）
+    API->>DB: 檢查來源後存成 COMPLETED 或 FAILED
+    API-->>FE: 201 這一輪
+```
+
+- 工具都是唯讀，呼叫既有的分析與查詢服務，權限由那些服務檢查；工具結果沿用摘要的中文格式（D-095）。
+- 同步執行：工具在提問者的請求執行緒跑，不開資料庫交易；ALB 閒置逾時調為 120 秒（D-096）。
+- 追問的前文直接從 `ai_assistant_turn` 組成：最近 10 輪成功的問題與回答，用 `ChatClient` 的 `messages()` 放在問題前面；不使用 Spring AI 的 ChatMemory，資料只有一份（D-102）。
+- 來源只能是這一輪工具查到的，或前幾輪引用過的；不合法時整輪記為失敗，之後的前文不會放這一輪（D-098）。
 
 ## 7. 安全與權限架構
 
@@ -399,7 +429,8 @@ sequenceDiagram
 - 不把整個資料庫、資料表 Schema 或任意 SQL 能力提供給 AI。
 - LINE 解析只提供使用者輸入與必要比對結果；建立交易仍由後端控制。
 - 營運摘要只提供已計算的限定輸入，不含員工姓名、聯絡資料與單價；包含的區塊依產生者的分析權限決定。
-- Tool Calling 若使用，只註冊範圍明確、輸入 Schema 固定且可再次授權檢查的工具。
+- 營運助理的 Tool Calling 只註冊 11 個唯讀工具：四個分析、四種來源明細、依名稱找客戶、依名稱找料號、SO 詳情；參數只有日期、來源識別碼、關鍵字與是否只看逾期，由既有服務再次檢查權限（D-095）。
+- 工具結果和摘要的輸入一樣不含員工姓名、聯絡資料與單價；明細只取前幾筆。工具出錯時，未預期的錯誤只給 AI 固定訊息，不交出內部訊息。
 
 ## 8. 建置與部署流程
 
@@ -441,10 +472,12 @@ flowchart LR
 | Beanstalk 單一應用執行個體 | 部署或主機異常時可能短暫中斷 | 調高 Auto Scaling 最小與最大數量，由既有 ALB 分流 |
 | ALB 到 EC2 採 VPC 內 HTTP | 不是端到端 TLS | 若未來出現合規要求，在執行個體配置 HTTPS 並將 Target Group 改為 HTTPS |
 | 單一 MySQL | 所有模組共享同一資料庫 | 先以模組邊界與權限隔離；有實際瓶頸後再評估拆分 |
-| 業務上的「今天」由注入的台北時區 `Clock` 取得（`shared/config/ClockConfig`）；時間戳記仍用 `Instant.now()` | 測試目前用真實的今天；寫死的測試日期都已在過去，結果不受執行日影響 | 需要測試「某一天」的情境時，在測試設定以 `Clock.fixed` 取代這個 bean |
+| 業務上的「今天」由注入的台北時區 `Clock` 取得（`shared/config/ClockConfig`）；時間戳記仍用 `Instant.now()` | 測試目前用真實的今天；寫死的測試日期都已在過去，結果不受執行日影響 | 需要測試「某一天」的情境時，以 `@TestBean` 換成 `Clock.fixed`；營運助理的手動驗收已這樣做 |
+| `Instant` 欄位由 Hibernate 以 UTC 存進 `datetime` | SQL 直接用 `DATE()` 取日期會差 8 小時 | 分析的 SQL 取日期前一律先 `CONVERT_TZ(欄位, '+00:00', '+08:00')`（D-101） |
 | 即時計算儀表板，不加快取（D-082） | 資料量大時查詢成本可能上升 | 依量測結果先增加索引，再考慮 View、排程彙總或快照 |
 | OpenAI 外部 API | 受網路、供應商限流與費用影響；已設定單次 120 秒逾時、重試 1 次與輸出上限，每筆保存 token 數 | 依保存的 token 數做使用量監控；需要時接 Spring AI 的 Observability |
 | AI 摘要的背景工作只在記憶體（`@Async`，D-090） | 重啟時產生中的摘要記為 `INTERRUPTED`；多台時，啟動收尾會誤判另一台正在產生的摘要 | 擴充成多台前，改成「超過一段時間仍在產生中才算中斷」，或改用工作佇列 |
+| 營運助理同步回答，ALB 閒置逾時 120 秒（D-096） | OpenAI 單次 120 秒逾時再加重試，最壞情況前端會看到 504；那一輪仍會存檔 | 實際使用量變大或回答變慢時，改成背景產生加輪詢，比照摘要 |
 | 不使用向量資料庫 | 不提供文件語意搜尋或 RAG | 只有出現明確知識檢索需求時才評估向量儲存 |
 
 ## 10. 待確認事項

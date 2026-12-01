@@ -36,6 +36,7 @@ public class CoolingAnalyticsRepository {
 
     /**
      * 只算基準日以前已經核准、訂單日期也在基準日以前的 SO，看到的是那一天當時能知道的資料
+     * 核准時間以 UTC 存，先用 CONVERT_TZ 換成台北時間再取日期（原因見 SalesLineSql）
      *
      * @param filter 客戶與負責業務；業務只看自己時，週期也只用自己負責的 SO 算
      * @return 有已核准 SO 的客戶
@@ -53,7 +54,7 @@ public class CoolingAnalyticsRepository {
                 FROM sales_order
                 JOIN customer ON customer.id = sales_order.customer_id
                 WHERE sales_order.approved_at IS NOT NULL
-                  AND DATE(sales_order.approved_at) <= :asOf
+                  AND DATE(CONVERT_TZ(sales_order.approved_at, '+00:00', '+08:00')) <= :asOf
                   AND sales_order.order_date <= :asOf
                   AND (:customerId IS NULL OR sales_order.customer_id = :customerId)
                   AND (:responsibleSalesUserId IS NULL
