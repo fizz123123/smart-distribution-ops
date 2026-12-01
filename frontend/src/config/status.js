@@ -4,7 +4,7 @@
 const common = {
   DRAFT: { label: '草稿', tone: 'neutral' },
   PENDING_APPROVAL: { label: '待核准', tone: 'warning' },
-  RETURNED: { label: '已退回', tone: 'warning' },
+  RETURNED: { label: '已退回', tone: 'danger' },
 }
 
 export const statusMaps = {
@@ -16,7 +16,7 @@ export const statusMaps = {
   price: {
     PENDING_REVIEW: { label: '待覆核', tone: 'warning' },
     ACTIVE: { label: '生效中', tone: 'success' },
-    REJECTED: { label: '已拒絕', tone: 'neutral' },
+    REJECTED: { label: '已駁回', tone: 'neutral' },
     REPLACED: { label: '已取代', tone: 'neutral' },
     REVOKED: { label: '已撤銷', tone: 'danger' },
     // 以下是清單上「價格審核」欄的衍生狀態（依這筆對應的所有價格版本算出）
@@ -61,7 +61,9 @@ export const statusMaps = {
     VOIDED: { label: '已作廢', tone: 'neutral' },
   },
   approval: {
-    PENDING: { label: '待處理', tone: 'warning' },
+    PENDING: { label: '待審核', tone: 'warning' },
+    APPROVED: { label: '已核准', tone: 'success' },
+    RETURNED: { label: '已退回', tone: 'neutral' },
   },
   user: {
     PENDING: { label: '待啟用', tone: 'warning' },
