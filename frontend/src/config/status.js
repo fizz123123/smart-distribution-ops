@@ -26,9 +26,16 @@ export const statusMaps = {
   },
   so: {
     ...common,
-    APPROVED: { label: '已核准', tone: 'info' },
+    APPROVED: { label: '已核准', tone: 'success' },
     CLOSED: { label: '已結案', tone: 'strong' },
     CANCELLED: { label: '已放棄', tone: 'neutral' },
+  },
+  // 未出貨餘量取消（後端 SalesOrderCancellationStatus）
+  soCancellation: {
+    ...common,
+    APPROVED: { label: '已核准', tone: 'success' },
+    // 畫面沒有撤回按鈕；撤回只發生在退回後重新申請時，所以這些紀錄都是被退回的申請
+    WITHDRAWN: { label: '已退回', tone: 'danger' },
   },
   po: {
     ...common,
@@ -84,7 +91,7 @@ export const statusMaps = {
     OVERDUE: { label: '逾期', tone: 'danger' },
     DUE_SOON: { label: '即將到期', tone: 'warning' },
     SHORTAGE: { label: '缺料', tone: 'danger' },
-    LOW_STOCK: { label: '低於安全庫存', tone: 'warning' },
+    LOW_STOCK: { label: '低於安全庫存', tone: 'danger' },
     MISSING_PRICE: { label: '缺少價格', tone: 'warning' },
   },
 }
