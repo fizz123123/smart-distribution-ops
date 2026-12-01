@@ -4,12 +4,14 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { fetchMyPendingApprovals } from '@/api/approvals'
 import { fetchCustomers } from '@/api/customers'
+import { fetchDeliveryOrders } from '@/api/deliveryOrders'
 import { fetchSalesOrderCancellations } from '@/api/salesOrderCancellations'
 import { cancelSalesOrder, fetchSalesOrder, submitSalesOrder } from '@/api/salesOrders'
 import { fetchUnits } from '@/api/units'
 import AppIcon from '@/components/AppIcon.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import DeliveryOrderNotifyDialog from '@/components/deliveryOrders/DeliveryOrderNotifyDialog.vue'
 import PurchaseOrderTransferDialog from '@/components/purchaseOrders/PurchaseOrderTransferDialog.vue'
 import SalesOrderCancellationDialog from '@/components/salesOrders/SalesOrderCancellationDialog.vue'
 import SalesOrderFormDialog from '@/components/salesOrders/SalesOrderFormDialog.vue'
@@ -28,8 +30,8 @@ import { useAuthStore } from '@/stores/auth'
 import { formatDate, formatDateTime, formatMoney } from '@/utils/format'
 import { notify } from '@/utils/notify'
 
-// 銷售訂單詳情（SAL-02）：進度條、訂單內容（基本資料與明細同一張單）、供應狀態、餘量取消。
-// 依 12 號文件 §6.1 的區塊排列。
+// 銷售訂單詳情（SAL-02）：進度條、訂單內容（基本資料與明細同一張單）、供應狀態、餘量取消、關聯單據。
+// 依 12 號文件 §6.1 的區塊排列；關聯單據只放出貨單（採購單與來源紀錄後端還沒提供依訂單查詢）。
 // 核准與退回走核准作業；待核准時給有權核准的人一個「前往核准」連結。
 const route = useRoute()
 const router = useRouter()
@@ -77,10 +79,19 @@ const approvalId = computed(
     )?.id ?? null,
 )
 
+// 關聯單據：這張訂單的出貨單（GET /delivery-orders?salesOrderId=，D-075），依通知先後由後端排序。
+// 要同時能看出貨單才查（採購看得到訂單、看不到出貨單）
+const canViewDeliveries = authStore.hasPermission('DO_VIEW')
+const { data: deliveryPage, reload: loadDeliveries } = useAsync(
+  () => fetchDeliveryOrders({ salesOrderId: orderId.value, page: 0, size: 100, sort: 'id,asc' }),
+  { immediate: false },
+)
+
 watch(
   () => order.value?.status,
   (status) => {
     if (['APPROVED', 'CLOSED'].includes(status)) loadCancellations()
+    if (['APPROVED', 'CLOSED'].includes(status) && canViewDeliveries) loadDeliveries()
     if (status === 'PENDING_APPROVAL' && actions.value.approve) loadPending()
   },
 )
@@ -157,6 +168,28 @@ function handleCancellationSaved(saved, { submitFailure }) {
     notify.success(`${number} 已送審，等待業務主管核准`)
   }
   loadCancellations()
+}
+
+// 通知出貨：先抓最新的訂單，供應數字才是目前的；成功後更新供應狀態與關聯單據
+const notifyDialog = ref(null)
+
+async function openNotify() {
+  try {
+    order.value = await fetchSalesOrder(orderId.value)
+    notifyDialog.value.open()
+  } catch (e) {
+    notify.error(e.message)
+  }
+}
+
+async function handleNotified(saved) {
+  notify.success(`已通知出貨 ${saved.doNumber}`)
+  try {
+    order.value = await fetchSalesOrder(orderId.value)
+  } catch (e) {
+    notify.error(e.message)
+  }
+  loadDeliveries()
 }
 
 // 轉採購單：存成草稿後到採購單補資料、送審
@@ -470,6 +503,9 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
             >
               <span class="lead"><AppIcon name="ret" :size="15" />申請餘量取消</span>
             </button>
+            <button v-if="actions.notifyDelivery" type="button" class="btn" @click="openNotify">
+              <span class="lead"><AppIcon name="truck" :size="15" />通知出貨</span>
+            </button>
           </div>
         </div>
         <div class="table-wrap">
@@ -534,6 +570,45 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           </table>
         </div>
       </section>
+
+      <!-- 關聯單據：這張訂單的出貨單，直的時間線，依通知先後（後端排序）；有出貨單才出現 -->
+      <section
+        v-if="canViewDeliveries && deliveryPage?.content.length"
+        class="card"
+        aria-labelledby="related-title"
+      >
+        <div class="card-head">
+          <h3 id="related-title"><AppIcon name="truck" />關聯單據</h3>
+        </div>
+        <ol class="timeline">
+          <li
+            v-for="d in deliveryPage.content"
+            :key="d.id"
+            class="node"
+            :class="`is-${d.status.toLowerCase()}`"
+          >
+            <span class="node-dot" aria-hidden="true"></span>
+            <div class="node-body">
+              <div class="node-title">
+                <span class="node-type">出貨單</span>
+                <RouterLink
+                  :to="{ name: 'deliveryOrderDetail', params: { id: d.id } }"
+                  class="doc-link mono"
+                >
+                  {{ d.doNumber }}
+                </RouterLink>
+                <StatusTag map="do" :code="d.status" />
+              </div>
+              <p class="node-meta">
+                通知 {{ formatDate(d.createdAt) }}・預計出貨 {{ formatDate(d.plannedShipmentDate) }}
+                <template v-if="d.actualShipmentDate"
+                  >・實際出貨 {{ formatDate(d.actualShipmentDate) }}</template
+                >
+              </p>
+            </div>
+          </li>
+        </ol>
+      </section>
     </template>
 
     <p v-else-if="isLoading" class="card state">載入中…</p>
@@ -552,6 +627,13 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
     :cancellations="cancellations ?? []"
     @saved="handleCancellationSaved"
     @changed="loadCancellations"
+  />
+
+  <DeliveryOrderNotifyDialog
+    ref="notifyDialog"
+    :order="order"
+    :units="units ?? []"
+    @saved="handleNotified"
   />
 
   <PurchaseOrderTransferDialog
@@ -947,6 +1029,73 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 .state {
   padding: 32px 14px !important;
   text-align: center;
+  color: var(--ink-3);
+}
+
+/* 關聯單據：直的時間線，圓點顏色跟出貨單狀態走 */
+.timeline {
+  margin: 0;
+  padding: 16px 20px 6px;
+  list-style: none;
+}
+
+.node {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding-bottom: 16px;
+}
+
+.node:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 18px;
+  bottom: 0;
+  left: 6px;
+  width: 2px;
+  background: var(--line);
+}
+
+.node-dot {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 4px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--card);
+}
+
+.node.is-posted .node-dot {
+  border-color: var(--success);
+  background: var(--success);
+}
+
+.node.is-ready .node-dot {
+  background: var(--accent);
+}
+
+.node.is-voided .node-dot {
+  border-color: var(--ink-muted);
+  background: var(--ink-muted);
+}
+
+.node-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.node-type {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.node-meta {
+  margin-top: 2px;
+  font-size: 12.5px;
   color: var(--ink-3);
 }
 

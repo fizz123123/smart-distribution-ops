@@ -40,6 +40,7 @@ export const TRANSACTION_TYPE_LABELS = {
   ADJUSTMENT: '調整',
   ADJUSTMENT_REVERSAL: '調整更正',
   GOODS_RECEIPT: '採購驗收',
+  DELIVERY: '出貨',
 }
 
 // 這幾種異動的 sourceId 指向庫存調整，可以再查調整編號與說明
