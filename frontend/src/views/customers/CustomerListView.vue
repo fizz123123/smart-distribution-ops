@@ -17,7 +17,7 @@ import { notify } from '@/utils/notify'
 
 // 客戶清單（MDM-01）：GET /api/v1/customers。
 // 分頁、搜尋（後端只比對編號、名稱）與狀態篩選都交給後端。
-// 點客戶編號進入詳情；「⋯」選單的規則和詳情頁共用 customerActions。
+// 點客戶名稱進入詳情；每一列的操作按鈕規則和詳情頁共用 customerActions。
 const router = useRouter()
 const authStore = useAuthStore()
 const listPage = ref(null)

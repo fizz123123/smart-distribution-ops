@@ -42,6 +42,12 @@ const routes = [
         meta: { title: '工作台' },
       },
       {
+        path: 'dashboard',
+        name: 'dashboard',
+        component: () => import('@/views/dashboard/DashboardView.vue'),
+        meta: { title: '營運儀表板', navigation: findNavigationItem('ANA-01') },
+      },
+      {
         path: 'approvals',
         name: 'approvals',
         component: () => import('@/views/approvals/ApprovalListView.vue'),

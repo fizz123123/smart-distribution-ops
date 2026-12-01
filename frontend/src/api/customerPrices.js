@@ -2,7 +2,8 @@
 // 欄位依後端 DTO：CustomerPriceResponse、CreateCustomerPriceRequest、RevokeCustomerPriceRequest
 import http from './http'
 
-// GET /customer-prices?customerItemMappingId=&status=&page=&size=：價格清單（新的在前）
+// GET /customer-prices?customerItemMappingId=&status=&effectiveState=&page=&size=：價格清單（新的在前）
+// effectiveState：UPCOMING 待生效、EFFECTIVE 生效中、EXPIRED 已截止，由後端依今天判斷
 export async function fetchCustomerPrices(params = { page: 0, size: 100 }) {
   const { data } = await http.get('/customer-prices', { params })
   return data

@@ -1,0 +1,161 @@
+/* 營運儀表板各元件共用的小樣式（.ana- 開頭），由 DashboardView 載入一次。顏色都用 tokens.css 的變數。 */
+
+/* 數字的好壞：增加／良好、減少／警示 */
+.ana-positive {
+  color: var(--success);
+}
+
+.ana-negative {
+  color: var(--danger);
+}
+
+.ana-warning {
+  color: var(--warning);
+}
+
+.ana-muted {
+  color: var(--ink-3);
+}
+
+/* 第二行小字，例如名稱下面的代碼 */
+.ana-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+/* 可以點的文字：連到單據，或打開來源抽屜 */
+.ana-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  color: var(--accent);
+  text-align: left;
+  text-decoration: none;
+}
+
+.ana-link:hover {
+  text-decoration: underline;
+}
+
+.ana-text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--accent);
+}
+
+.ana-text-btn:hover {
+  background: var(--accent-soft);
+}
+
+/* 圖表、表格下面的說明 */
+.ana-footnote {
+  margin-top: 8px;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+/* 區塊標題列：標題在左，篩選或按鈕在右 */
+.ana-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.ana-section-heading :is(h2, h3) {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* 一排四張數字卡，窄一點變兩張、一張 */
+.ana-four-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+@media (max-width: 1100px) {
+  .ana-four-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .ana-four-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 抽屜裡的重點數字：名稱在上、數字在下，自動排成幾欄 */
+.ana-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px 20px;
+  margin: 12px 0 0;
+  padding: 14px 16px;
+  border-radius: var(--r-md);
+  background: var(--subtle);
+}
+
+.ana-facts dt {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.ana-facts dd {
+  margin: 2px 0 0;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ana-facts dd small {
+  margin-left: 4px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.ana-following-section {
+  margin-top: 22px;
+}
+
+.ana-following-section > h3 {
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* 載入中、錯誤、沒有資料 */
+.ana-state {
+  padding: 36px 16px;
+  text-align: center;
+  color: var(--ink-3);
+}
+
+.ana-state.ana-error {
+  color: var(--danger);
+}
+
+.ana-state p {
+  margin-bottom: 10px;
+}

@@ -9,7 +9,7 @@ import {
   fetchCustomerItemMapping,
   submitCustomerItemMapping,
 } from '@/api/customerItemMappings'
-import { fetchCustomerPrices, revokeCustomerPrice } from '@/api/customerPrices'
+import { revokeCustomerPrice } from '@/api/customerPrices'
 import { fetchCustomers } from '@/api/customers'
 import { fetchUnits } from '@/api/units'
 import AppIcon from '@/components/AppIcon.vue'
@@ -20,18 +20,21 @@ import ApprovalReturnNotice from '@/components/approvals/ApprovalReturnNotice.vu
 import ApprovalReviewCard from '@/components/approvals/ApprovalReviewCard.vue'
 import CustomerItemMappingFormDialog from '@/components/customerItemMappings/CustomerItemMappingFormDialog.vue'
 import CustomerItemMappingReasonDialogs from '@/components/customerItemMappings/CustomerItemMappingReasonDialogs.vue'
+import CustomerPriceHistory from '@/components/customerItemMappings/CustomerPriceHistory.vue'
 import NewPriceDialog from '@/components/customerItemMappings/NewPriceDialog.vue'
-import PriceProgress from '@/components/customerItemMappings/PriceProgress.vue'
 import { useAsync } from '@/composables/useAsync'
+import { useCustomerPricePage } from '@/composables/useCustomerPricePage'
 import { requestedPeriodText, standardPriceText, unitLabel } from '@/config/companyItems'
-import { customerItemMappingActions, priceNote, priceText } from '@/config/customerItemMappings'
+import { customerItemMappingActions, priceText } from '@/config/customerItemMappings'
 import { useAuthStore } from '@/stores/auth'
-import { formatMoney } from '@/utils/format'
+import { priceDisplayState } from '@/utils/customerPriceDisplay'
+import { formatDate, formatMoney } from '@/utils/format'
 import { notify } from '@/utils/notify'
 
-// 客戶料號詳情（MDM-03）：基本資料、目前生效價格、價格歷史。
-// 依「狀態＋權限」決定可用操作，規則和清單的「⋯」選單共用 customerItemMappingActions。
+// 客戶料號詳情（MDM-03）：基本資料與操作按鈕，下面依序是「價格｜核准紀錄」左右並排、價格歷程。
+// 依「狀態＋權限」決定可用操作，規則和清單每一列的操作按鈕共用 customerItemMappingActions。
 // 價格掛在客戶料號底下：客戶料號啟用中才能新增；新增後直接送覆核，不能修改，只能撤銷或再新增。
+// 價格用分頁籤分成生效價格、待生效、待覆核，生效與否由後端的 effectiveState 判斷；每個分頁籤各查各的、一次一頁。
 const route = useRoute()
 const authStore = useAuthStore()
 const mappingId = computed(() => Number(route.params.id))
@@ -44,20 +47,39 @@ const {
 } = useAsync(() => fetchCustomerItemMapping(mappingId.value))
 const historySection = ref(null)
 const { data: units } = useAsync(fetchUnits)
-const {
-  data: pricePage,
-  isLoading: isPriceLoading,
-  error: priceError,
-  reload: reloadPrices,
-} = useAsync(() =>
-  // 依狀態排（後端排序，依狀態代碼字母）：生效中、待覆核、已駁回、已取代、已撤銷
-  fetchCustomerPrices({
-    customerItemMappingId: mappingId.value,
-    sort: 'status,asc',
-    page: 0,
-    size: 100,
-  }),
-)
+
+// 價格：三個分頁籤各一個查詢，下面的價格歷程是不分狀態的全部版本
+const effectiveQuery = useCustomerPricePage(mappingId, { effectiveState: 'EFFECTIVE' })
+const upcomingQuery = useCustomerPricePage(mappingId, { effectiveState: 'UPCOMING' })
+const pendingQuery = useCustomerPricePage(mappingId, { status: 'PENDING_REVIEW' })
+const historyQuery = useCustomerPricePage(mappingId)
+const PRICE_TABS = [
+  { name: 'effective', label: '生效價格', query: effectiveQuery, empty: '目前沒有生效的客戶價格' },
+  { name: 'upcoming', label: '待生效', query: upcomingQuery, empty: '目前沒有待生效的價格' },
+  { name: 'pending', label: '待覆核', query: pendingQuery, empty: '目前沒有待覆核的價格' },
+]
+const priceTab = ref('effective')
+const boardTab = computed(() => PRICE_TABS.find((t) => t.name === priceTab.value))
+const boardQuery = computed(() => boardTab.value.query)
+const pricePage = computed(() => boardQuery.value.data.value)
+const isPriceLoading = computed(() => boardQuery.value.isLoading.value)
+const priceError = computed(() => boardQuery.value.error.value)
+const boardPrices = computed(() => boardQuery.value.rows.value)
+const pendingPrices = pendingQuery.rows
+const historyPrices = historyQuery.rows
+const historyPage = historyQuery.data
+const historyLoading = historyQuery.isLoading
+const historyError = historyQuery.error
+const historyCurrentPage = historyQuery.currentPage
+
+function reloadPrices() {
+  return Promise.all([
+    effectiveQuery.reload(),
+    upcomingQuery.reload(),
+    pendingQuery.reload(),
+    historyQuery.reload(),
+  ])
+}
 
 // 公司料號詳情：新增價格時要用它的單位換算決定可選的計價單位
 const { data: companyItem, reload: loadCompanyItem } = useAsync(
@@ -80,9 +102,44 @@ const { data: itemPage, reload: loadItems } = useAsync(
 )
 
 const actions = computed(() => customerItemMappingActions(mapping.value, authStore))
-const prices = computed(() => pricePage.value?.content ?? [])
-const activePrices = computed(() => prices.value.filter((p) => p.status === 'ACTIVE'))
-const pendingPrices = computed(() => prices.value.filter((p) => p.status === 'PENDING_REVIEW'))
+
+// 右邊的核准紀錄：看客戶料號本身的，或某一筆價格的
+const approvalKind = ref('mapping') // mapping 料號、price 價格
+const selectedPriceId = ref(null)
+const selectedRecord = shallowRef(null)
+// 下拉選單只列畫面上已經載入的價格；正在看的那一筆要留著，不因為另一區翻頁就不見
+const prices = computed(() => {
+  const records = [
+    ...effectiveQuery.rows.value,
+    ...upcomingQuery.rows.value,
+    ...pendingQuery.rows.value,
+    ...historyPrices.value,
+  ]
+  if (selectedRecord.value && !records.some((p) => p.id === selectedRecord.value.id)) {
+    records.push(selectedRecord.value)
+  }
+  return [...new Map(records.map((p) => [p.id, p])).values()]
+})
+const selectedPrice = computed(() => prices.value.find((p) => p.id === selectedPriceId.value))
+watch(selectedPrice, (price) => {
+  if (price) selectedRecord.value = price
+})
+watch(prices, (list) => {
+  if (!list.some((p) => p.id === selectedPriceId.value)) selectedPriceId.value = list[0]?.id ?? null
+})
+
+// 從價格表或價格歷程點某一筆價格：右邊切到這筆價格的核准紀錄
+function selectPrice(price) {
+  selectedRecord.value = price
+  selectedPriceId.value = price.id
+  approvalKind.value = 'price'
+}
+
+// 價格覆核或撤銷後：價格重新查，右邊正在看價格的核准紀錄時也更新
+function priceDecided() {
+  reloadPrices()
+  if (approvalKind.value === 'price') historySection.value?.reload()
+}
 
 const formDialog = ref(null)
 const priceDialog = ref(null)
@@ -168,7 +225,7 @@ function handleConfirm(name, reason) {
     run(
       () => revokeCustomerPrice(p.id, { reason, version: p.version }),
       '價格已撤銷',
-      () => reloadPrices(),
+      () => priceDecided(),
     )
   }
 }
@@ -230,7 +287,7 @@ function handlePriceSaved(price) {
           target-type="CUSTOMER_PRICE"
           :target-id="p.id"
           :target-label="`${mapping.customerItemCode} ${priceText(p, units)}`"
-          @decided="reloadPrices"
+          @decided="priceDecided"
         >
           {{ standardPriceText(p, units)
           }}<span class="subject-note">{{ requestedPeriodText(p) }}</span>
@@ -313,92 +370,166 @@ function handlePriceSaved(price) {
         </dl>
       </section>
 
-      <section class="card" aria-labelledby="prices-title">
-        <div class="card-head">
-          <div class="title-group">
-            <h3 id="prices-title"><AppIcon name="tag" />價格</h3>
-            <span class="head-note">
-              目前生效：<b v-if="activePrices.length">{{
-                activePrices.map((p) => priceText(p, units)).join('、')
-              }}</b
-              ><template v-else>沒有客戶價格，訂單會用標準售價</template>（未稅）
-            </span>
+      <!-- 左邊價格、右邊核准紀錄；窄螢幕改上下排 -->
+      <section class="card price-approval" aria-label="價格與核准紀錄">
+        <div class="price-board">
+          <div class="panel-heading">
+            <h3 id="prices-title"><AppIcon name="tag" />價格<span class="unit-note">未稅</span></h3>
+            <button
+              v-if="actions.createPrice && mapping.status === 'ACTIVE'"
+              type="button"
+              class="btn btn-primary"
+              :disabled="!companyItem"
+              @click="priceDialog.openCreate()"
+            >
+              <span class="lead"><AppIcon name="plus" :size="15" />新增價格</span>
+            </button>
+            <span v-else-if="actions.createPrice" class="head-note"
+              >客戶料號啟用後才能新增價格</span
+            >
           </div>
-          <button
-            v-if="actions.createPrice && mapping.status === 'ACTIVE'"
-            type="button"
-            class="btn btn-primary"
-            :disabled="!companyItem"
-            @click="priceDialog.openCreate()"
-          >
-            <span class="lead"><AppIcon name="plus" :size="15" />新增價格</span>
-          </button>
-          <span v-else-if="actions.createPrice" class="head-note">客戶料號啟用後才能新增價格</span>
+          <el-tabs v-model="priceTab">
+            <el-tab-pane v-for="t in PRICE_TABS" :key="t.name" :name="t.name">
+              <template #label>
+                {{ t.label
+                }}<span v-if="t.query.data.value" class="tab-count">{{
+                  t.query.data.value.totalElements
+                }}</span>
+              </template>
+            </el-tab-pane>
+          </el-tabs>
+
+          <p v-if="priceError" class="state error" role="alert">
+            {{ priceError.message }}
+            <button type="button" class="btn" @click="boardQuery.reload()">重新載入</button>
+          </p>
+          <div v-else class="panel-scroll" :aria-busy="isPriceLoading">
+            <table class="table" aria-labelledby="prices-title">
+              <thead>
+                <tr>
+                  <th scope="col">計價單位</th>
+                  <th scope="col" class="amount">未稅單價</th>
+                  <th scope="col">生效日</th>
+                  <th scope="col">截止日</th>
+                  <th scope="col" class="action-cell"><span class="sr-only">操作</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-if="isPriceLoading && !pricePage">
+                  <td colspan="5" class="state">載入中…</td>
+                </tr>
+                <tr v-for="p in boardPrices" :key="p.id">
+                  <td>{{ unitLabel(units, p.pricingUnit) }}</td>
+                  <td class="amount mono">{{ formatMoney(p.unitPriceExcludingTax) }}</td>
+                  <td class="mono">{{ p.effectiveFrom || '核准當天' }}</td>
+                  <td class="mono">{{ p.effectiveTo || '不限期' }}</td>
+                  <td class="action-cell">
+                    <div class="price-actions">
+                      <button
+                        v-if="p.status === 'ACTIVE' && actions.revokePrice"
+                        type="button"
+                        class="btn-quiet sm"
+                        :disabled="isSubmitting"
+                        @click="open('revoke', p)"
+                      >
+                        撤銷<span class="sr-only">{{ priceText(p, units) }}</span>
+                      </button>
+                      <el-tooltip content="查看核准紀錄">
+                        <button
+                          type="button"
+                          class="icon-btn"
+                          :aria-label="`查看 ${priceText(p, units)} 的核准紀錄`"
+                          @click="selectPrice(p)"
+                        >
+                          <AppIcon name="clock" :size="17" />
+                        </button>
+                      </el-tooltip>
+                    </div>
+                  </td>
+                </tr>
+                <tr v-if="pricePage && !boardPrices.length">
+                  <td colspan="5" class="state">{{ boardTab.empty }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <el-pagination
+            v-if="pricePage && !priceError"
+            class="panel-pager"
+            :current-page="boardQuery.currentPage.value"
+            :page-size="pricePage.size"
+            :total="pricePage.totalElements"
+            layout="prev, pager, next"
+            size="small"
+            hide-on-single-page
+            :disabled="isPriceLoading"
+            @current-change="(page) => boardQuery.reload(page)"
+          />
         </div>
 
-        <p v-if="priceError" class="state error" role="alert">
-          {{ priceError.message }}
-          <button type="button" class="btn" @click="reloadPrices">重新載入</button>
-        </p>
-        <div v-else class="table-wrap" :aria-busy="isPriceLoading">
-          <table class="table">
-            <caption class="sr-only">
-              價格歷史
-            </caption>
-            <colgroup>
-              <!-- 計價單位、單價、狀態等寬；進度條較寬並跟著畫面伸縮；備註拿剩下的 -->
-              <col style="width: 13%" />
-              <col style="width: 13%" />
-              <col style="width: 13%" />
-              <col style="width: 38%" />
-              <col />
-              <col style="width: 96px" />
-            </colgroup>
-            <thead>
-              <tr>
-                <th scope="col">計價單位</th>
-                <th scope="col" class="price-cell">未稅單價</th>
-                <th scope="col">狀態</th>
-                <th scope="col">進度</th>
-                <th scope="col">備註</th>
-                <th scope="col"><span class="sr-only">操作</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-if="isPriceLoading && !pricePage">
-                <td colspan="6" class="state">載入中…</td>
-              </tr>
-              <tr v-for="p in prices" :key="p.id">
-                <td>{{ unitLabel(units, p.pricingUnit) }}</td>
-                <td class="price-cell mono">{{ formatMoney(p.unitPriceExcludingTax) }}</td>
-                <td><StatusTag map="price" :code="p.status" /></td>
-                <td><PriceProgress :price="p" /></td>
-                <td class="note-cell">{{ priceNote(p) || '—' }}</td>
-                <td class="action-cell">
-                  <button
-                    v-if="p.status === 'ACTIVE' && actions.revokePrice"
-                    type="button"
-                    class="btn-quiet sm"
-                    @click="open('revoke', p)"
-                  >
-                    撤銷<span class="sr-only">{{ priceText(p, units) }}</span>
-                  </button>
-                </td>
-              </tr>
-              <tr v-if="!isPriceLoading && pricePage && !prices.length">
-                <td colspan="6" class="state">還沒有任何價格</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="approval-panel">
+          <div class="panel-heading">
+            <h3><AppIcon name="clock" />核准紀錄</h3>
+          </div>
+          <el-tabs v-model="approvalKind">
+            <el-tab-pane label="料號" name="mapping" />
+            <el-tab-pane label="價格" name="price" />
+          </el-tabs>
+          <el-select
+            v-if="approvalKind === 'price'"
+            v-model="selectedPriceId"
+            class="price-select"
+            placeholder="選擇價格"
+            aria-label="選擇要查看核准紀錄的價格"
+          >
+            <el-option
+              v-for="p in prices"
+              :key="p.id"
+              :value="p.id"
+              :label="`${priceText(p, units)}・${priceDisplayState(p).label}・${formatDate(p.createdAt)} 建立`"
+            />
+          </el-select>
+          <div class="panel-scroll">
+            <ApprovalHistorySection
+              v-if="approvalKind === 'mapping' || selectedPrice"
+              :key="`${approvalKind}-${selectedPriceId}`"
+              ref="historySection"
+              accordion
+              :target-type="approvalKind === 'mapping' ? 'CUSTOMER_ITEM_MAPPING' : 'CUSTOMER_PRICE'"
+              :target-id="approvalKind === 'mapping' ? mapping.id : selectedPrice.id"
+              :created-at="approvalKind === 'mapping' ? mapping.createdAt : selectedPrice.createdAt"
+            />
+            <p v-else class="state">還沒有價格可以查看核准紀錄</p>
+          </div>
         </div>
       </section>
 
-      <ApprovalHistorySection
-        ref="historySection"
-        target-type="CUSTOMER_ITEM_MAPPING"
-        :target-id="mapping.id"
-        :created-at="mapping.createdAt"
-      />
+      <p v-if="historyError" class="card state error" role="alert">
+        {{ historyError.message }}
+        <button type="button" class="btn" @click="historyQuery.reload()">重新載入價格歷程</button>
+      </p>
+      <p v-else-if="historyLoading && !historyPage" class="card state">價格歷程載入中…</p>
+      <CustomerPriceHistory
+        v-else
+        :prices="historyPrices"
+        :units="units ?? []"
+        @select="selectPrice"
+      >
+        <template #pagination>
+          <el-pagination
+            v-if="historyPage"
+            :current-page="historyCurrentPage"
+            :page-size="historyPage.size"
+            :total="historyPage.totalElements"
+            :pager-count="5"
+            layout="prev, pager, next"
+            size="small"
+            hide-on-single-page
+            :disabled="historyLoading"
+            @current-change="(page) => historyQuery.reload(page)"
+          />
+        </template>
+      </CustomerPriceHistory>
     </template>
 
     <p v-else-if="isLoading" class="card state">載入中…</p>
@@ -437,14 +568,18 @@ function handlePriceSaved(price) {
 
 .page-head {
   min-height: var(--bar-h);
-  padding: 2px var(--tools-w) 0 4px;
+  padding: 0 var(--tools-w) 0 4px;
 }
 
+/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding-top: 12px;
+  font-size: 15px;
   color: var(--ink-3);
 }
 
@@ -463,7 +598,7 @@ function handlePriceSaved(price) {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 4px;
+  margin-top: 8px;
   font-size: 24px;
   font-weight: 800;
   color: var(--accent-strong);
@@ -473,10 +608,6 @@ function handlePriceSaved(price) {
   font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
-}
-
-.info {
-  padding: 20px 24px 22px;
 }
 
 .info-head {
@@ -495,7 +626,8 @@ function handlePriceSaved(price) {
   gap: 10px;
 }
 
-.actions .btn {
+.actions .btn,
+.panel-heading .btn {
   min-width: 0;
   justify-content: center;
 }
@@ -510,7 +642,7 @@ function handlePriceSaved(price) {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
@@ -520,15 +652,8 @@ function handlePriceSaved(price) {
   flex: none;
 }
 
-.card-head .head-note b {
-  color: var(--ink);
-}
-
-.title-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
+.info {
+  padding: 20px 24px 22px;
 }
 
 /* 基本資料：同客戶詳情，兩組左右並排、欄位名在左 */
@@ -562,7 +687,7 @@ function handlePriceSaved(price) {
 
 .pairs > div {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-columns: 88px minmax(0, 1fr);
   align-items: baseline;
   gap: 12px;
 }
@@ -584,51 +709,87 @@ function handlePriceSaved(price) {
   margin: 12px 0 0;
 }
 
-.link-btn {
-  margin-left: 8px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: 12.5px;
-  font-weight: 600;
+/* 價格｜核准紀錄：左右 3:2，中間一條分隔線 */
+.price-approval {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.price-board,
+.approval-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 20px 16px;
+}
+
+.approval-panel {
+  border-left: 1px solid var(--line);
+}
+
+.panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 36px;
+}
+
+.panel-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.panel-heading h3 .icon {
   color: var(--accent);
-  cursor: pointer;
 }
 
-.link-btn:hover {
-  text-decoration: underline;
-}
-
+.unit-note,
 .head-note {
   font-size: 12.5px;
-  color: var(--ink-3);
-}
-
-.table th:first-child,
-.table td:first-child {
-  padding-left: 20px;
-}
-
-/* 單價置中，落在計價單位和狀態中間 */
-.table .price-cell {
-  text-align: center;
-}
-
-.subject-note {
-  margin-left: 12px;
-  font-size: 13px;
   font-weight: 400;
   color: var(--ink-3);
 }
 
-.note-cell {
-  font-size: 12.5px;
-  color: var(--ink-3);
+.price-approval :deep(.el-tabs__header) {
+  margin-bottom: 8px;
+}
+
+/* 內容太多時各自捲動，左右兩邊不互相撐高 */
+.panel-scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: 340px;
+  overflow: auto;
+}
+
+.panel-scroll .table {
+  min-width: 460px;
+}
+
+.table .amount {
+  text-align: right;
+}
+
+.table td.amount {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
 }
 
 .action-cell {
-  text-align: right;
-  padding-right: 20px !important;
+  width: 112px;
+}
+
+.price-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .btn-quiet.sm {
@@ -639,9 +800,21 @@ function handlePriceSaved(price) {
   white-space: nowrap;
 }
 
-.link-btn.danger {
-  margin-left: 0;
-  color: var(--danger);
+.panel-pager {
+  justify-content: flex-end;
+  padding-top: 8px;
+}
+
+.subject-note {
+  margin-left: 12px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+.price-select {
+  width: 100%;
+  margin-bottom: 10px;
 }
 
 .state {
@@ -652,6 +825,17 @@ function handlePriceSaved(price) {
 
 .state.error {
   color: var(--danger);
+}
+
+@media (max-width: 1100px) {
+  .price-approval {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .approval-panel {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
 }
 
 @media (max-width: 640px) {

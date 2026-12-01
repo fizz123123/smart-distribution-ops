@@ -29,6 +29,10 @@ export const receivablesList = {
   searchPlaceholder: '應收編號、DO、SO 或發票號碼',
   statusMap: 'receivable',
   paged: true,
+  // 新版面（ListPage 的 config.modern）：底線分頁籤、表格在卡片裡捲動
+  modern: true,
+  keepPaginationVisible: true,
+  minTableWidth: '1120px',
   tabs: [
     { label: '全部' },
     { label: '逾期', params: { dueStatus: 'OVERDUE' }, groupStart: true },
@@ -44,14 +48,20 @@ export const receivablesList = {
   ],
   defaultSort: { key: 'dueDate', direction: 'asc' }, // 最該收的排最前面
   columns: [
-    { key: 'receivableNumber', label: '應收編號', type: 'doc', sub: 'invoiceText' },
+    { key: 'receivableNumber', label: '應收編號', type: 'doc', sub: 'invoiceText', width: '150px' },
     { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '20%' },
-    { key: 'doNumber', label: 'DO 編號', type: 'mono', sub: 'soText' },
-    { key: 'shipText', label: '出貨日', type: 'mono' },
-    { key: 'dueText', label: '到期日', type: 'mono', tone: (row) => DUE_TONES[row.dueStatus] },
-    { key: 'totalAmount', label: '含稅金額', type: 'money' },
-    { key: 'balance', label: '未收餘額', type: 'money' },
-    { key: 'status', label: '狀態', type: 'status' },
+    { key: 'doNumber', label: 'DO 編號', type: 'mono', sub: 'soText', width: '150px' },
+    { key: 'shipText', label: '出貨日', type: 'mono', width: '112px' },
+    {
+      key: 'dueText',
+      label: '到期日',
+      type: 'mono',
+      width: '112px',
+      tone: (row) => DUE_TONES[row.dueStatus],
+    },
+    { key: 'totalAmount', label: '含稅金額', type: 'money', width: '120px' },
+    { key: 'balance', label: '未收餘額', type: 'money', width: '120px' },
+    { key: 'status', label: '狀態', type: 'status', width: '104px' },
     { key: 'flags', label: '警示', type: 'flags' },
   ],
   rowLink: (row) => ({ name: 'receivableDetail', params: { id: row.id } }),

@@ -3,28 +3,67 @@ import AppIcon from '@/components/AppIcon.vue'
 import { emptyLine } from '@/config/salesOrders'
 import { formatMoney } from '@/utils/format'
 
-// 訂單明細的編輯列：客戶料號、數量、單位，顯示目前生效的未稅單價與小計（只負責畫面）。
-// 選項由訂單對話框準備：itemOptions＝這位客戶啟用中的客戶料號，每筆附可用單位、換算與生效價格。
+// 訂單明細的編輯列：客戶料號、數量、單位、未稅單價與小計（只負責畫面）。
+// 選項由訂單對話框準備：itemOptions＝這位客戶啟用中的客戶料號，每筆附可用單位與換算。
 // 單位旁的小標籤是商品主檔的換算，例如箱旁邊的「50 支」；基準單位沒有標籤。
+//
+// 未稅單價一律是輸入框，價格由訂單對話框依訂單日期向後端查好，用 priceOf(row) 取得：
+// - 客戶價格：帶入後鎖住，不能改。
+// - 標準售價（沒有客戶價格時）：帶入後可以往上調，不能低於帶入的價格（底價）。
+// - 沒有價格：鎖住並提醒，可以存草稿但不能送審。
+// 能不能改看後端回傳的 unitPriceEditable，這裡不自己判斷。有調整時存在 row.requestedUnitPrice，沒調整就是 undefined。
+//
+// 交期：每一行可以填自己的交期（row.requestedDeliveryDate）；不填就沿用表頭的要求交期，後端也是這樣處理。
+// 同一個客戶料號、單位可以分不同交期各開一行。
 const rows = defineModel({ type: Array, required: true })
 
 const props = defineProps({
-  itemOptions: { type: Array, default: () => [] }, // [{ id, label, units: [{ value, label, factorText, price }] }]
+  itemOptions: { type: Array, default: () => [] }, // [{ id, label, units: [{ value, label, factorText }] }]
+  // (row) => { status: 'loading' | 'ready' | 'error', current, error } 或 null（還沒選料號與單位）
+  priceOf: { type: Function, required: true },
+  headerDeliveryDate: { type: String, default: '' }, // 表頭的要求交期，沒填交期的行沿用它
   disabled: { type: Boolean, default: false },
   loading: { type: Boolean, default: false },
 })
 
+const PRICE_SOURCE_LABELS = { CUSTOMER_PRICE: '客戶價格', STANDARD_PRICE: '標準售價' }
+
 const optionOf = (row) => props.itemOptions.find((o) => o.id === row.customerItemMappingId)
 const unitOf = (row) => optionOf(row)?.units.find((u) => u.value === row.unit)
+
+// 後端帶入的價格（底價）；還沒查到或沒有價格時是 null
+const currentOf = (row) => props.priceOf(row)?.current ?? null
+const listPriceOf = (row) => (currentOf(row) ? Number(currentOf(row).unitPriceExcludingTax) : null)
+// 輸入框顯示的單價：業務調過就顯示調過的，否則顯示底價
+const shownPriceOf = (row) => row.requestedUnitPrice ?? listPriceOf(row) ?? undefined
+const canEditPrice = (row) => currentOf(row)?.unitPriceEditable === true
+const pricePlaceholder = (row) => {
+  const result = props.priceOf(row)
+  if (!result) return '—'
+  if (result.status === 'loading') return '查詢中…'
+  return result.status === 'error' ? '查不到' : '無價格'
+}
+// 小計只是填單時的參考，實際金額以後端存檔後回傳的為準
 const lineAmount = (row) => {
-  const price = unitOf(row)?.price
+  const price = shownPriceOf(row)
   return price == null || !(Number(row.quantity) > 0) ? null : Number(row.quantity) * price
 }
 
-// 換了客戶料號，單位預設成庫存基準單位
+// 改回底價或清空，就當作沒有調整
+function changePrice(row, value) {
+  row.requestedUnitPrice = value == null || value === listPriceOf(row) ? undefined : value
+}
+
+// 換了客戶料號，單位預設成庫存基準單位；價格會重新帶入，之前調過的單價不留
 function changeItem(row, id) {
   row.customerItemMappingId = id
   row.unit = props.itemOptions.find((o) => o.id === id)?.units[0]?.value ?? ''
+  row.requestedUnitPrice = undefined
+}
+
+function changeUnit(row, unit) {
+  row.unit = unit
+  row.requestedUnitPrice = undefined
 }
 
 const add = () => rows.value.push(emptyLine())
@@ -38,6 +77,7 @@ const remove = (index) => rows.value.splice(index, 1)
       <span>數量</span>
       <span>單位</span>
       <span class="num">未稅單價</span>
+      <span>交期</span>
       <span class="num">小計</span>
       <span></span>
     </div>
@@ -65,11 +105,12 @@ const remove = (index) => rows.value.splice(index, 1)
           :aria-label="`第 ${index + 1} 行數量`"
         />
         <el-select
-          v-model="row.unit"
+          :model-value="row.unit"
           placeholder="單位"
           class="fill"
           :disabled="disabled || !row.customerItemMappingId"
           :aria-label="`第 ${index + 1} 行單位`"
+          @update:model-value="changeUnit(row, $event)"
         >
           <template #label="{ label }">
             <span class="unit">
@@ -91,15 +132,26 @@ const remove = (index) => rows.value.splice(index, 1)
             </span>
           </el-option>
         </el-select>
-        <span class="num mono" :class="{ missing: row.unit && unitOf(row)?.price == null }">
-          {{
-            !row.unit
-              ? '—'
-              : unitOf(row)?.price == null
-                ? '無生效價格'
-                : formatMoney(unitOf(row).price)
-          }}
-        </span>
+        <el-input-number
+          :model-value="shownPriceOf(row)"
+          :min="listPriceOf(row) ?? 0"
+          :precision="2"
+          :controls="false"
+          :placeholder="pricePlaceholder(row)"
+          class="fill price-input"
+          :disabled="disabled || !canEditPrice(row)"
+          :aria-label="`第 ${index + 1} 行未稅單價`"
+          @update:model-value="changePrice(row, $event)"
+        />
+        <el-date-picker
+          v-model="row.requestedDeliveryDate"
+          type="date"
+          value-format="YYYY-MM-DD"
+          :placeholder="headerDeliveryDate || '沿用表頭'"
+          class="fill date-input"
+          :disabled="disabled"
+          :aria-label="`第 ${index + 1} 行交期，不填就沿用表頭的要求交期`"
+        />
         <span class="num mono">{{
           lineAmount(row) == null ? '—' : formatMoney(lineAmount(row))
         }}</span>
@@ -113,9 +165,24 @@ const remove = (index) => rows.value.splice(index, 1)
           <AppIcon name="trash" :size="16" />
         </button>
       </div>
-      <p v-if="row.unit && unitOf(row) && unitOf(row).price == null" class="row-hint" role="alert">
-        此計價單位尚無生效價格，請先至「客戶料號與價格」新增價格，並送交主管審核。
-      </p>
+      <!-- 每一行下面說明這個單價是哪一種價格、能不能改 -->
+      <template v-if="priceOf(row)">
+        <p v-if="priceOf(row).status === 'error'" class="row-hint" role="alert">
+          查不到價格：{{ priceOf(row).error.message }}
+        </p>
+        <p
+          v-else-if="priceOf(row).status === 'ready' && !currentOf(row)"
+          class="row-hint"
+          role="alert"
+        >
+          訂單日期當天沒有有效價格，可以先存草稿；送審前請先到「客戶料號與價格」新增價格並經主管覆核。
+        </p>
+        <p v-else-if="currentOf(row)" class="row-note">
+          {{ PRICE_SOURCE_LABELS[currentOf(row).source] ?? currentOf(row).source }}
+          <span class="mono">{{ formatMoney(listPriceOf(row)) }}</span
+          >・{{ canEditPrice(row) ? '可以往上調整，不能低於這個價格' : '不能修改' }}
+        </p>
+      </template>
     </div>
 
     <button type="button" class="add" :disabled="disabled || !itemOptions.length" @click="add">
@@ -132,7 +199,7 @@ const remove = (index) => rows.value.splice(index, 1)
 .row {
   display: grid;
   /* 單位欄要放得下換算標籤，例如「箱 50 支」 */
-  grid-template-columns: minmax(0, 2.4fr) 110px 150px 100px 110px 32px;
+  grid-template-columns: minmax(0, 2.4fr) 100px 140px 120px 148px 104px 32px;
   gap: 8px;
   align-items: center;
   margin-bottom: 8px;
@@ -158,6 +225,23 @@ const remove = (index) => rows.value.splice(index, 1)
   color: var(--danger);
 }
 
+.row-note {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* 日期選擇器預設固定 220px 寬，改成跟著欄寬（它的最外層不帶這個元件的 scope，所以用 :deep） */
+.row :deep(.date-input.el-date-editor) {
+  --el-date-editor-width: 100%;
+  width: 100%;
+}
+
+/* 單價靠右對齊，和小計對齊 */
+.price-input :deep(.el-input__inner) {
+  text-align: right;
+}
+
 .row.head {
   margin-bottom: 4px;
   font-size: 12px;
@@ -167,12 +251,6 @@ const remove = (index) => rows.value.splice(index, 1)
 .num {
   text-align: right;
   font-size: 13.5px;
-}
-
-.missing {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--danger);
 }
 
 /* 單位在左、換算標籤靠右，例如左邊「箱」、右邊「50 支」 */

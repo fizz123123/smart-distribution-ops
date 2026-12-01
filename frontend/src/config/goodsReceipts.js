@@ -27,6 +27,10 @@ export const openPurchaseOrdersList = {
   statusMap: 'po',
   paged: true,
   noSearch: true,
+  // 新版面（ListPage 的 config.modern）：底線分頁籤、表格在卡片裡捲動
+  modern: true,
+  keepPaginationVisible: true,
+  minTableWidth: '1000px',
   // 排序交給後端，整份資料一起排；預設最該到的貨排最前面
   sortFields: [
     { label: '預計到貨日', key: 'expectedArrivalDate', asc: '早→晚', desc: '晚→早' },
@@ -35,10 +39,10 @@ export const openPurchaseOrdersList = {
   defaultSort: { key: 'expectedArrivalDate', direction: 'asc' },
   tabs: [],
   columns: [
-    { key: 'poNumber', label: 'PO 編號', type: 'doc' },
-    { key: 'supplierText', label: '供應商', type: 'text', sub: 'supplierCodeText', width: '28%' },
-    { key: 'arrivalText', label: '預計到貨日', type: 'mono' },
-    { key: 'status', label: '狀態', type: 'status' },
+    { key: 'poNumber', label: 'PO 編號', type: 'doc', width: '170px' },
+    { key: 'supplierText', label: '供應商', type: 'text', sub: 'supplierCodeText', width: '30%' },
+    { key: 'arrivalText', label: '預計到貨日', type: 'mono', width: '140px' },
+    { key: 'status', label: '狀態', type: 'status', width: '110px' },
     { key: 'flags', label: '警示', type: 'flags' },
   ],
 }
@@ -58,6 +62,10 @@ export const goodsReceiptsList = {
   description: '每次已過帳的收貨。過帳後不能修改或刪除；點收貨編號看每一行的數量與異常原因。',
   paged: true,
   noSearch: true,
+  // 新版面（ListPage 的 config.modern）：底線分頁籤、表格在卡片裡捲動
+  modern: true,
+  keepPaginationVisible: true,
+  minTableWidth: '1050px',
   sortFields: [
     { label: '收貨編號', key: 'receiptNumber', asc: '舊→新', desc: '新→舊' },
     { label: '到貨日', key: 'receivedDate', asc: '早→晚', desc: '晚→早' },
@@ -67,12 +75,12 @@ export const goodsReceiptsList = {
   defaultSort: { key: 'receiptNumber', direction: 'desc' },
   tabs: [],
   columns: [
-    { key: 'receiptNumber', label: '收貨編號', type: 'doc' },
-    { key: 'poNumber', label: 'PO 編號', type: 'mono' },
+    { key: 'receiptNumber', label: '收貨編號', type: 'doc', width: '170px' },
+    { key: 'poNumber', label: 'PO 編號', type: 'mono', width: '150px' },
     { key: 'supplierText', label: '供應商', type: 'text', width: '26%' },
-    { key: 'receivedText', label: '到貨日', type: 'mono' },
+    { key: 'receivedText', label: '到貨日', type: 'mono', width: '130px' },
     { key: 'postedByText', label: '過帳人', type: 'text' },
-    { key: 'postedAtText', label: '過帳時間', type: 'mono' },
+    { key: 'postedAtText', label: '過帳時間', type: 'mono', width: '180px' },
   ],
   rowLink: (row) => ({ name: 'goodsReceiptDetail', params: { id: row.id } }),
 }

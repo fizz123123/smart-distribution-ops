@@ -1,25 +1,25 @@
 <script setup>
-import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
 
 import { fetchCustomerItemMappings } from '@/api/customerItemMappings'
 import AppIcon from '@/components/AppIcon.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import { useAsync } from '@/composables/useAsync'
+import { loadCompanyItemMappings } from '@/utils/companyItemMappings'
 
-// 商品詳情 →「客戶料號對應」：哪些客戶用自己的料號對應到這項商品。
-// 後端沒有依公司料號篩選的參數，先用關鍵字（料號）查，再依商品 id 過濾。
+// 商品詳情 →「客戶料號對應」：哪些客戶用自己的料號對應到這項商品；點客戶料號進入它的詳情。
+// 後端沒有依公司料號篩選的參數，先用關鍵字（料號）查、把分頁讀完，再依商品 id 過濾（loadCompanyItemMappings）。
 const props = defineProps({
   itemId: { type: Number, required: true },
   itemCode: { type: String, required: true },
 })
 
-const { data, isLoading, error, reload } = useAsync(() =>
-  fetchCustomerItemMappings({ keyword: props.itemCode, page: 0, size: 100 }),
-)
-
-const mappings = computed(() =>
-  (data.value?.content ?? []).filter((m) => m.companyItem.id === props.itemId),
-)
+const {
+  data: mappings,
+  isLoading,
+  error,
+  reload,
+} = useAsync(() => loadCompanyItemMappings(fetchCustomerItemMappings, props.itemId, props.itemCode))
 </script>
 
 <template>
@@ -27,7 +27,9 @@ const mappings = computed(() =>
     <div class="card-head">
       <h3 id="item-mappings-title">
         <AppIcon name="tag" />客戶料號對應
-        <span v-if="data" class="count mono">{{ String(mappings.length).padStart(2, '0') }}</span>
+        <span v-if="mappings" class="count mono">{{
+          String(mappings.length).padStart(2, '0')
+        }}</span>
       </h3>
     </div>
 
@@ -47,18 +49,25 @@ const mappings = computed(() =>
           </tr>
         </thead>
         <tbody>
-          <tr v-if="isLoading && !data">
+          <tr v-if="isLoading && !mappings">
             <td colspan="3" class="state">載入中…</td>
           </tr>
-          <tr v-for="m in mappings" :key="m.id">
+          <tr v-for="m in mappings ?? []" :key="m.id">
             <td>
               {{ m.customer.name }}
               <span class="mono sub">{{ m.customer.customerCode }}</span>
             </td>
-            <td class="mono">{{ m.customerItemCode }}</td>
+            <td class="mono">
+              <RouterLink
+                :to="{ name: 'customerItemMappingDetail', params: { id: m.id } }"
+                class="doc-link"
+              >
+                {{ m.customerItemCode }}
+              </RouterLink>
+            </td>
             <td><StatusTag map="master" :code="m.status" /></td>
           </tr>
-          <tr v-if="!isLoading && data && !mappings.length">
+          <tr v-if="!isLoading && mappings && !mappings.length">
             <td colspan="3" class="state">還沒有客戶對應到這項商品</td>
           </tr>
         </tbody>

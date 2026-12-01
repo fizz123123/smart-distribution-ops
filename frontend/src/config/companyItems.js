@@ -17,6 +17,11 @@ export const companyItemsList = {
   primaryAction: '新增商品',
   statusMap: 'master',
   paged: true, // 分頁、搜尋、狀態交給後端（一個分頁籤一個狀態）
+  // 新版面（ListPage 的 config.modern）：底線分頁籤、表格在卡片裡捲動；操作直接排成圖示
+  modern: true,
+  directActions: true,
+  keepPaginationVisible: true,
+  minTableWidth: '900px',
   tabs: [
     { label: '全部' },
     { label: '啟用', status: 'ACTIVE', groupStart: true },
@@ -70,7 +75,7 @@ export const conversionPayload = (rows) =>
   rows.map((row) => ({ unit: row.unit, factor: Number(row.factor) }))
 
 /**
- * 商品在目前狀態下、目前使用者能做哪些操作（MDM-02）。清單的「⋯」選單和詳情頁共用。
+ * 商品在目前狀態下、目前使用者能做哪些操作（MDM-02）。清單每一列的操作按鈕和詳情頁共用。
  * 依後端規則：草稿與退回可改料號、品名、基準單位並送審；啟用中鎖定這三項，但可改單位換算、可停用；
  * 待核准與停用期間不能改單位換算；停用中可重新啟用。安全庫存不限狀態，只看權限（採購主管）。
  * 偏好供應商和單位換算一樣，啟用中也能直接改（後端寫入異動紀錄）；要能查看供應商才選得到。
@@ -100,7 +105,7 @@ export function companyItemActions(item, authStore) {
   }
 }
 
-// 清單「⋯」選單的項目
+// 清單每一列的操作按鈕
 export function companyItemMenuItems(item, authStore) {
   const actions = companyItemActions(item, authStore)
   return [

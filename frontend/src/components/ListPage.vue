@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from './AppIcon.vue'
+import ListPageTools from './ListPageTools.vue'
 import StatusTag from './StatusTag.vue'
 import RowMenu from './RowMenu.vue'
 import SegProgress from './SegProgress.vue'
@@ -31,6 +32,13 @@ import { formatMoney, pad2 } from '@/utils/format'
 //   config.sortFields [{ label, key, asc, desc }] 會在右上顯示兩個排序下拉選單：依什麼排、順序（asc、desc 是
 //   兩種順序的文字，例如「早→晚」）；config.defaultSort { key, direction } 是預設。load 多收到後端的 sort
 //   （例如 "poNumber,asc"），整份資料由後端排序。後端不能搜尋時設 noSearch，不顯示搜尋框。
+//   顯示欄位與後端排序欄位不同時，sortFields 可設 apiKey。
+//
+// 新版面（config.modern）：狀態篩選改成底線分頁籤；清單卡片至少撐滿畫面高度，資料少時分頁列也固定在下方。
+// - sortPlacement: 'header'：不用排序下拉選單，改成點欄位標題排序（只有 sortFields 列出的欄位可以點）。
+// - directActions：rowMenu 的項目直接排成圖示按鈕，不收進「⋯」選單。
+// - minTableWidth：表格最小寬度，畫面太窄時左右捲動。
+// - keepPaginationVisible：沒有資料時也顯示分頁列；paginationUnit：總數的單位，例如「個客戶料號」。
 const props = defineProps({
   config: { type: Object, required: true },
   load: { type: Function, required: true },
@@ -56,7 +64,9 @@ const queryOf = (index, page, size) => ({
   keyword: appliedKeyword.value || undefined,
   status: props.config.tabs[index]?.status,
   ...props.config.tabs[index]?.params,
-  sort: sortField.value ? `${sortKey.value},${sortDirection.value}` : undefined,
+  sort: sortField.value
+    ? `${sortField.value.apiKey ?? sortKey.value},${sortDirection.value}`
+    : undefined,
 })
 
 const {
@@ -126,6 +136,20 @@ function changeSortDirection(direction) {
   resort()
 }
 
+function isHeaderSortable(column) {
+  return (
+    props.config.paged &&
+    props.config.sortPlacement === 'header' &&
+    props.config.sortFields?.some((field) => field.key === column.key)
+  )
+}
+
+function toggleHeaderSort(key) {
+  sortDirection.value = sortKey.value === key && sortDirection.value === 'asc' ? 'desc' : 'asc'
+  sortKey.value = key
+  resort()
+}
+
 // 後端搜尋：停止輸入 300 毫秒後才查詢，回到第一頁，分頁籤筆數也跟著搜尋結果
 let searchTimer = null
 watch(searchKeyword, (value) => {
@@ -177,7 +201,7 @@ defineExpose({ reload })
 </script>
 
 <template>
-  <div class="page">
+  <div class="page" :class="{ 'modern-list': config.modern }">
     <header class="page-head">
       <div>
         <h1>{{ config.title }}</h1>
@@ -194,57 +218,26 @@ defineExpose({ reload })
             :key="t.label"
             type="button"
             class="chip"
-            :class="{ 'group-start': t.groupStart }"
+            :class="[{ 'group-start': t.groupStart }, t.status]"
             :aria-pressed="activeTabIndex === i"
             @click="selectTab(i)"
           >
-            {{ t.label }} <span v-if="tabCount(i) != null">{{ pad2(tabCount(i)) }}</span>
+            {{ t.label }}
+            <span v-if="tabCount(i) != null">{{
+              config.modern ? tabCount(i) : pad2(tabCount(i))
+            }}</span>
           </button>
         </div>
-        <div class="head-tools">
-          <div v-if="config.sortFields && config.paged" class="sort">
-            <span>排序</span>
-            <el-select
-              :model-value="sortKey"
-              class="sort-field"
-              aria-label="排序依據"
-              @update:model-value="changeSortKey"
-            >
-              <el-option
-                v-for="f in config.sortFields"
-                :key="f.key"
-                :label="f.label"
-                :value="f.key"
-              />
-            </el-select>
-            <el-select
-              :model-value="sortDirection"
-              class="sort-direction"
-              aria-label="排序順序"
-              @update:model-value="changeSortDirection"
-            >
-              <el-option :label="sortField?.asc" value="asc" />
-              <el-option :label="sortField?.desc" value="desc" />
-            </el-select>
-          </div>
-          <label v-if="!config.noSearch" class="filter">
-            <AppIcon name="search" :size="15" />
-            <span class="sr-only">在{{ config.title }}中搜尋</span>
-            <input
-              v-model="searchKeyword"
-              type="search"
-              :placeholder="config.searchPlaceholder || `搜尋${config.title}`"
-            />
-          </label>
-          <button
-            v-if="config.primaryAction"
-            type="button"
-            class="btn btn-primary add"
-            @click="emit('primary')"
-          >
-            <span class="lead"><AppIcon name="plus" :size="16" />{{ config.primaryAction }}</span>
-          </button>
-        </div>
+        <ListPageTools
+          v-model:search-keyword="searchKeyword"
+          :config="config"
+          :sort-key="sortKey"
+          :sort-direction="sortDirection"
+          :sort-field="sortField"
+          @primary="emit('primary')"
+          @sort-key-change="changeSortKey"
+          @sort-direction-change="changeSortDirection"
+        />
       </div>
 
       <div v-if="error" class="state error" role="alert">
@@ -258,7 +251,10 @@ defineExpose({ reload })
       </div>
 
       <div v-else class="table-wrap" :aria-busy="isLoading">
-        <table class="table">
+        <table
+          class="table"
+          :style="config.minTableWidth ? { minWidth: config.minTableWidth } : null"
+        >
           <caption class="sr-only">
             {{
               config.title
@@ -270,18 +266,43 @@ defineExpose({ reload })
                 v-for="c in config.columns"
                 :key="c.key"
                 scope="col"
-                :class="{ 'text-right': isNumeric(c) }"
+                :class="{ 'text-right': isNumeric(c), 'status-col': c.type === 'status' }"
                 :style="c.width ? { width: c.width } : null"
+                :aria-sort="
+                  isHeaderSortable(c)
+                    ? sortKey === c.key
+                      ? sortDirection === 'asc'
+                        ? 'ascending'
+                        : 'descending'
+                      : 'none'
+                    : undefined
+                "
               >
-                {{ c.label }}
+                <button
+                  v-if="isHeaderSortable(c)"
+                  type="button"
+                  class="column-sort"
+                  :aria-label="`${c.label}，切換為${sortKey === c.key && sortDirection === 'asc' ? '遞減' : '遞增'}排序`"
+                  @click="toggleHeaderSort(c.key)"
+                >
+                  {{ c.label }}
+                  <span class="sort-arrows" aria-hidden="true">
+                    <i :class="{ selected: sortKey === c.key && sortDirection === 'asc' }"></i>
+                    <i :class="{ selected: sortKey === c.key && sortDirection === 'desc' }"></i>
+                  </span>
+                </button>
+                <template v-else>{{ c.label }}</template>
               </th>
               <th
                 v-if="hasActions"
                 scope="col"
                 class="actions-col text-right"
-                :class="{ 'menu-only': hasMenuOnly }"
+                :class="{
+                  'menu-only': hasMenuOnly && !config.directActions,
+                  direct: hasMenuOnly && config.directActions,
+                }"
               >
-                <span :class="{ 'sr-only': hasMenuOnly }">操作</span>
+                <span :class="{ 'sr-only': hasMenuOnly && !config.directActions }">操作</span>
               </th>
             </tr>
           </thead>
@@ -325,7 +346,9 @@ defineExpose({ reload })
                     </button>
                   </template>
                   <div v-else class="doc-id">{{ row[c.key] }}</div>
-                  <div v-if="c.sub" class="sub ellipsis" :title="row[c.sub]">{{ row[c.sub] }}</div>
+                  <div v-if="c.sub" class="sub ellipsis" :title="row[c.sub]">
+                    {{ row[c.sub] }}
+                  </div>
                 </template>
                 <StatusTag
                   v-else-if="c.type === 'status'"
@@ -347,8 +370,8 @@ defineExpose({ reload })
                 </template>
                 <template v-else-if="c.type === 'money'">{{ formatMoney(row[c.key]) }}</template>
                 <template v-else>
-                  <div>{{ row[c.key] }}</div>
-                  <div v-if="c.sub" class="sub">{{ row[c.sub] }}</div>
+                  <div :title="c.sub ? row[c.key] : undefined">{{ row[c.key] }}</div>
+                  <div v-if="c.sub" class="sub" :title="row[c.sub]">{{ row[c.sub] }}</div>
                 </template>
               </td>
               <td v-if="hasActions" class="text-right">
@@ -361,8 +384,25 @@ defineExpose({ reload })
                 >
                   {{ rowActionOf(row).label }}<span class="arrow" aria-hidden="true">↗</span>
                 </button>
+                <div v-if="config.directActions && config.rowMenu" class="direct-actions">
+                  <el-tooltip
+                    v-for="action in config.rowMenu(row)"
+                    :key="action.key"
+                    :content="action.label"
+                  >
+                    <button
+                      type="button"
+                      class="icon-btn"
+                      :class="{ 'is-danger': action.danger }"
+                      :aria-label="action.label"
+                      @click="emit('menu-select', action.key, row)"
+                    >
+                      <AppIcon :name="action.icon" :size="18" />
+                    </button>
+                  </el-tooltip>
+                </div>
                 <RowMenu
-                  v-if="config.rowMenu"
+                  v-else-if="config.rowMenu"
                   :items="config.rowMenu(row)"
                   :label="`${row[linkColumnKey] ?? ''} 的更多操作`"
                   @select="emit('menu-select', $event, row)"
@@ -379,21 +419,59 @@ defineExpose({ reload })
         </table>
       </div>
 
-      <div v-if="config.paged && !error && totalElements" class="pager">
+      <div
+        v-if="config.paged && !error && (totalElements || config.keepPaginationVisible)"
+        class="pager"
+      >
         <el-pagination
           :current-page="currentPage"
           :page-size="PAGE_SIZE"
           :total="totalElements"
-          layout="total, prev, pager, next"
+          :layout="config.paginationUnit ? 'slot, prev, pager, next' : 'total, prev, pager, next'"
           :disabled="isLoading"
           @current-change="changePage"
-        />
+        >
+          <span v-if="config.paginationUnit" class="el-pagination__total">
+            共 {{ totalElements }} {{ config.paginationUnit }}
+          </span>
+        </el-pagination>
       </div>
     </section>
   </div>
 </template>
 
 <style scoped>
+.column-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.column-sort:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.sort-arrows {
+  display: grid;
+  gap: 3px;
+}
+.sort-arrows i {
+  width: 0;
+  height: 0;
+  border-inline: 3px solid transparent;
+  border-bottom: 4px solid var(--ink-muted);
+}
+.sort-arrows i + i {
+  transform: rotate(180deg);
+}
+.sort-arrows i.selected {
+  border-bottom-color: var(--accent);
+}
 .page {
   display: flex;
   flex-direction: column;
@@ -423,26 +501,9 @@ defineExpose({ reload })
   color: var(--ink-2);
 }
 
-.btn .lead {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 /* 沒有分頁籤、搜尋與按鈕時，這一列仍維持一排分頁籤的高度 */
 .card > .card-head {
   min-height: 51px;
-}
-
-.head-tools {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.btn.add {
-  min-width: 0;
-  justify-content: center;
 }
 
 td.tone-danger {
@@ -477,34 +538,6 @@ td.tone-warning {
   bottom: 3px;
   left: -11px;
   border-left: 1px solid var(--line);
-}
-
-.filter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 220px;
-  padding: 6px 12px;
-  border: 1px solid rgba(43, 95, 117, 0.18);
-  border-radius: var(--r-md);
-  background: var(--subtle);
-  color: var(--ink-3);
-}
-
-.filter:focus-within {
-  border-color: var(--accent);
-}
-
-.filter input {
-  flex: 1;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  font-size: 13px;
-}
-
-.filter input:focus {
-  outline: none;
 }
 
 .table-wrap {
@@ -569,26 +602,217 @@ td.tone-warning {
 }
 
 /* 排序：依什麼排、順序 兩個下拉選單 */
-.sort {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--ink-3);
-}
-
-.sort-field {
-  width: 140px;
-}
-
-.sort-direction {
-  width: 110px;
-}
 
 .pager {
   display: flex;
   justify-content: flex-end;
   padding: 12px 20px;
   border-top: 1px solid var(--line);
+}
+
+/* 新版面（config.modern）：狀態篩選是底線分頁籤；卡片撐滿畫面高度（100vh 扣掉版面上下各 14px 的邊界） */
+.modern-list {
+  min-height: calc(100vh - 28px);
+}
+
+.modern-list > .card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.modern-list .table-wrap {
+  flex: 1;
+}
+
+/* 畫面夠大時整頁固定高度：只有表格在卡片裡捲動，欄位標題釘在上面、分頁列固定在卡片底部。
+   畫面太窄（選單改到上方）或太矮時不固定，整頁一起捲。 */
+@media (min-width: 901px) and (min-height: 600px) {
+  .modern-list {
+    height: calc(100vh - 28px);
+  }
+
+  .modern-list > .card {
+    min-height: 0;
+  }
+
+  .modern-list .table-wrap {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .modern-list .table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--subtle);
+  }
+}
+
+.modern-list .card > .card-head {
+  flex-wrap: wrap;
+  gap: 0 16px;
+  min-height: 0;
+  padding: 0 16px 0 20px;
+}
+
+/* 排序、搜尋、新增：放不下而換到第二行時仍然靠右 */
+.modern-list .head-tools {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin-left: auto;
+  padding: 8px 0;
+}
+
+.modern-list .tabs {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  gap: 26px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.modern-list .chip {
+  flex: none;
+  gap: 8px;
+  padding: 13px 0 11px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.modern-list .chip:hover {
+  color: var(--accent-strong);
+}
+
+.modern-list .chip[aria-pressed='true'] {
+  border-bottom-color: var(--accent);
+  background: none;
+  color: var(--accent-strong);
+}
+
+/* 分頁籤後面的筆數：小方塊，顏色跟著狀態 */
+.modern-list .chip span {
+  min-width: 24px;
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  background: var(--accent-soft);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.modern-list .chip.ACTIVE span {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.modern-list .chip.PENDING_APPROVAL span {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.modern-list .chip.RETURNED span {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.modern-list .chip.group-start {
+  margin-left: 0;
+}
+
+.modern-list .chip.group-start::before {
+  top: 14px;
+  bottom: 12px;
+  left: -13px;
+}
+
+/* 操作直接排成圖示按鈕 */
+.direct-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.direct-actions .icon-btn.is-danger {
+  color: var(--danger);
+}
+
+.direct-actions .icon-btn.is-danger:hover {
+  background: var(--danger-soft);
+}
+
+.modern-list .table .actions-col.direct {
+  width: 100px;
+  text-align: left;
+}
+
+/* 新版面的字：欄位名稱用一般字體、放大加粗；內文 14px，編號與日期的等寬字稍微加粗，第二行小字放大一點 */
+.modern-list .table th {
+  padding-block: 11px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: var(--ink-2);
+}
+
+.modern-list .table td {
+  padding-block: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* 最後一列（包含只有一筆資料時）下面也畫線，和下方的空白分開 */
+.modern-list .table tbody tr:last-child td {
+  border-bottom: 1px solid var(--line);
+}
+
+/* 「載入中」和「沒有資料」那一列不是資料，不畫線 */
+.modern-list .table tbody tr:last-child td.state {
+  border-bottom: 0;
+}
+
+.modern-list .table th {
+  border-bottom-color: var(--line);
+}
+
+.modern-list .table td.mono,
+.modern-list .table td.num {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.modern-list .table .sub {
+  margin-top: 2px;
+  font-size: 12.5px;
+}
+
+.modern-list .table :deep(.status) {
+  font-size: 12.5px;
+}
+
+.modern-list .pager :deep(.el-pagination) {
+  --el-pagination-font-size: 13px;
+}
+
+.modern-list .table .status-col {
+  width: 96px;
+}
+
+.modern-list .pager :deep(.el-pagination) {
+  width: 100%;
+}
+
+.modern-list .pager :deep(.el-pagination__total) {
+  margin-right: auto;
 }
 </style>

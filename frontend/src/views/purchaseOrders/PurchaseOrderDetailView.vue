@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, shallowRef } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import {
   cancelPurchaseOrder,
@@ -20,6 +20,7 @@ import ApprovalHistorySection from '@/components/approvals/ApprovalHistorySectio
 import ApprovalReturnNotice from '@/components/approvals/ApprovalReturnNotice.vue'
 import ApprovalReviewCard from '@/components/approvals/ApprovalReviewCard.vue'
 import PurchaseOrderFormDialog from '@/components/purchaseOrders/PurchaseOrderFormDialog.vue'
+import PurchaseRelatedDocumentDrawer from '@/components/purchaseOrders/PurchaseRelatedDocumentDrawer.vue'
 import { useAsync } from '@/composables/useAsync'
 import { formatFactor, unitLabel } from '@/config/companyItems'
 import { purchaseOrderActions, purchaseOrderSteps } from '@/config/purchaseOrders'
@@ -42,6 +43,17 @@ const isDraftLike = computed(() => ['DRAFT', 'RETURNED'].includes(po.value?.stat
 const steps = computed(() => (po.value ? purchaseOrderSteps(po.value) : []))
 const canViewOrders = authStore.hasPermission('SO_VIEW')
 const canViewReceipts = authStore.hasPermission('GOODS_RECEIPT_VIEW')
+
+// 關聯單據預覽：點來源銷售單或收貨編號，從右邊滑出抽屜看重點，不離開這張採購單。
+// 連結本身還是真的網址，所以按住 Cmd／Ctrl 點或用滑鼠中鍵，仍然可以另開分頁看完整單據。
+const router = useRouter()
+const relatedDocumentDrawer = ref(null)
+const hrefOf = (name, id) => router.resolve({ name, params: { id } }).href
+function openRelatedPreview(event, target) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  relatedDocumentDrawer.value?.open(target)
+}
 
 // 編輯對話框的選項（已啟用的供應商），按［編輯］時才取
 const { data: supplierPage, reload: loadSuppliers } = useAsync(
@@ -341,15 +353,25 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
                 </td>
                 <td>
                   <template v-if="l.source">
-                    <RouterLink
+                    <a
                       v-if="canViewOrders"
-                      :to="{ name: 'salesOrderDetail', params: { id: l.source.salesOrderId } }"
+                      :href="hrefOf('salesOrderDetail', l.source.salesOrderId)"
                       class="doc-link mono"
+                      aria-haspopup="dialog"
+                      :aria-label="`預覽銷售單 ${l.source.salesOrderNumber} 第 ${l.source.salesOrderLineNo} 行`"
+                      @click="
+                        openRelatedPreview($event, {
+                          type: 'salesOrder',
+                          id: l.source.salesOrderId,
+                          number: l.source.salesOrderNumber,
+                          lineNo: l.source.salesOrderLineNo,
+                        })
+                      "
                     >
                       {{ l.source.salesOrderNumber }}
-                    </RouterLink>
+                    </a>
                     <span v-else class="mono">{{ l.source.salesOrderNumber }}</span>
-                    <span class="sub">第 {{ l.source.salesOrderLineNo }} 行</span>
+                    <span class="sub mono">#{{ l.source.salesOrderLineNo }}</span>
                   </template>
                   <template v-else>一般補庫</template>
                 </td>
@@ -386,94 +408,125 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
         </div>
       </section>
 
-      <!-- 收貨進度與收貨紀錄：核准後才有，數量皆為庫存基準單位，只有合格數量算收貨 -->
-      <section v-if="po.approvedAt" class="card" aria-labelledby="receive-title">
-        <div class="card-head">
-          <h3 id="receive-title"><AppIcon name="inbound" />收貨進度</h3>
-          <div class="head-tools">
-            <button v-if="actions.cancel" type="button" class="btn" @click="open('cancel')">
-              <span class="lead"><AppIcon name="trash" :size="15" />取消 PO</span>
-            </button>
-            <button v-if="actions.closeShort" type="button" class="btn" @click="open('closeShort')">
-              <span class="lead"><AppIcon name="check" :size="15" />短收結案</span>
-            </button>
+      <!-- 收貨進度與收貨紀錄：核准後才有，左右並排（窄螢幕改上下排）。數量皆為庫存基準單位，只有合格數量算收貨 -->
+      <div v-if="po.approvedAt" class="card receiving">
+        <section class="receiving-panel" aria-labelledby="receive-title">
+          <div class="card-head">
+            <h3 id="receive-title"><AppIcon name="inbound" />收貨進度</h3>
+            <div class="head-tools">
+              <button v-if="actions.cancel" type="button" class="btn" @click="open('cancel')">
+                <span class="lead"><AppIcon name="trash" :size="15" />取消 PO</span>
+              </button>
+              <button
+                v-if="actions.closeShort"
+                type="button"
+                class="btn"
+                @click="open('closeShort')"
+              >
+                <span class="lead"><AppIcon name="check" :size="15" />短收結案</span>
+              </button>
+            </div>
           </div>
-        </div>
-        <div class="table-wrap">
-          <table class="table receive-table">
-            <caption class="sr-only">
-              每筆明細的收貨進度
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">#</th>
-                <th scope="col">商品</th>
-                <th scope="col" class="num">訂購</th>
-                <th scope="col" class="num">已收（合格）</th>
-                <th scope="col" class="num">已取消</th>
-                <th scope="col" class="num">未到貨</th>
-                <th scope="col">明細狀態</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="l in po.lines" :key="l.id">
-                <td class="mono">{{ l.lineNo }}</td>
-                <td class="mono">{{ l.itemCode }}</td>
-                <td class="num mono">{{ qty(l.baseQty) }}</td>
-                <td class="num mono">{{ qty(l.acceptedBaseQty) }}</td>
-                <td class="num mono">{{ qty(l.cancelledBaseQty) }}</td>
-                <td class="num mono">{{ qty(l.openBaseQty) }}</td>
-                <td><StatusTag map="poLine" :code="l.status" /></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p class="receive-note">數量為庫存基準單位，只有合格數量算收貨</p>
+          <div class="table-wrap">
+            <table class="table receive-table">
+              <caption class="sr-only">
+                每筆明細的收貨進度
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">#</th>
+                  <th scope="col">商品</th>
+                  <th scope="col" class="num">訂購</th>
+                  <th scope="col" class="num">已收（合格）</th>
+                  <th scope="col" class="num">已取消</th>
+                  <th scope="col" class="num">未到貨</th>
+                  <th scope="col">明細狀態</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="l in po.lines" :key="l.id">
+                  <td class="mono">{{ l.lineNo }}</td>
+                  <td class="mono">{{ l.itemCode }}</td>
+                  <td class="num mono">{{ qty(l.baseQty) }}</td>
+                  <td class="num mono">{{ qty(l.acceptedBaseQty) }}</td>
+                  <td class="num mono">{{ qty(l.cancelledBaseQty) }}</td>
+                  <td class="num mono">{{ qty(l.openBaseQty) }}</td>
+                  <td><StatusTag map="poLine" :code="l.status" /></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="receive-note">數量為庫存基準單位，只有合格數量算收貨</p>
+        </section>
 
-        <h4 class="receipt-title"><AppIcon name="list" :size="16" />收貨紀錄</h4>
-        <div class="table-wrap">
-          <table class="table">
-            <caption class="sr-only">
-              這張採購單的收貨紀錄
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">收貨編號</th>
-                <th scope="col">到貨日</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="r in po.receipts" :key="r.id">
-                <td>
-                  <RouterLink
-                    v-if="canViewReceipts"
-                    :to="{ name: 'goodsReceiptDetail', params: { id: r.id } }"
-                    class="doc-link mono"
-                  >
-                    {{ r.receiptNumber }}
-                  </RouterLink>
-                  <span v-else class="mono">{{ r.receiptNumber }}</span>
-                </td>
-                <td class="mono">{{ formatDate(r.receivedDate) }}</td>
-              </tr>
-              <tr v-if="!po.receipts.length">
-                <td colspan="2" class="state">還沒有收貨紀錄</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <section class="receiving-panel receipts-panel" aria-labelledby="receipts-title">
+          <div class="card-head">
+            <h3 id="receipts-title"><AppIcon name="list" />收貨紀錄</h3>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <caption class="sr-only">
+                這張採購單的收貨紀錄
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">收貨編號</th>
+                  <th scope="col">到貨日</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="r in po.receipts" :key="r.id">
+                  <td>
+                    <a
+                      v-if="canViewReceipts"
+                      :href="hrefOf('goodsReceiptDetail', r.id)"
+                      class="doc-link mono"
+                      aria-haspopup="dialog"
+                      :aria-label="`預覽收貨單 ${r.receiptNumber}`"
+                      @click="
+                        openRelatedPreview($event, {
+                          type: 'goodsReceipt',
+                          id: r.id,
+                          number: r.receiptNumber,
+                        })
+                      "
+                    >
+                      {{ r.receiptNumber }}
+                    </a>
+                    <span v-else class="mono">{{ r.receiptNumber }}</span>
+                  </td>
+                  <td class="mono">{{ formatDate(r.receivedDate) }}</td>
+                </tr>
+                <tr v-if="!po.receipts.length">
+                  <td colspan="2" class="state">還沒有收貨紀錄</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section class="card detail-tabs" aria-label="核准紀錄">
+        <el-tabs model-value="history">
+          <el-tab-pane label="核准紀錄" name="history">
+            <div class="history-pane">
+              <ApprovalHistorySection
+                ref="historySection"
+                accordion
+                target-type="PURCHASE_ORDER"
+                :target-id="po.id"
+                :created-at="po.createdAt"
+              />
+            </div>
+          </el-tab-pane>
+        </el-tabs>
       </section>
-
-      <ApprovalHistorySection
-        ref="historySection"
-        target-type="PURCHASE_ORDER"
-        :target-id="po.id"
-        :created-at="po.createdAt"
-      />
     </template>
 
     <p v-else-if="isLoading" class="card state">載入中…</p>
   </div>
+
+  <PurchaseRelatedDocumentDrawer ref="relatedDocumentDrawer" :units="units ?? []" />
 
   <PurchaseOrderFormDialog
     ref="formDialog"
@@ -526,14 +579,18 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 .page-head {
   min-height: var(--bar-h);
-  padding: 2px var(--tools-w) 0 4px;
+  padding: 0 var(--tools-w) 0 4px;
 }
 
+/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding-top: 12px;
+  font-size: 15px;
   color: var(--ink-3);
 }
 
@@ -552,7 +609,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 4px;
+  margin-top: 8px;
   font-size: 24px;
   font-weight: 800;
   color: var(--accent-strong);
@@ -568,7 +625,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
@@ -853,15 +910,55 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   justify-content: center;
 }
 
-.receipt-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 16px 8px;
-  border-top: 1px solid var(--line-soft);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink);
+/* 收貨進度｜收貨紀錄：左右 3:2，中間一條分隔線；窄螢幕改上下排 */
+.receiving {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.receiving-panel {
+  min-width: 0;
+  padding-bottom: 14px;
+}
+
+.receipts-panel {
+  border-left: 1px solid var(--line);
+}
+
+/* 兩張表格左右各縮一樣的距離：欄位橫條短一點，不會在中間連成一條，兩邊留白也對稱 */
+.receiving .table-wrap {
+  margin: 0 20px;
+}
+
+/* 說明文字的右邊對齊表格右緣；下面的留白交給外層 */
+.receiving .receive-note {
+  padding-bottom: 0;
+}
+
+/* 兩邊的標題列一樣高（左邊有按鈕時會比較高） */
+.receiving .card-head {
+  min-height: 57px;
+}
+
+/* 分頁籤卡片：分頁籤列貼齊卡片上緣，核准紀錄是風琴式（一輪一列，點開看經過與意見） */
+.detail-tabs :deep(.el-tabs__header) {
+  margin: 0;
+  padding: 0 20px;
+}
+
+.history-pane {
+  padding: 14px 20px 10px;
+}
+
+@media (max-width: 1100px) {
+  .receiving {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .receipts-panel {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
 }
 
 .state {

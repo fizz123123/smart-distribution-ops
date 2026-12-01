@@ -1,6 +1,7 @@
 // 客戶料號與價格的顯示設定：清單設定、價格欄位、可用操作。
 import { formatFactor, unitLabel } from '@/config/companyItems'
-import { formatDate, formatMoney } from '@/utils/format'
+import { isEffectivePrice } from '@/utils/customerPriceDisplay'
+import { formatMoney } from '@/utils/format'
 
 // 價格文字，例如「捲 118.00」
 export const priceText = (price, units) =>
@@ -10,17 +11,17 @@ export const priceText = (price, units) =>
  * 清單「價格審核」欄：依這筆客戶料號的價格版本算出（代碼見 status.js 的 price）。
  * 後端取價順序：先找有效的客戶價格，沒有就用公司料號的標準售價，兩種都沒有訂單才不能送審。
  * 所以沒有客戶價格時，再看有沒有標準售價：有就灰字「用標準售價」，沒有才紅字提醒。
- * 「有效」只看後端的狀態與 expired，不和今天比日期。
+ * 「有效」只看後端的狀態與效期狀態（effectiveState），不和今天比日期。
  * @param standardPrices 這個公司料號生效中的標準售價；null 代表沒有查看權限、不知道
  */
 export function priceReviewOf(mapping, prices, standardPrices = null) {
   if (mapping.status !== 'ACTIVE') return 'INACTIVE_MAPPING'
-  const hasActive = prices.some((p) => p.status === 'ACTIVE' && !p.expired)
+  const hasActive = prices.some(isEffectivePrice)
   const hasPending = prices.some((p) => p.status === 'PENDING_REVIEW')
   if (hasActive) return hasPending ? 'ACTIVE_WITH_PENDING' : 'ACTIVE'
   if (hasPending) return 'PENDING_REVIEW'
   if (standardPrices === null) return 'NO_CUSTOMER_PRICE'
-  return standardPrices.some((p) => !p.expired) ? 'STANDARD' : 'NONE'
+  return standardPrices.some(isEffectivePrice) ? 'STANDARD' : 'NONE'
 }
 
 // 清單用的顯示列：一個計價單位一列，還沒有價格時也佔一列（搜尋只比對字串欄位，所以把客戶與公司料號攤平）
@@ -56,7 +57,10 @@ export const toMappingRows = (mapping, prices, units, standardPrices = null) => 
       ...base,
       pricingUnit,
       unit: unitLabel(units, pricingUnit),
-      unitPrice: sameUnit.find((p) => p.status === 'ACTIVE')?.unitPriceExcludingTax ?? null,
+      unitPrice: sameUnit.find(isEffectivePrice)?.unitPriceExcludingTax ?? null,
+      // 還沒有生效價格、只有待覆核的新單位：清單顯示送審中的金額，旁邊的「待覆核」說明它還沒生效
+      pendingPrice:
+        sameUnit.find((p) => p.status === 'PENDING_REVIEW')?.unitPriceExcludingTax ?? null,
       priceReview: priceReviewOf(mapping, sameUnit, standardOf(pricingUnit)),
     }
   })
@@ -69,6 +73,11 @@ export const customerItemMappingsList = {
   primaryAction: '新增客戶料號',
   statusMap: 'master',
   paged: true, // 分頁、搜尋、狀態交給後端（一個分頁籤一個狀態）
+  // 新版面（ListPage 的 config.modern）：底線分頁籤、卡片撐滿畫面高度；操作直接排成圖示
+  modern: true,
+  directActions: true,
+  keepPaginationVisible: true,
+  paginationUnit: '個客戶料號', // 一個客戶料號可能拆成多列（一個單位一列），總數算的是客戶料號
   tabs: [
     { label: '全部' },
     { label: '啟用', status: 'ACTIVE', groupStart: true },
@@ -110,57 +119,6 @@ export function pricingUnitOptions(item, units) {
   ]
 }
 
-/**
- * 價格歷史的進度條：建立 → 覆核 → 生效 → 截止（撤銷時最後一格改成撤銷）。
- * 每一格的樣子只看後端給的狀態、日期與 expired，不和今天比日期；生效日在未來時，看日期就知道還沒到。
- * tone：done 已完成、todo 還沒到、danger 駁回或撤銷、muted 已過期或不適用
- */
-export function priceSteps(price) {
-  const { status } = price
-  const created = { label: '建立', date: formatDate(price.createdAt), tone: 'done' }
-
-  let review = { label: '覆核', date: formatDate(price.reviewedAt), tone: 'done' }
-  if (status === 'PENDING_REVIEW') review = { label: '覆核', date: '待覆核', tone: 'todo' }
-  if (status === 'REJECTED')
-    review = { label: '駁回', date: formatDate(price.reviewedAt), tone: 'danger' }
-
-  let start = { label: '生效', date: formatDate(price.effectiveFrom), tone: 'done' }
-  if (status === 'PENDING_REVIEW') {
-    start = {
-      label: '生效',
-      date: price.effectiveFrom ? formatDate(price.effectiveFrom) : '核准當天',
-      tone: 'todo',
-    }
-  }
-  if (status === 'REJECTED') start = { label: '生效', date: '—', tone: 'muted' }
-
-  let end = {
-    label: '截止',
-    date: price.effectiveTo ? formatDate(price.effectiveTo) : '不限期',
-    tone: 'todo',
-  }
-  if (status === 'REPLACED') end = { ...end, tone: 'done' }
-  if (status === 'ACTIVE' && price.expired)
-    end = { ...end, date: `${end.date} 已過期`, tone: 'muted' }
-  if (status === 'REVOKED')
-    end = { label: '撤銷', date: formatDate(price.revokedAt), tone: 'danger' }
-  if (status === 'REJECTED') end = { label: '截止', date: '—', tone: 'muted' }
-
-  const steps = [created, review, start, end]
-  const [at, color] = CURRENT_STEP[status]?.(price) ?? []
-  if (steps[at]) steps[at] = { ...steps[at], current: color }
-  return steps
-}
-
-// 最新狀態落在哪一格、用什麼顏色標出來（顏色和狀態標籤一致）：[第幾格, 顏色]
-const CURRENT_STEP = {
-  PENDING_REVIEW: () => [1, 'warning'],
-  REJECTED: () => [1, 'danger'],
-  ACTIVE: (price) => (price.expired ? [3, 'neutral'] : [2, 'success']),
-  REPLACED: () => [3, 'neutral'],
-  REVOKED: () => [3, 'danger'],
-}
-
 // 價格歷史的「備註」：撤銷原因，或駁回後的提醒
 export function priceNote(price) {
   if (price.status === 'REVOKED') return `撤銷原因：${price.revokeReason ?? '—'}`
@@ -169,7 +127,7 @@ export function priceNote(price) {
 }
 
 /**
- * 客戶料號在目前狀態下、目前使用者能做哪些操作（MDM-03）。清單的「⋯」選單和詳情頁共用。
+ * 客戶料號在目前狀態下、目前使用者能做哪些操作（MDM-03）。清單每一列的操作按鈕和詳情頁共用。
  * 依後端規則：草稿與退回可修改、可送審；啟用後三個欄位都鎖定，只能停用；停用中可重新啟用。
  * 價格：客戶料號啟用中才能新增；撤銷只限業務主管。
  */
@@ -190,7 +148,7 @@ export function customerItemMappingActions(mapping, authStore) {
   }
 }
 
-// 清單「⋯」選單的項目
+// 清單每一列的操作按鈕
 export function customerItemMappingMenuItems(mapping, authStore) {
   const actions = customerItemMappingActions(mapping, authStore)
   return [

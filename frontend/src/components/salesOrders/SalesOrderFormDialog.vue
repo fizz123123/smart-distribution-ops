@@ -1,14 +1,21 @@
 <script setup>
-import { computed, reactive, ref, shallowRef } from 'vue'
+import { computed, reactive, ref, shallowRef, watch } from 'vue'
 
+import { fetchApplicablePrice } from '@/api/applicablePrices'
 import { fetchCompanyItem } from '@/api/companyItems'
 import { fetchCustomerItemMappings } from '@/api/customerItemMappings'
-import { fetchCustomerPrices } from '@/api/customerPrices'
-import { createSalesOrder, submitSalesOrder, updateSalesOrder } from '@/api/salesOrders'
+import {
+  createSalesOrder,
+  fetchResponsibleSalesOptions,
+  submitSalesOrder,
+  updateSalesOrder,
+} from '@/api/salesOrders'
 import SalesOrderLinesEditor from '@/components/salesOrders/SalesOrderLinesEditor.vue'
+import { useAsync } from '@/composables/useAsync'
 import { formatFactor, unitLabel } from '@/config/companyItems'
 import { DELIVERY_METHOD_LABELS, decimalsOf } from '@/config/salesOrders'
 import { useAuthStore } from '@/stores/auth'
+import { todayDate } from '@/utils/format'
 
 // 新增／編輯銷售訂單對話框（SAL-01、SAL-02）。父元件用 ref 呼叫 openCreate()／openEdit(order)，儲存成功後收到 saved 事件。
 // 草稿只要求客戶；交貨資料與明細可以之後再補，送審時後端才檢查是否完整。
@@ -25,6 +32,7 @@ const authStore = useAuthStore()
 const emptyForm = () => ({
   customerId: null,
   customerOrderNumber: '',
+  orderDate: todayDate(), // 訂單日期：後端依這一天取價，預設今天、不能是未來
   responsibleSalesUserId: null,
   requestedDeliveryDate: null,
   deliveryMethod: 'DELIVERY',
@@ -43,9 +51,63 @@ const isSubmitting = ref(false)
 const error = shallowRef(null)
 const lineMessage = ref('')
 
-// 這位客戶可下單的客戶料號（啟用中），每筆附可用單位、換算與生效價格
+// 這位客戶可下單的客戶料號（啟用中），每筆附可用單位與換算；價格另外依訂單日期向後端查
 const itemOptions = shallowRef([])
 const isLoadingItems = ref(false)
+
+// 每一行的價格：選好客戶料號與單位後，向後端查訂單日期那一天適用的價格（GET /prices/applicable）。
+// 後端先找客戶價格，沒有才用標準售價；單價能不能改也由後端決定（unitPriceEditable）。
+// 同一組「客戶料號＋單位＋訂單日期」只查一次，結果放在 priceResults：
+//   { status: 'loading' | 'ready' | 'error', current, error }，current 是 null 代表那一天沒有價格
+const priceResults = reactive(new Map())
+// 訂單日期是未來時後端不給取價，所以不查
+const priceKeyOf = (row) =>
+  row.customerItemMappingId && row.unit && form.orderDate && form.orderDate <= todayDate()
+    ? `${row.customerItemMappingId}|${row.unit}|${form.orderDate}`
+    : ''
+const priceOf = (row) => priceResults.get(priceKeyOf(row)) ?? null
+
+async function loadPrice(row) {
+  const key = priceKeyOf(row)
+  if (!key || priceResults.has(key)) return
+  priceResults.set(key, { status: 'loading', current: null, error: null })
+  try {
+    const result = await fetchApplicablePrice({
+      customerItemMappingId: row.customerItemMappingId,
+      unit: row.unit,
+      date: form.orderDate,
+    })
+    priceResults.set(key, { status: 'ready', current: result.current, error: null })
+  } catch (e) {
+    priceResults.set(key, { status: 'error', current: null, error: e })
+  }
+}
+
+// 明細的客戶料號、單位或訂單日期一變，就補查還沒查過的價格
+watch(
+  () => form.lines.map(priceKeyOf).join(','),
+  () => form.lines.forEach(loadPrice),
+)
+// 客戶價格不能改單價：查到是客戶價格（或沒有價格）時，把這一行原本填的單價清掉，免得送審被後端擋
+watch(
+  () => form.lines.map((row) => `${priceKeyOf(row)}:${priceOf(row)?.status}`).join(','),
+  () => {
+    for (const row of form.lines) {
+      const result = priceOf(row)
+      if (result?.status === 'ready' && !result.current?.unitPriceEditable) {
+        row.requestedUnitPrice = undefined
+      }
+    }
+  },
+)
+
+// 使用者改了訂單日期：底價可能不同，已經調過的單價不再適用，全部清掉重新帶入
+function changeOrderDate() {
+  form.lines.forEach((row) => (row.requestedUnitPrice = undefined))
+}
+const isFutureDate = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}` >
+  todayDate()
 
 // 送出中不能關閉
 const open = computed({
@@ -56,15 +118,34 @@ const open = computed({
   },
 })
 
-// 負責業務：預設是建立者本人。可以指定的業務名單目前沒有 API，先只列自己（待確認）
+// 負責業務：名單由後端提供（啟用中的業務，GET /sales-orders/responsible-sales-options），開啟表單時才查。
+// 不指定時後端會用建立者；建立者不是業務時必須指定（12 號文件）。不合規定時後端回 SO_RESPONSIBLE_SALES_INVALID。
+const {
+  data: salesUsers,
+  isLoading: isLoadingSales,
+  error: salesError,
+  reload: loadSalesOptions,
+} = useAsync(fetchResponsibleSalesOptions, { immediate: false })
+// 編輯時，原本指派的人如果已經不在名單裡（例如帳號停用），仍然列出來但不能再選，避免一打開就被換掉
 const salesOptions = computed(() => {
-  const me = authStore.user ? [{ id: authStore.user.id, name: authStore.user.name }] : []
+  const users = salesUsers.value ?? []
   const current = order.value?.responsibleSales
-  return current && current.id !== authStore.user?.id ? [current, ...me] : me
+  return current && !users.some((u) => u.id === current.id)
+    ? [{ ...current, disabled: true }, ...users]
+    : users
 })
 
 const rules = {
   customerId: [{ required: true, message: '請選擇客戶', trigger: 'change' }],
+  // 後端規定訂單日期不能是未來（SO_ORDER_DATE_INVALID），可以是過去（補登的訂單）；今天以台北時間為準
+  orderDate: [
+    { required: true, message: '請選擇訂單日期', trigger: 'change' },
+    {
+      validator: (rule, value, callback) =>
+        value && value > todayDate() ? callback(new Error('訂單日期不能是未來的日期')) : callback(),
+      trigger: 'change',
+    },
+  ],
 }
 
 // 後端回的 fieldErrors 顯示在對應欄位下方
@@ -76,18 +157,17 @@ async function loadItemOptions(customerId) {
   if (!customerId) return
   isLoadingItems.value = true
   try {
-    const [mappingPage, pricePage] = await Promise.all([
-      fetchCustomerItemMappings({ customerId, status: 'ACTIVE', page: 0, size: 100 }),
-      fetchCustomerPrices({ status: 'ACTIVE', page: 0, size: 100 }),
-    ])
+    const mappingPage = await fetchCustomerItemMappings({
+      customerId,
+      status: 'ACTIVE',
+      page: 0,
+      size: 100,
+    })
     // 可用單位＝庫存基準單位＋已設定換算的單位，要查公司料號詳情
     const itemIds = [...new Set(mappingPage.content.map((m) => m.companyItem.id))]
     const items = await Promise.all(itemIds.map((id) => fetchCompanyItem(id)))
     itemOptions.value = mappingPage.content.map((m) => {
       const item = items.find((i) => i.id === m.companyItem.id)
-      const priceOf = (unit) =>
-        pricePage.content.find((p) => p.customerItemMappingId === m.id && p.pricingUnit === unit)
-          ?.unitPriceExcludingTax ?? null
       // 基準單位在最前面，不顯示換算；其他單位附「1 單位＝多少基準單位」，例如箱的 factorText 是「50 支」
       const baseText = unitLabel(props.units, item.baseUnit)
       const conversions = [
@@ -103,7 +183,6 @@ async function loadItemOptions(customerId) {
           value: unit,
           label: unitLabel(props.units, unit),
           factorText,
-          price: priceOf(unit) == null ? null : Number(priceOf(unit)),
         })),
       }
     })
@@ -129,19 +208,33 @@ function changeCustomer(customerId) {
 
 function openCreate() {
   order.value = null
-  Object.assign(form, emptyForm(), { responsibleSalesUserId: authStore.user?.id ?? null })
+  priceResults.clear() // 每次開啟都重新查價格，不用上一次的結果
+  Object.assign(form, emptyForm())
   itemOptions.value = []
   error.value = null
   lineMessage.value = ''
   isOpen.value = true
+  // 名單查到後，自己在名單裡（自己是業務）就先選自己；使用者已經選了別人就不動
+  loadSalesOptions().then(() => {
+    const me = authStore.user?.id
+    if (
+      !order.value &&
+      !form.responsibleSalesUserId &&
+      salesOptions.value.some((u) => u.id === me)
+    ) {
+      form.responsibleSalesUserId = me
+    }
+  })
 }
 
 function openEdit(target) {
   order.value = target
+  priceResults.clear()
   Object.assign(form, {
     customerId: target.customer.id,
     customerOrderNumber: target.customerOrderNumber ?? '',
-    responsibleSalesUserId: target.responsibleSales?.id ?? authStore.user?.id ?? null,
+    orderDate: target.orderDate,
+    responsibleSalesUserId: target.responsibleSales?.id ?? null,
     requestedDeliveryDate: target.requestedDeliveryDate,
     deliveryMethod: target.deliveryMethod ?? 'DELIVERY',
     deliveryAddress: target.deliveryAddress ?? '',
@@ -152,15 +245,21 @@ function openEdit(target) {
       customerItemMappingId: l.customerItemMappingId,
       quantity: Number(l.quantity),
       unit: l.unit,
+      // 業務之前填的單價；沒填過（用底價）就是空的
+      requestedUnitPrice: l.requestedUnitPrice == null ? undefined : Number(l.requestedUnitPrice),
+      // 這一行自己填的交期；沿用表頭的就是空的
+      requestedDeliveryDate: l.requestedDeliveryDate ?? null,
     })),
   })
   error.value = null
   lineMessage.value = ''
   isOpen.value = true
   loadItemOptions(target.customer.id)
+  loadSalesOptions()
 }
 
-// 明細檢查：每列都要選料號、數量大於 0 且小數位符合單位、單位必填；同料號同單位只能一列（後端仍會再驗證）
+// 明細檢查：每列都要選料號、數量大於 0 且小數位符合單位、單位必填；
+// 同料號、同單位、同交期只能一列（交期不同可以分開，沒填交期的用表頭的要求交期比對；後端仍會再驗證）
 function checkLines() {
   const seen = new Set()
   for (const [i, l] of form.lines.entries()) {
@@ -174,8 +273,9 @@ function checkLines() {
         ? `${no}「${unitLabel(props.units, l.unit)}」最多 ${decimals} 位小數`
         : `${no}「${unitLabel(props.units, l.unit)}」不能有小數`
     }
-    const key = `${l.customerItemMappingId}-${l.unit}`
-    if (seen.has(key)) return `${no}與前面的料號、單位重複，請合併成一行`
+    const deliveryDate = l.requestedDeliveryDate || form.requestedDeliveryDate || ''
+    const key = `${l.customerItemMappingId}-${l.unit}-${deliveryDate}`
+    if (seen.has(key)) return `${no}與前面的料號、單位、交期都相同，請合併成一行`
     seen.add(key)
   }
   return ''
@@ -187,7 +287,8 @@ const isDelivery = computed(() => form.deliveryMethod === 'DELIVERY')
 const payload = () => ({
   customerId: form.customerId,
   customerOrderNumber: orNull(form.customerOrderNumber),
-  responsibleSalesUserId: form.responsibleSalesUserId,
+  orderDate: form.orderDate,
+  responsibleSalesUserId: form.responsibleSalesUserId || null,
   requestedDeliveryDate: form.requestedDeliveryDate || null,
   deliveryMethod: form.deliveryMethod,
   // 客戶自取不需要交貨地點與收貨聯絡資訊
@@ -199,6 +300,10 @@ const payload = () => ({
     customerItemMappingId: l.customerItemMappingId,
     quantity: Number(l.quantity),
     unit: l.unit,
+    // 沒有調整單價就不送，後端會用底價
+    requestedUnitPrice: l.requestedUnitPrice ?? null,
+    // 沒填就不送，後端沿用表頭的要求交期
+    requestedDeliveryDate: l.requestedDeliveryDate || null,
   })),
 })
 
@@ -212,14 +317,9 @@ async function save(submitAfterSave) {
   const created = !order.value
   let saved
   try {
-    // 修改是整份取代，訂單日期必填；表單還沒有這個欄位，先沿用原本的日期
     saved = created
       ? await createSalesOrder(payload())
-      : await updateSalesOrder(order.value.id, {
-          ...payload(),
-          orderDate: order.value.orderDate,
-          version: order.value.version,
-        })
+      : await updateSalesOrder(order.value.id, { ...payload(), version: order.value.version })
   } catch (e) {
     error.value = e
     isSubmitting.value = false
@@ -246,7 +346,7 @@ defineExpose({ openCreate, openEdit })
 <template>
   <el-dialog
     v-model="open"
-    width="900px"
+    width="1040px"
     :close-on-click-modal="!isSubmitting"
     :close-on-press-escape="!isSubmitting"
     :show-close="!isSubmitting"
@@ -299,12 +399,31 @@ defineExpose({ openCreate, openEdit })
         <div class="help">只能選已啟用的客戶；換客戶會清空明細。</div>
       </el-form-item>
 
-      <el-form-item for="so-sales" :error="fieldErrorOf('responsibleSalesUserId')">
-        <template #label>負責業務<span class="pending-tag">待確認</span></template>
-        <el-select id="so-sales" v-model="form.responsibleSalesUserId" style="width: 100%">
-          <el-option v-for="u in salesOptions" :key="u.id" :label="u.name" :value="u.id" />
+      <el-form-item label="負責業務" for="so-sales" :error="fieldErrorOf('responsibleSalesUserId')">
+        <el-select
+          id="so-sales"
+          v-model="form.responsibleSalesUserId"
+          filterable
+          clearable
+          placeholder="不指定時由建立者負責"
+          :loading="isLoadingSales"
+          style="width: 100%"
+        >
+          <el-option
+            v-for="u in salesOptions"
+            :key="u.id"
+            :label="u.name"
+            :value="u.id"
+            :disabled="u.disabled"
+          />
         </el-select>
-        <div class="help">目前只能選自己；可以指定的業務名單還在確認中。</div>
+        <div v-if="salesError" class="field-error" role="alert">
+          {{ salesError.message }}
+          <button type="button" class="link-btn" @click="loadSalesOptions">重新載入</button>
+        </div>
+        <div v-else class="help">
+          可以選啟用中的業務；不指定時由建立者負責，建立者不是業務時必須指定。
+        </div>
       </el-form-item>
 
       <el-form-item for="so-order-number" :error="fieldErrorOf('customerOrderNumber')">
@@ -312,8 +431,28 @@ defineExpose({ openCreate, openEdit })
         <el-input id="so-order-number" v-model="form.customerOrderNumber" maxlength="50" />
       </el-form-item>
 
+      <el-form-item
+        label="訂單日期"
+        prop="orderDate"
+        for="so-order-date"
+        :error="fieldErrorOf('orderDate')"
+      >
+        <el-date-picker
+          id="so-order-date"
+          v-model="form.orderDate"
+          type="date"
+          value-format="YYYY-MM-DD"
+          placeholder="選擇日期"
+          :clearable="false"
+          :disabled-date="isFutureDate"
+          style="width: 100%"
+          @change="changeOrderDate"
+        />
+        <div class="help">明細的價格依這一天取價，不能選未來的日期。</div>
+      </el-form-item>
+
       <el-form-item for="so-date" :error="fieldErrorOf('requestedDeliveryDate')">
-        <template #label>要求交期<span class="opt">送審時必填</span></template>
+        <template #label>要求交期<span class="opt">整張訂單共用</span></template>
         <el-date-picker
           id="so-date"
           v-model="form.requestedDeliveryDate"
@@ -322,9 +461,10 @@ defineExpose({ openCreate, openEdit })
           placeholder="選擇日期"
           style="width: 100%"
         />
+        <div class="help">明細沒有另外填交期的行會沿用這個日期；送審時每一行都要有交期。</div>
       </el-form-item>
 
-      <el-form-item label="交貨方式" class="full">
+      <el-form-item label="交貨方式">
         <el-radio-group v-model="form.deliveryMethod">
           <el-radio v-for="(label, value) in DELIVERY_METHOD_LABELS" :key="value" :value="value">
             {{ label }}
@@ -355,11 +495,13 @@ defineExpose({ openCreate, openEdit })
       <el-form-item class="full">
         <template #label>明細<span class="opt">送審時至少一行</span></template>
         <div class="help top">
-          單價是目前生效的未稅價格，僅供參考；送審時以當下生效價格保存，核准後不受之後調價影響。
+          單價依訂單日期帶入：客戶價格不能修改；沒有客戶價格時帶入標準售價，可以往上調整、不能低於帶入的價格。送審時保存，核准後不受之後調價影響。
         </div>
         <SalesOrderLinesEditor
           v-model="form.lines"
           :item-options="itemOptions"
+          :price-of="priceOf"
+          :header-delivery-date="form.requestedDeliveryDate ?? ''"
           :loading="isLoadingItems"
           :disabled="isSubmitting || !form.customerId"
         />
@@ -426,14 +568,18 @@ defineExpose({ openCreate, openEdit })
 }
 
 /* 還沒定案的欄位 */
-.pending-tag {
+.link-btn {
   margin-left: 8px;
-  padding: 1px 8px;
-  border-radius: var(--r-xs);
-  background: var(--warning-soft);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--warning);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.link-btn:hover {
+  text-decoration: underline;
 }
 
 .help {
