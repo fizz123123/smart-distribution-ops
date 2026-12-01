@@ -123,7 +123,7 @@ const STATS = [
     <template v-else-if="balance">
       <header class="page-head">
         <nav class="crumb" aria-label="頁面位置">
-          <RouterLink :to="{ name: 'inventory' }">庫存管理</RouterLink>
+          <RouterLink :to="{ name: 'inventory' }">庫存查詢</RouterLink>
           <span aria-hidden="true">›</span>
           <span aria-current="page">商品庫存</span>
         </nav>

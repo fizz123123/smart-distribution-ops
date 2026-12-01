@@ -1,6 +1,5 @@
 // 客戶料號與價格的顯示設定：清單設定、價格欄位、可用操作。
 import { formatFactor, unitLabel } from '@/config/companyItems'
-import { by } from '@/utils/filters'
 import { formatMoney } from '@/utils/format'
 
 // 價格文字，例如「捲 118.00」
@@ -48,16 +47,17 @@ export const toMappingRows = (mapping, prices, units) => {
 export const customerItemMappingsList = {
   title: '客戶料號與價格',
   description: '建立客戶料號與公司料號的對應，啟用後再設定價格；都要經業務主管核准。',
-  searchPlaceholder: '客戶、客戶料號、公司料號或品名',
+  searchPlaceholder: '客戶料號、公司料號或品名',
   primaryAction: '新增客戶料號',
   statusMap: 'master',
+  paged: true, // 分頁、搜尋、狀態交給後端（一個分頁籤一個狀態）
   tabs: [
-    { label: '啟用', filter: by('status', 'ACTIVE') },
-    { label: '停用', filter: by('status', 'INACTIVE') },
-    { label: '草稿', filter: by('status', 'DRAFT'), groupStart: true },
-    { label: '待核准', filter: by('status', 'PENDING_APPROVAL') },
-    { label: '已退回', filter: by('status', 'RETURNED') },
-    { label: '全部', groupStart: true },
+    { label: '全部' },
+    { label: '啟用', status: 'ACTIVE', groupStart: true },
+    { label: '停用', status: 'INACTIVE' },
+    { label: '草稿', status: 'DRAFT', groupStart: true },
+    { label: '待核准', status: 'PENDING_APPROVAL' },
+    { label: '已退回', status: 'RETURNED' },
   ],
   columns: [
     { key: 'customerItemCode', label: '客戶料號', type: 'doc' },

@@ -16,7 +16,7 @@ import { useAuthStore } from '@/stores/auth'
 import { notify } from '@/utils/notify'
 
 // 客戶清單（MDM-01）：GET /api/v1/customers。
-// 一次取回（最多 100 筆），篩選與搜尋（編號、名稱、統編）由前端處理。
+// 分頁、搜尋（後端只比對編號、名稱）與狀態篩選都交給後端。
 // 點客戶編號進入詳情；「⋯」選單的規則和詳情頁共用 customerActions。
 const router = useRouter()
 const authStore = useAuthStore()
@@ -30,8 +30,8 @@ const config = {
   rowMenu: (row) => customerMenuItems(row, authStore),
 }
 
-async function loadCustomers() {
-  const page = await fetchCustomers({ page: 0, size: 100 })
+async function loadCustomers(params) {
+  const page = await fetchCustomers(params)
   return { ...page, content: page.content.map(toCustomerRow) }
 }
 

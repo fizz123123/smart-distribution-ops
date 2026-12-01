@@ -26,7 +26,6 @@ const { credentials, rules, isSubmitting, loginError, canSubmit, submitLogin } =
 
       <div v-if="loginError" class="error" role="alert">
         <b>{{ loginError.message }}</b>
-        <span v-if="loginError.traceId" class="mono">追蹤碼：{{ loginError.traceId }}</span>
       </div>
 
       <el-form

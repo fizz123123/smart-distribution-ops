@@ -9,9 +9,11 @@ import {
 } from '@/api/salesOrderCancellations'
 import AppIcon from '@/components/AppIcon.vue'
 import { formatFactor, unitLabel } from '@/config/companyItems'
-import { cancellableLines } from '@/config/salesOrders'
+import { decimalsOf } from '@/config/salesOrders'
 
-// 申請餘量取消對話框（SAL-03）。一律取消整張訂單的全部未出貨數量，只填原因；父元件用 ref 呼叫 open()。
+// 申請餘量取消對話框（SAL-03）。可以只取消部分：要取消的明細自己填數量（訂購單位），不填的不取消；父元件用 ref 呼叫 open()。
+// 後端沒有提供「可取消量」，前端不自己算：只列出後端給的已出貨、排定出貨、已取消給使用者參考，
+// 填太多由後端擋下並回覆上限（後端訊息的上限是庫存基準單位）。
 // 送出＝建立＋送審（兩支 API）。後端把已退回算成未完成的申請，所以重新申請時先撤回舊的那筆；
 // 上次送審失敗留下的草稿則更新同一筆再送審。
 const props = defineProps({
@@ -25,7 +27,8 @@ const emit = defineEmits(['saved', 'changed'])
 const isOpen = ref(false)
 const formRef = ref(null)
 const form = reactive({ reason: '' })
-const lines = ref([])
+const quantities = reactive({}) // 明細 id → 本次取消數量（訂購單位）
+const linesTouched = ref(false) // 按過送出才檢查有沒有填數量
 const isSubmitting = ref(false)
 const error = shallowRef(null)
 
@@ -49,16 +52,24 @@ const fieldErrorOf = (field) =>
 
 const statusOf = (status) => props.cancellations.find((c) => c.status === status)
 
+const lines = computed(() => props.order?.lines ?? [])
+const filledLines = computed(() => lines.value.filter((l) => Number(quantities[l.id]) > 0))
+const linesMissing = computed(() => linesTouched.value && !filledLines.value.length)
+
+// 上次送審失敗留下的草稿：帶回原因與數量
 function openDialog() {
-  form.reason = statusOf('DRAFT')?.reason ?? ''
-  lines.value = cancellableLines(props.order, props.units)
+  const draft = statusOf('DRAFT')
+  form.reason = draft?.reason ?? ''
+  for (const key of Object.keys(quantities)) delete quantities[key]
+  for (const l of draft?.lines ?? []) quantities[l.salesOrderLineId] = Number(l.quantity)
+  linesTouched.value = false
   error.value = null
   isOpen.value = true
 }
 
 const payload = () => ({
   reason: form.reason.trim(),
-  lines: lines.value.map((l) => ({ salesOrderLineId: l.id, quantity: l.cancellable })),
+  lines: filledLines.value.map((l) => ({ salesOrderLineId: l.id, quantity: quantities[l.id] })),
 })
 
 // 建立或更新，回傳準備送審的申請
@@ -77,8 +88,9 @@ async function saveRequest() {
 }
 
 async function submit() {
+  linesTouched.value = true
   const valid = await formRef.value?.validate().catch(() => false)
-  if (valid === false) return
+  if (valid === false || !filledLines.value.length) return
 
   isSubmitting.value = true
   error.value = null
@@ -109,7 +121,7 @@ defineExpose({ open: openDialog })
 <template>
   <el-dialog
     v-model="open"
-    width="680px"
+    width="820px"
     :close-on-click-modal="!isSubmitting"
     :close-on-press-escape="!isSubmitting"
     :show-close="!isSubmitting"
@@ -123,7 +135,8 @@ defineExpose({ open: openDialog })
     </template>
 
     <p class="note" role="note">
-      <AppIcon name="info" :size="15" />這張訂單所有未出貨的數量都會取消，核准後訂單結案。
+      <AppIcon name="info" :size="15" />
+      填寫要取消的數量，不取消的明細留空。已排定出貨的數量不能取消。
     </p>
 
     <div class="table-wrap">
@@ -137,24 +150,45 @@ defineExpose({ open: openDialog })
             <th scope="col">客戶料號</th>
             <th scope="col" class="num">訂購</th>
             <th scope="col" class="num">已出貨</th>
+            <th scope="col" class="num">排定出貨</th>
             <th scope="col" class="num">已取消</th>
-            <th scope="col" class="num">本次取消</th>
+            <th scope="col" class="num input-col">本次取消</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="l in lines" :key="l.id">
             <td class="mono">{{ l.lineNo }}</td>
             <td class="mono">{{ l.customerItemCode }}</td>
-            <td class="num mono">{{ formatFactor(l.quantity) }}</td>
-            <td class="num mono">{{ formatFactor(l.shipped) }}</td>
-            <td class="num mono">{{ formatFactor(l.cancelled) }}</td>
-            <td class="num mono total">
-              {{ formatFactor(l.cancellable) }} {{ unitLabel(units, l.unit) }}
+            <td class="num mono">{{ formatFactor(l.quantity) }} {{ unitLabel(units, l.unit) }}</td>
+            <td class="num mono">
+              {{ formatFactor(l.supply?.shippedQty ?? 0) }} {{ unitLabel(units, l.baseUnit) }}
+            </td>
+            <td class="num mono">
+              {{ formatFactor(l.supply?.deliveringQty ?? 0) }} {{ unitLabel(units, l.baseUnit) }}
+            </td>
+            <td class="num mono">
+              {{ formatFactor(l.supply?.cancelledQty ?? 0) }} {{ unitLabel(units, l.baseUnit) }}
+            </td>
+            <td class="num">
+              <span class="qty">
+                <el-input-number
+                  v-model="quantities[l.id]"
+                  :min="0"
+                  :precision="decimalsOf(units, l.unit)"
+                  :controls="false"
+                  :disabled="isSubmitting"
+                  :class="{ invalid: linesMissing }"
+                  :aria-label="`第 ${l.lineNo} 行取消數量`"
+                />
+                <span class="unit">{{ unitLabel(units, l.unit) }}</span>
+              </span>
             </td>
           </tr>
         </tbody>
       </table>
     </div>
+    <p class="hint">已出貨、排定出貨、已取消為庫存基準單位；本次取消以訂購單位填寫。</p>
+    <p v-if="linesMissing" class="field-error" role="alert">請至少填一行取消數量</p>
 
     <el-form
       ref="formRef"
@@ -178,7 +212,6 @@ defineExpose({ open: openDialog })
 
     <p v-if="error && !error.fieldErrors?.length" class="error" role="alert">
       {{ error.message }}
-      <span v-if="error.traceId" class="mono">（追蹤碼 {{ error.traceId }}）</span>
     </p>
 
     <template #footer>
@@ -227,8 +260,41 @@ defineExpose({ open: openDialog })
   white-space: nowrap;
 }
 
-.lines .total {
-  font-weight: 600;
+.lines .input-col {
+  width: 170px;
+}
+
+.qty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qty .el-input-number {
+  width: 110px;
+}
+
+.unit {
+  min-width: 24px;
+  font-size: 13px;
+  text-align: left;
+  color: var(--ink-2);
+}
+
+.invalid :deep(.el-input__wrapper) {
+  box-shadow: 0 0 0 1px var(--danger) inset;
+}
+
+.hint {
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+.field-error {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--danger);
 }
 
 .form {

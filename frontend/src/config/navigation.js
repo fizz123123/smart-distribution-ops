@@ -38,11 +38,26 @@ export const navigation = [
   },
   { label: '銷售管理', icon: 'doc', to: '/sales-orders', screen: 'SAL-01', permission: 'SO_VIEW' },
   {
+    label: '採購管理',
+    icon: 'cart',
+    to: '/purchase-orders',
+    screen: 'PUR-01',
+    permission: 'PO_VIEW',
+  },
+  {
+    // 收貨入庫（WH-01）分成兩頁：待收貨只做收貨，收貨單查已過帳的紀錄；兩頁權限相同
     label: '庫存管理',
     icon: 'box',
-    to: '/inventory',
-    screen: 'WH-02',
-    permission: 'INVENTORY_VIEW',
+    children: [
+      { label: '庫存查詢', to: '/inventory', screen: 'WH-02', permission: 'INVENTORY_VIEW' },
+      { label: '待收貨', to: '/receiving', screen: 'WH-01', permission: 'GOODS_RECEIPT_VIEW' },
+      {
+        label: '收貨單',
+        to: '/goods-receipts',
+        screen: 'WH-01',
+        permission: 'GOODS_RECEIPT_VIEW',
+      },
+    ],
   },
   {
     label: '使用者與權限',

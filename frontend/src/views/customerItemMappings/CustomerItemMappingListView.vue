@@ -25,7 +25,7 @@ import { useAuthStore } from '@/stores/auth'
 import { notify } from '@/utils/notify'
 
 // 客戶料號與價格清單（MDM-03）：GET /api/v1/customer-item-mappings。
-// 一次取回（最多 100 筆），篩選與搜尋（客戶、客戶料號、公司料號、品名）由前端處理。
+// 分頁、搜尋（後端比對客戶料號、公司料號、品名）與狀態篩選都交給後端；分頁籤筆數只查清單（count）。
 // 「單位」「未稅單價」「價格審核」三欄：另外取回生效中與待覆核的價格，由前端對到每一筆客戶料號，一個單位一列。
 const router = useRouter()
 const authStore = useAuthStore()
@@ -41,9 +41,9 @@ const config = {
   rowMenu: (row) => customerItemMappingMenuItems(row, authStore),
 }
 
-async function loadMappings() {
+async function loadMappings(params) {
   const [page, active, pending, units] = await Promise.all([
-    fetchCustomerItemMappings({ page: 0, size: 100 }),
+    fetchCustomerItemMappings(params),
     fetchCustomerPrices({ status: 'ACTIVE', page: 0, size: 100 }),
     fetchCustomerPrices({ status: 'PENDING_REVIEW', page: 0, size: 100 }),
     fetchUnits(),
@@ -133,6 +133,7 @@ function handleSaved(saved, { created, submitted, submitFailure }) {
     ref="listPage"
     :config="config"
     :load="loadMappings"
+    :count="fetchCustomerItemMappings"
     @primary="formDialog.openCreate()"
     @menu-select="handleMenu"
   />

@@ -82,7 +82,6 @@ async function submit() {
 
         <div v-if="error" class="error" role="alert">
           <b>{{ error.message }}</b>
-          <span v-if="error.traceId" class="mono">追蹤碼：{{ error.traceId }}</span>
         </div>
 
         <el-form

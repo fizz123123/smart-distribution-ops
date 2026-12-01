@@ -6,7 +6,7 @@ import AppIcon from '@/components/AppIcon.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import { useAsync } from '@/composables/useAsync'
 
-// 客戶詳情 →「料號與價格」：只列這位客戶的客戶料號對應（GET /customer-item-mappings?customerId=）。
+// 客戶詳情 →「料號」：只列這位客戶的客戶料號對應（GET /customer-item-mappings?customerId=）。
 // 這裡只看不新增；點客戶料號進入詳情，價格在那裡看與新增。
 const props = defineProps({
   customerId: { type: Number, required: true },
@@ -21,7 +21,7 @@ const { data, isLoading, error, reload } = useAsync(() =>
   <section class="card" aria-labelledby="customer-items-title">
     <div class="card-head">
       <h3 id="customer-items-title">
-        <AppIcon name="tag" />料號與價格
+        <AppIcon name="tag" />料號
         <span v-if="data" class="count mono">{{
           String(data.totalElements).padStart(2, '0')
         }}</span>

@@ -17,7 +17,7 @@ import { useAuthStore } from '@/stores/auth'
 import { notify } from '@/utils/notify'
 
 // 商品清單（MDM-02）：GET /api/v1/company-items。
-// 一次取回（最多 100 筆），篩選與搜尋（料號、品名）由前端處理。
+// 分頁、搜尋（後端比對料號、品名）與狀態篩選都交給後端；分頁籤筆數只查清單（count）。
 // 點公司料號進入詳情；編輯與單位換算在詳情頁做，「⋯」選單只放送審、停用、重新啟用。
 const router = useRouter()
 const authStore = useAuthStore()
@@ -35,11 +35,8 @@ const config = {
 }
 
 // 後端清單只給單位代碼，一起取單位清單換成中文（新增對話框也會用到）
-async function loadCompanyItems() {
-  const [page, unitList] = await Promise.all([
-    fetchCompanyItems({ page: 0, size: 100 }),
-    fetchUnits(),
-  ])
+async function loadCompanyItems(params) {
+  const [page, unitList] = await Promise.all([fetchCompanyItems(params), fetchUnits()])
   units.value = unitList
   return { ...page, content: page.content.map((item) => toCompanyItemRow(item, unitList)) }
 }
@@ -109,6 +106,7 @@ function handleSaved(saved, { submitted, conversionFailure, submitFailure }) {
     ref="listPage"
     :config="config"
     :load="loadCompanyItems"
+    :count="fetchCompanyItems"
     @primary="formDialog.openCreate()"
     @menu-select="handleMenu"
   />

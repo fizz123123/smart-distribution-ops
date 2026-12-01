@@ -1,5 +1,4 @@
 // 客戶的顯示設定：付款條件中文、清單設定。
-import { by } from '@/utils/filters'
 
 // 付款條件（後端 PaymentTerm）。新客戶預設 DUE_0，只有財務主管能修改
 export const paymentTermOptions = [
@@ -23,16 +22,17 @@ export const toCustomerRow = (customer) => ({
 export const customersList = {
   title: '客戶清單',
   description: '建立客戶資料、送審，以及啟用或停用客戶。',
-  searchPlaceholder: '編號、名稱或統編',
+  searchPlaceholder: '編號或名稱',
   primaryAction: '新增客戶',
   statusMap: 'master',
+  paged: true, // 分頁、搜尋、狀態交給後端（一個分頁籤一個狀態）
   tabs: [
-    { label: '啟用', filter: by('status', 'ACTIVE') },
-    { label: '停用', filter: by('status', 'INACTIVE') },
-    { label: '草稿', filter: by('status', 'DRAFT'), groupStart: true },
-    { label: '待核准', filter: by('status', 'PENDING_APPROVAL') },
-    { label: '已退回', filter: by('status', 'RETURNED') },
-    { label: '全部', groupStart: true },
+    { label: '全部' },
+    { label: '啟用', status: 'ACTIVE', groupStart: true },
+    { label: '停用', status: 'INACTIVE' },
+    { label: '草稿', status: 'DRAFT', groupStart: true },
+    { label: '待核准', status: 'PENDING_APPROVAL' },
+    { label: '已退回', status: 'RETURNED' },
   ],
   columns: [
     { key: 'customerCode', label: '客戶編號', type: 'mono', width: '136px' },

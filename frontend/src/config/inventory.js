@@ -14,7 +14,7 @@ export const toBalanceRow = (balance, units) => ({
 })
 
 export const inventoryList = {
-  title: '庫存管理',
+  title: '庫存查詢',
   description: '可出貨實體數量、有效預留與可用庫存（可用＝實體－預留），全部以庫存基準單位顯示。',
   searchPlaceholder: '公司料號或品名',
   tabs: [

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, shallowRef, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { fetchMyPendingApprovals } from '@/api/approvals'
 import { fetchCustomers } from '@/api/customers'
@@ -10,6 +10,7 @@ import { fetchUnits } from '@/api/units'
 import AppIcon from '@/components/AppIcon.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import PurchaseOrderTransferDialog from '@/components/purchaseOrders/PurchaseOrderTransferDialog.vue'
 import SalesOrderCancellationDialog from '@/components/salesOrders/SalesOrderCancellationDialog.vue'
 import SalesOrderFormDialog from '@/components/salesOrders/SalesOrderFormDialog.vue'
 import { useAsync } from '@/composables/useAsync'
@@ -27,10 +28,11 @@ import { useAuthStore } from '@/stores/auth'
 import { formatDate, formatDateTime, formatMoney } from '@/utils/format'
 import { notify } from '@/utils/notify'
 
-// 銷售訂單詳情（SAL-02）：進度條、訂單內容（基本資料與明細同一張單）、供應狀態與餘量取消。
+// 銷售訂單詳情（SAL-02）：進度條、訂單內容（基本資料與明細同一張單）、供應狀態、餘量取消。
 // 依 12 號文件 §6.1 的區塊排列。
 // 核准與退回走核准作業；待核准時給有權核准的人一個「前往核准」連結。
 const route = useRoute()
+const router = useRouter()
 const authStore = useAuthStore()
 const orderId = computed(() => Number(route.params.id))
 
@@ -155,6 +157,14 @@ function handleCancellationSaved(saved, { submitFailure }) {
     notify.success(`${number} 已送審，等待業務主管核准`)
   }
   loadCancellations()
+}
+
+// 轉採購單：存成草稿後到採購單補資料、送審
+const transferDialog = ref(null)
+
+function handleTransferred(saved, { added }) {
+  notify.success(added ? `已加入 ${saved.poNumber}` : `已建立 ${saved.poNumber} 草稿`)
+  router.push({ name: 'purchaseOrderDetail', params: { id: saved.id } })
 }
 
 async function handleSubmit() {
@@ -439,11 +449,19 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
         </div>
       </section>
 
-      <!-- 供應狀態與餘量取消：核准後才有，數量皆為庫存基準單位；有申請時才列在供應表格下方 -->
+      <!-- 供應狀態：核准後才有，數量皆為庫存基準單位 -->
       <section v-if="hasSupply" class="card" aria-labelledby="supply-title">
         <div class="card-head">
           <h3 id="supply-title"><AppIcon name="box" />供應狀態</h3>
           <div class="head-tools">
+            <button
+              v-if="actions.transferToPurchase"
+              type="button"
+              class="btn"
+              @click="transferDialog.open()"
+            >
+              <span class="lead"><AppIcon name="cart" :size="15" />轉採購單</span>
+            </button>
             <button
               v-if="canRequestCancellation"
               type="button"
@@ -485,33 +503,36 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           </table>
         </div>
         <p class="supply-note">數量為庫存基準單位</p>
+      </section>
 
-        <template v-if="cancellations?.length">
-          <h4 class="cancel-title"><AppIcon name="ret" :size="16" />餘量取消申請</h4>
-          <div class="table-wrap">
-            <table class="table">
-              <caption class="sr-only">
-                這張訂單的餘量取消申請
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">申請編號</th>
-                  <th scope="col">狀態</th>
-                  <th scope="col">原因</th>
-                  <th scope="col">日期</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="c in cancellations" :key="c.id">
-                  <td class="mono">{{ c.cancellationNumber }}</td>
-                  <td><StatusTag map="soCancellation" :code="c.status" /></td>
-                  <td>{{ c.reason }}</td>
-                  <td class="mono">{{ formatDate(c.approvedAt ?? c.createdAt) }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </template>
+      <!-- 餘量取消：有申請時才出現；申請按鈕放在供應狀態 -->
+      <section v-if="cancellations?.length" class="card" aria-labelledby="cancel-title">
+        <div class="card-head">
+          <h3 id="cancel-title"><AppIcon name="ret" />餘量取消</h3>
+        </div>
+        <div class="table-wrap">
+          <table class="table">
+            <caption class="sr-only">
+              這張訂單的餘量取消申請
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">申請編號</th>
+                <th scope="col">狀態</th>
+                <th scope="col">原因</th>
+                <th scope="col">日期</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="c in cancellations" :key="c.id">
+                <td class="mono">{{ c.cancellationNumber }}</td>
+                <td><StatusTag map="soCancellation" :code="c.status" /></td>
+                <td>{{ c.reason }}</td>
+                <td class="mono">{{ formatDate(c.approvedAt ?? c.createdAt) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
     </template>
 
@@ -531,6 +552,13 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
     :cancellations="cancellations ?? []"
     @saved="handleCancellationSaved"
     @changed="loadCancellations"
+  />
+
+  <PurchaseOrderTransferDialog
+    ref="transferDialog"
+    :order="order"
+    :units="units ?? []"
+    @saved="handleTransferred"
   />
 
   <ConfirmDialog
@@ -909,17 +937,6 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 .head-tools .btn {
   min-width: 0;
   justify-content: center;
-}
-
-.cancel-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 16px 8px;
-  border-top: 1px solid var(--line-soft);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--ink);
 }
 
 .shortage {

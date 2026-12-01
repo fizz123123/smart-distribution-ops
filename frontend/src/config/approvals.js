@@ -29,6 +29,7 @@ const TARGET_ROUTES = {
   SUPPLIER: (id) => ({ name: 'supplierDetail', params: { id } }),
   COMPANY_ITEM: (id) => ({ name: 'companyItemDetail', params: { id } }),
   CUSTOMER_ITEM_MAPPING: (id) => ({ name: 'customerItemMappingDetail', params: { id } }),
+  PURCHASE_ORDER: (id) => ({ name: 'purchaseOrderDetail', params: { id } }),
 }
 
 export const targetRoute = (type, id) => TARGET_ROUTES[type]?.(id) ?? null

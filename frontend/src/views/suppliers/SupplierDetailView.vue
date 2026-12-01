@@ -9,13 +9,13 @@ import {
   submitSupplier,
 } from '@/api/suppliers'
 import AppIcon from '@/components/AppIcon.vue'
+import RecordInfo from '@/components/RecordInfo.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import SupplierFormDialog from '@/components/suppliers/SupplierFormDialog.vue'
 import SupplierReasonDialogs from '@/components/suppliers/SupplierReasonDialogs.vue'
 import { useAsync } from '@/composables/useAsync'
 import { supplierActions } from '@/config/suppliers'
 import { useAuthStore } from '@/stores/auth'
-import { formatDate } from '@/utils/format'
 import { notify } from '@/utils/notify'
 
 // 供應商詳情（MDM-04）：基本資料與操作按鈕。採購單在 M04 再加。
@@ -124,11 +124,8 @@ function handleSaved(saved) {
         </p>
       </header>
 
-      <section class="card info" aria-labelledby="info-title">
+      <section class="card info" aria-label="供應商資料">
         <div class="info-head">
-          <div class="title-group">
-            <h2 id="info-title" class="section-title">基本資料</h2>
-          </div>
           <div class="actions">
             <button
               v-if="actions.deactivate"
@@ -165,40 +162,50 @@ function handleSaved(saved) {
           </div>
         </div>
 
-        <!-- 排法和新增／編輯供應商視窗一樣，跟客戶詳情同一套 -->
-        <dl class="facts">
-          <div class="full">
-            <dt>名稱</dt>
-            <dd>{{ supplier.name }}</dd>
-          </div>
-          <div>
-            <dt>統一編號</dt>
-            <dd class="mono">{{ supplier.taxId || '—' }}</dd>
-          </div>
-          <div>
-            <dt>聯絡人</dt>
-            <dd>{{ supplier.contactName || '—' }}</dd>
-          </div>
-          <div>
-            <dt>電話</dt>
-            <dd class="mono">{{ supplier.phone || '—' }}</dd>
-          </div>
-          <div>
-            <dt>Email</dt>
-            <dd class="mono">{{ supplier.email || '—' }}</dd>
-          </div>
-          <div class="full">
-            <dt>地址</dt>
-            <dd>{{ supplier.address || '—' }}</dd>
-          </div>
-          <div>
-            <dt>建立日期</dt>
-            <dd class="mono">{{ formatDate(supplier.createdAt) }}</dd>
-          </div>
-          <div>
-            <dt>最後更新</dt>
-            <dd class="mono">{{ formatDate(supplier.updatedAt) }}</dd>
-          </div>
+        <!-- 基本資料、聯絡資訊左右並排，窄螢幕改上下排（同客戶詳情） -->
+        <div class="groups">
+          <section class="group" aria-labelledby="basic-title">
+            <h3 id="basic-title" class="group-title">基本資料</h3>
+            <dl class="pairs">
+              <div>
+                <dt>供應商編號</dt>
+                <dd class="mono">{{ supplier.supplierCode }}</dd>
+              </div>
+              <div>
+                <dt>供應商名稱</dt>
+                <dd>{{ supplier.name }}</dd>
+              </div>
+              <div>
+                <dt>統一編號</dt>
+                <dd class="nums">{{ supplier.taxId || '—' }}</dd>
+              </div>
+            </dl>
+          </section>
+          <section class="group" aria-labelledby="contact-title">
+            <h3 id="contact-title" class="group-title">聯絡資訊</h3>
+            <dl class="pairs">
+              <div>
+                <dt>聯絡人</dt>
+                <dd>{{ supplier.contactName || '—' }}</dd>
+              </div>
+              <div>
+                <dt>電話</dt>
+                <dd class="nums">{{ supplier.phone || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Email</dt>
+                <dd>{{ supplier.email || '—' }}</dd>
+              </div>
+              <div>
+                <dt>地址</dt>
+                <dd>{{ supplier.address || '—' }}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+
+        <dl class="record-line">
+          <RecordInfo :created-at="supplier.createdAt" :updated-at="supplier.updatedAt" />
         </dl>
       </section>
     </template>
@@ -277,13 +284,6 @@ function handleSaved(saved) {
   flex: none;
 }
 
-.title-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 14px;
-}
-
 .head-note {
   font-size: 12.5px;
   color: var(--ink-3);
@@ -297,16 +297,8 @@ function handleSaved(saved) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.section-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ink);
 }
 
 .actions {
@@ -328,31 +320,61 @@ function handleSaved(saved) {
   gap: 6px;
 }
 
-/* 跟新增／編輯視窗一樣的兩欄表單排法；太寬時不再拉長，避免左右離太遠 */
-.facts {
+.groups {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  max-width: 760px;
-  gap: 18px 40px;
-  margin: 18px 0 0;
+  margin-top: 18px;
 }
 
-.facts .full {
-  grid-column: 1 / -1;
+.group:first-child {
+  padding-right: 28px;
 }
 
-.facts dt {
-  margin-bottom: 4px;
+.group + .group {
+  padding-left: 28px;
+  border-left: 1px solid var(--line);
+}
+
+.group-title {
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pairs {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.pairs > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+}
+
+.pairs dt {
   font-size: 12px;
   color: var(--ink-3);
 }
 
-.facts dd {
+.pairs dd {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--ink);
   overflow-wrap: anywhere;
+}
+
+/* 一般字體搭配等寬數字：電話、統編的數字對齊，但不像代碼那麼硬 */
+.nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.record-line {
+  margin: 12px 0 0;
 }
 
 .state {
@@ -366,8 +388,20 @@ function handleSaved(saved) {
 }
 
 @media (max-width: 640px) {
-  .facts {
+  .groups {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .group:first-child {
+    padding-right: 0;
+    padding-bottom: 16px;
+  }
+
+  .group + .group {
+    padding-top: 16px;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
   }
 }
 </style>

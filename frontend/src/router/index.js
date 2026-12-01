@@ -114,10 +114,40 @@ const routes = [
         meta: { title: '訂單詳情', navigation: findNavigationItem('SAL-01') },
       },
       {
+        path: 'purchase-orders',
+        name: 'purchaseOrders',
+        component: () => import('@/views/purchaseOrders/PurchaseOrderListView.vue'),
+        meta: { title: '採購管理', navigation: findNavigationItem('PUR-01') },
+      },
+      {
+        path: 'purchase-orders/:id(\\d+)',
+        name: 'purchaseOrderDetail',
+        component: () => import('@/views/purchaseOrders/PurchaseOrderDetailView.vue'),
+        meta: { title: '採購單詳情', navigation: findNavigationItem('PUR-01') },
+      },
+      {
+        path: 'receiving',
+        name: 'receiving',
+        component: () => import('@/views/goodsReceipts/ReceivingView.vue'),
+        meta: { title: '待收貨', navigation: findNavigationItem('WH-01') },
+      },
+      {
+        path: 'goods-receipts',
+        name: 'goodsReceipts',
+        component: () => import('@/views/goodsReceipts/GoodsReceiptListView.vue'),
+        meta: { title: '收貨單', navigation: findNavigationItem('WH-01') },
+      },
+      {
+        path: 'goods-receipts/:id(\\d+)',
+        name: 'goodsReceiptDetail',
+        component: () => import('@/views/goodsReceipts/GoodsReceiptDetailView.vue'),
+        meta: { title: '收貨單詳情', navigation: findNavigationItem('WH-01') },
+      },
+      {
         path: 'inventory',
         name: 'inventory',
         component: () => import('@/views/inventory/InventoryListView.vue'),
-        meta: { title: '庫存管理', navigation: findNavigationItem('WH-02') },
+        meta: { title: '庫存查詢', navigation: findNavigationItem('WH-02') },
       },
       {
         path: 'inventory/:id(\\d+)',

@@ -44,6 +44,13 @@ export const statusMaps = {
     CLOSED: { label: '已結案', tone: 'strong' },
     CANCELLED: { label: '已取消', tone: 'neutral' },
   },
+  // 採購單明細（後端 PurchaseOrderLineStatus）
+  poLine: {
+    OPEN: { label: '未結', tone: 'info' },
+    COMPLETED: { label: '已完成', tone: 'success' },
+    CLOSED_SHORT: { label: '短收結案', tone: 'strong' },
+    CANCELLED: { label: '已取消', tone: 'neutral' },
+  },
   do: {
     DRAFT: { label: '待揀貨', tone: 'neutral' },
     READY: { label: '待交車', tone: 'info' },

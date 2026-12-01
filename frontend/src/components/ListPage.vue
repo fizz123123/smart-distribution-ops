@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from './AppIcon.vue'
 import StatusTag from './StatusTag.vue'
@@ -17,34 +17,135 @@ import { formatMoney, pad2 } from '@/utils/format'
 // rowMenu(row) 回傳「⋯」選單項目 [{ key, label, icon?, danger? }]，選了會發出 menu-select(key, row)。
 // rowAction 可以是字串（每列一樣），或函式 row => ({ label, primary })（依資料列狀態不同）
 // 欄位型別：doc、text、mono、date、money、num、status、flags、progress、tag、warning
-// 篩選分頁可設 groupStart：從這個分頁開始是新的一組，前面會畫分隔線。
+// 篩選分頁可設 groupStart：從這個分頁開始是新的一組，前面會畫分隔線。tabs 可以是空陣列（不分頁籤）。
 // doc 欄可設 plainFont：連結用一般字體，適合中文名稱（預設是等寬字，適合編號）。
 // rowKey(row) 是這一列的唯一值；同一筆資料拆成多列時才需要，沒有就用 row.id。
 // 欄位可設 width（例如 "38%"）；沒設的欄位平分剩下的寬度。sub 是第二行小字，太長會顯示「…」，滑過看全文。
+//
+// 兩種清單：
+// - 一般（預設）：load() 一次取回，分頁籤用 filter(row)、搜尋比對整列文字，都在前端處理。
+// - 後端分頁（config.paged）：分頁、搜尋、狀態都交給後端。load({ page, size, keyword, status }) 回傳後端分頁結果；
+//   分頁籤設 status（一個分頁籤一個狀態，沒有 status 就是全部）。分頁籤的筆數各查一次 size=1 取 totalElements，
+//   查筆數用 count（沒給就用 load）；load 會另外查其他資料時，傳只查清單的 count 比較省。
+//   config.sortFields [{ label, key, asc, desc }] 會在右上顯示兩個排序下拉選單：依什麼排、順序（asc、desc 是
+//   兩種順序的文字，例如「早→晚」）；config.defaultSort { key, direction } 是預設。load 多收到後端的 sort
+//   （例如 "poNumber,asc"），整份資料由後端排序。後端不能搜尋時設 noSearch，不顯示搜尋框。
 const props = defineProps({
   config: { type: Object, required: true },
   load: { type: Function, required: true },
+  count: { type: Function, default: null },
 })
 
 const emit = defineEmits(['primary', 'row-action', 'open-row', 'menu-select'])
 const appStore = useAppStore()
 
-const { data, isLoading, error, reload } = useAsync(async () => {
-  const page = await props.load()
+const PAGE_SIZE = 20 // 後端預設一頁 20 筆
+const activeTabIndex = ref(0)
+const searchKeyword = ref('')
+const appliedKeyword = ref('') // 停止輸入後才送給後端的關鍵字
+const currentPage = ref(1) // 畫面從 1 開始，後端從 0 開始
+const tabCounts = ref([])
+const sortKey = ref(props.config.defaultSort?.key ?? props.config.sortFields?.[0]?.key)
+const sortDirection = ref(props.config.defaultSort?.direction ?? 'asc')
+const sortField = computed(() => props.config.sortFields?.find((f) => f.key === sortKey.value))
+
+const queryOf = (index, page, size) => ({
+  page,
+  size,
+  keyword: appliedKeyword.value || undefined,
+  status: props.config.tabs[index]?.status,
+  sort: sortField.value ? `${sortKey.value},${sortDirection.value}` : undefined,
+})
+
+const {
+  data,
+  isLoading,
+  error,
+  reload: reloadRows,
+} = useAsync(async () => {
+  const page = props.config.paged
+    ? await props.load(queryOf(activeTabIndex.value, currentPage.value - 1, PAGE_SIZE))
+    : await props.load()
   appStore.markSynced()
   return page
 })
 const allRows = computed(() => data.value?.content ?? [])
+const totalElements = computed(() => data.value?.totalElements ?? 0)
 
-const activeTabIndex = ref(0)
-const searchKeyword = ref('')
+async function loadCounts() {
+  if (!props.config.paged) return
+  const count = props.count ?? props.load
+  try {
+    const pages = await Promise.all(props.config.tabs.map((_, i) => count(queryOf(i, 0, 1))))
+    tabCounts.value = pages.map((p) => p.totalElements)
+  } catch {
+    tabCounts.value = [] // 筆數查不到不影響清單本身
+  }
+}
+loadCounts()
+
+function reload() {
+  reloadRows()
+  loadCounts()
+}
+
+// 操作後這一頁空了（例如最後一筆被送審移到別的分頁籤），退回最後一頁
+watch(data, (page) => {
+  if (!props.config.paged || !page || page.content.length || currentPage.value === 1) return
+  currentPage.value = Math.max(page.totalPages, 1)
+  reloadRows()
+})
+
+function selectTab(index) {
+  activeTabIndex.value = index
+  if (!props.config.paged) return
+  currentPage.value = 1
+  reloadRows()
+}
+
+function changePage(page) {
+  currentPage.value = page
+  reloadRows()
+}
+
+// 換排序：整份資料由後端重新排，回到第一頁
+function resort() {
+  currentPage.value = 1
+  reloadRows()
+}
+
+function changeSortKey(key) {
+  sortKey.value = key
+  resort()
+}
+
+function changeSortDirection(direction) {
+  sortDirection.value = direction
+  resort()
+}
+
+// 後端搜尋：停止輸入 300 毫秒後才查詢，回到第一頁，分頁籤筆數也跟著搜尋結果
+let searchTimer = null
+watch(searchKeyword, (value) => {
+  if (!props.config.paged) return
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => {
+    appliedKeyword.value = value.trim()
+    currentPage.value = 1
+    reload()
+  }, 300)
+})
+onBeforeUnmount(() => clearTimeout(searchTimer))
 
 function tabRows(index) {
   const t = props.config.tabs[index]
   return t?.filter ? allRows.value.filter(t.filter) : allRows.value
 }
 
+const tabCount = (index) => (props.config.paged ? tabCounts.value[index] : tabRows(index).length)
+
 const rows = computed(() => {
+  if (props.config.paged) return allRows.value
   const kw = searchKeyword.value.trim().toLowerCase()
   const base = tabRows(activeTabIndex.value)
   if (!kw) return base
@@ -83,6 +184,7 @@ defineExpose({ reload })
     </header>
 
     <section class="card">
+      <!-- 沒有分頁籤、搜尋框與新增按鈕時也保留這一列，和其他清單一樣高 -->
       <div class="card-head">
         <div class="tabs" role="group" aria-label="篩選">
           <button
@@ -92,13 +194,38 @@ defineExpose({ reload })
             class="chip"
             :class="{ 'group-start': t.groupStart }"
             :aria-pressed="activeTabIndex === i"
-            @click="activeTabIndex = i"
+            @click="selectTab(i)"
           >
-            {{ t.label }} <span>{{ pad2(tabRows(i).length) }}</span>
+            {{ t.label }} <span v-if="tabCount(i) != null">{{ pad2(tabCount(i)) }}</span>
           </button>
         </div>
         <div class="head-tools">
-          <label class="filter">
+          <div v-if="config.sortFields && config.paged" class="sort">
+            <span>排序</span>
+            <el-select
+              :model-value="sortKey"
+              class="sort-field"
+              aria-label="排序依據"
+              @update:model-value="changeSortKey"
+            >
+              <el-option
+                v-for="f in config.sortFields"
+                :key="f.key"
+                :label="f.label"
+                :value="f.key"
+              />
+            </el-select>
+            <el-select
+              :model-value="sortDirection"
+              class="sort-direction"
+              aria-label="排序順序"
+              @update:model-value="changeSortDirection"
+            >
+              <el-option :label="sortField?.asc" value="asc" />
+              <el-option :label="sortField?.desc" value="desc" />
+            </el-select>
+          </div>
+          <label v-if="!config.noSearch" class="filter">
             <AppIcon name="search" :size="15" />
             <span class="sr-only">在{{ config.title }}中搜尋</span>
             <input
@@ -122,7 +249,6 @@ defineExpose({ reload })
         <AppIcon name="alert" :size="22" />
         <div>
           <b>{{ error.message }}</b>
-          <div v-if="error.traceId" class="sub mono">追蹤碼：{{ error.traceId }}</div>
         </div>
         <button type="button" class="btn" @click="reload">
           重新載入<span class="arrow" aria-hidden="true">↻</span>
@@ -249,6 +375,17 @@ defineExpose({ reload })
           </tbody>
         </table>
       </div>
+
+      <div v-if="config.paged && !error && totalElements" class="pager">
+        <el-pagination
+          :current-page="currentPage"
+          :page-size="PAGE_SIZE"
+          :total="totalElements"
+          layout="total, prev, pager, next"
+          :disabled="isLoading"
+          @current-change="changePage"
+        />
+      </div>
     </section>
   </div>
 </template>
@@ -287,6 +424,11 @@ defineExpose({ reload })
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+/* 沒有分頁籤、搜尋與按鈕時，這一列仍維持一排分頁籤的高度 */
+.card > .card-head {
+  min-height: 51px;
 }
 
 .head-tools {
@@ -411,5 +553,29 @@ defineExpose({ reload })
 
 .state.error .icon {
   margin: 0;
+}
+
+/* 排序：依什麼排、順序 兩個下拉選單 */
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.sort-field {
+  width: 140px;
+}
+
+.sort-direction {
+  width: 110px;
+}
+
+.pager {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
 }
 </style>
