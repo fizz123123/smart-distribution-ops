@@ -29,7 +29,7 @@ import { formatDate, formatDateTime, formatMoney } from '@/utils/format'
 import { notify } from '@/utils/notify'
 
 // 銷售訂單詳情（SAL-02）：進度條、訂單內容（基本資料與明細同一張單）、供應狀態、餘量取消。
-// 依 12 號文件 §6.1 的區塊排列；關聯單據（採購單、出貨單、來源紀錄）後端還沒提供查詢，先不顯示。
+// 依 12 號文件 §6.1 的區塊排列。
 // 核准與退回走核准作業；待核准時給有權核准的人一個「前往核准」連結。
 const route = useRoute()
 const router = useRouter()
