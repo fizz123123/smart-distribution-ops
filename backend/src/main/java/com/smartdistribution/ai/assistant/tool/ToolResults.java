@@ -3,7 +3,6 @@ package com.smartdistribution.ai.assistant.tool;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.smartdistribution.ai.common.input.AnalyticsInput;
 import com.smartdistribution.analytics.common.dto.response.AnalyticsPeriodResponse;
-import com.smartdistribution.analytics.common.service.AnalyticsPeriod;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -36,16 +35,6 @@ public final class ToolResults {
                     period.previousFrom(),
                     period.previousTo(),
                     period.periodComplete()
-            );
-        }
-
-        static Period of(AnalyticsPeriod period) {
-            return new Period(
-                    period.from(),
-                    period.to(),
-                    period.previousFrom(),
-                    period.previousTo(),
-                    period.complete()
             );
         }
     }

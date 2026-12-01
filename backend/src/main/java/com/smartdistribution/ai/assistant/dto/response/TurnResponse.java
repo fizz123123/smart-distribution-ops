@@ -1,6 +1,5 @@
 package com.smartdistribution.ai.assistant.dto.response;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.smartdistribution.ai.assistant.entity.AssistantTurnStatus;
 import com.smartdistribution.ai.common.call.AiFailureReason;
 import com.smartdistribution.ai.common.source.SourceReference;
@@ -30,12 +29,10 @@ public record TurnResponse(
 
     /**
      * 一次工具呼叫：給畫面顯示「AI 查了哪些資料」；完整的工具結果只存在資料表
-     * 存起來的紀錄還有工具結果，從資料表讀回來時略過
      *
      * @param tool      工具的中文名稱，例如「應收與逾期」
      * @param arguments 參數名稱 → 值，例如「客戶」→「CUSTOMER:12」
      */
-    @JsonIgnoreProperties(ignoreUnknown = true)
     public record ToolCall(
             String tool,
             Map<String, String> arguments

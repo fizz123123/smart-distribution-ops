@@ -12,6 +12,7 @@ import com.smartdistribution.ai.assistant.tool.ToolResults.RevenueSources;
 import com.smartdistribution.ai.common.input.InputLabels;
 import com.smartdistribution.ai.common.source.SourceCatalog;
 import com.smartdistribution.ai.common.source.SourceType;
+import com.smartdistribution.analytics.common.dto.response.AnalyticsPeriodResponse;
 import com.smartdistribution.analytics.common.service.AnalyticsPeriod;
 import com.smartdistribution.analytics.sales.dto.response.BacklogSourceResponse;
 import com.smartdistribution.analytics.sales.dto.response.CancellationSourceResponse;
@@ -67,7 +68,7 @@ public class SalesSourceTools {
         );
 
         RevenueSources result = new RevenueSources(
-                Period.of(period),
+                Period.of(AnalyticsPeriodResponse.from(period)),
                 page.totalElements(),
                 page.content().stream().map(source -> toRevenueLine(source, turn.catalog())).toList()
         );
@@ -101,7 +102,7 @@ public class SalesSourceTools {
         );
 
         NewOrderSources result = new NewOrderSources(
-                Period.of(period),
+                Period.of(AnalyticsPeriodResponse.from(period)),
                 page.totalElements(),
                 page.content().stream().map(source -> toNewOrderLine(source, turn.catalog())).toList()
         );
@@ -135,7 +136,7 @@ public class SalesSourceTools {
         );
 
         CancellationSources result = new CancellationSources(
-                Period.of(period),
+                Period.of(AnalyticsPeriodResponse.from(period)),
                 page.totalElements(),
                 page.content().stream().map(source -> toCancellationLine(source, turn.catalog())).toList()
         );

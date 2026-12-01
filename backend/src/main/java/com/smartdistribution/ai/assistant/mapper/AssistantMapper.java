@@ -6,6 +6,7 @@ import com.smartdistribution.ai.assistant.dto.response.TurnResponse;
 import com.smartdistribution.ai.assistant.entity.AssistantConversation;
 import com.smartdistribution.ai.assistant.entity.AssistantTurn;
 import com.smartdistribution.ai.assistant.output.AssistantAnswer;
+import com.smartdistribution.ai.assistant.tool.AssistantTurnContext.ToolCallRecord;
 import com.smartdistribution.ai.common.source.SourceReference;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -66,8 +67,12 @@ public class AssistantMapper {
                 ? jsonMapper.readValue(turn.getSourceReferencesJson(), new TypeReference<>() {
                 })
                 : List.of();
-        List<TurnResponse.ToolCall> toolCalls = jsonMapper.readValue(turn.getToolCallsJson(), new TypeReference<>() {
+        //資料表存的是完整紀錄（含工具結果），回應只列工具與參數
+        List<ToolCallRecord> records = jsonMapper.readValue(turn.getToolCallsJson(), new TypeReference<>() {
         });
+        List<TurnResponse.ToolCall> toolCalls = records.stream()
+                .map(record -> new TurnResponse.ToolCall(record.tool(), record.arguments()))
+                .toList();
 
         return new TurnResponse(
                 turn.getId(),

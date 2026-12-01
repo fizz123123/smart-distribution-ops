@@ -61,7 +61,7 @@ public class AssistantServiceImpl implements AssistantService {
                 clock.instant()
         ));
 
-        AssistantTurn turn = answer(conversation, request.question(), List.of());
+        AssistantTurn turn = answerTurn(conversation, request.question(), List.of());
         return assistantMapper.toConversation(conversation, List.of(turn));
     }
 
@@ -72,7 +72,7 @@ public class AssistantServiceImpl implements AssistantService {
         AssistantConversation conversation = findOwnConversation(conversationId);
         List<AssistantTurn> previousTurns = assistantTurnRepository.findAllByConversationIdOrderByIdAsc(conversationId);
 
-        return assistantMapper.toTurn(answer(conversation, request.question(), previousTurns));
+        return assistantMapper.toTurn(answerTurn(conversation, request.question(), previousTurns));
     }
 
     @Override
@@ -104,7 +104,7 @@ public class AssistantServiceImpl implements AssistantService {
     }
 
     //一輪問答：呼叫 AI、檢查回答、存紀錄；失敗也存，對話可以繼續問
-    private AssistantTurn answer(
+    private AssistantTurn answerTurn(
             AssistantConversation conversation,
             String question,
             List<AssistantTurn> previousTurns
@@ -122,7 +122,12 @@ public class AssistantServiceImpl implements AssistantService {
             generate(turn, context, previousTurns);
         } catch (AiCallException exception) {
             //AI 失敗是預期中會發生的事，一行就看得出哪一段對話、什麼原因；完整堆疊在 DEBUG
-            log.warn("營運助理對話 {} 的提問失敗：{}，原因：{}", conversation.getId(), exception.getReason(), causeOf(exception));
+            log.warn(
+                    "營運助理對話 {} 的提問失敗：{}，原因：{}",
+                    conversation.getId(),
+                    exception.getReason(),
+                    exception.describeCause()
+            );
             log.debug("營運助理對話 {} 的提問失敗的完整堆疊", conversation.getId(), exception);
             fail(turn, context, exception.getReason(), exception.getMessage());
         } catch (RuntimeException exception) {
@@ -182,14 +187,5 @@ public class AssistantServiceImpl implements AssistantService {
                         }
                 ).stream())
                 .toList();
-    }
-
-    //例如 OpenAI 回的錯誤訊息；沒有底層例外時就是我們自己的訊息，例如不合法的來源編號
-    private static String causeOf(AiCallException exception) {
-        Throwable cause = exception.getCause();
-        if (cause == null) {
-            return exception.getMessage();
-        }
-        return cause.getClass().getSimpleName() + ": " + cause.getMessage();
     }
 }

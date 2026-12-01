@@ -34,7 +34,7 @@ public class AssistantController {
 
     private final AssistantService assistantService;
 
-    //同步回答：AI 查完資料、寫好回答才回應，約 10～30 秒；AI 失敗時照樣回 201，那一輪是 FAILED
+    //同步回答：AI 查完資料、寫好回答才回應，一般 5～15 秒；AI 失敗時照樣回 201，那一輪是 FAILED
     @PostMapping
     public ResponseEntity<ConversationResponse> startConversation(@Valid @RequestBody AskQuestionRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(assistantService.startConversation(request));
