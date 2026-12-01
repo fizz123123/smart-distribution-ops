@@ -119,7 +119,7 @@ public class AssistantServiceImpl implements AssistantService {
         AssistantTurnContext context = new AssistantTurnContext(SourceCatalog.of(citedSourcesOf(previousTurns)));
 
         try {
-            generate(turn, context);
+            generate(turn, context, previousTurns);
         } catch (AiCallException exception) {
             //AI 失敗是預期中會發生的事，一行就看得出哪一段對話、什麼原因；完整堆疊在 DEBUG
             log.warn("營運助理對話 {} 的提問失敗：{}，原因：{}", conversation.getId(), exception.getReason(), causeOf(exception));
@@ -131,17 +131,14 @@ public class AssistantServiceImpl implements AssistantService {
             fail(turn, context, reason, reason.getMessage());
         }
 
-        if (!turn.isCompleted()) {
-            assistantAnswerGenerator.forgetLastTurn(conversation.getId());
-        }
         conversation.asked(turn.getFinishedAt());
         assistantConversationRepository.save(conversation);
         return assistantTurnRepository.save(turn);
     }
 
-    private void generate(AssistantTurn turn, AssistantTurnContext context) {
+    private void generate(AssistantTurn turn, AssistantTurnContext context, List<AssistantTurn> previousTurns) {
         AiCallResult<AssistantAnswer> result = assistantAnswerGenerator.answer(
-                turn.getConversationId(),
+                previousTurns,
                 turn.getQuestion(),
                 LocalDate.now(clock),
                 context

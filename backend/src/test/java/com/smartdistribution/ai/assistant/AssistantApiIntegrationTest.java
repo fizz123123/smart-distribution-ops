@@ -11,6 +11,7 @@ import com.smartdistribution.support.ScriptedChatModel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.messages.UserMessage;
@@ -36,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * 營運助理：工具查資料後回答、來源只能來自查到的資料、追問記得前文、失敗的一輪存紀錄並從記憶拿掉、權限
+ * 營運助理：工具查資料後回答、來源只能來自查到的資料、追問時前文有前幾輪的問答、失敗的一輪存紀錄但不放進前文、權限
  * AI 由 ScriptedChatModel 扮演；它要求呼叫的工具會真的執行，查的是測試資料庫
  */
 @SpringBootTest
@@ -138,8 +139,12 @@ class AssistantApiIntegrationTest extends SalesOrderTestSupport {
                 .andExpect(jsonPath("$.status").value("COMPLETED"))
                 .andExpect(jsonPath("$.sourceReferences[0].refId").value(customerRefId));
 
-        //模型看得到上一輪的問答
-        assertThat(userMessagesOf(chatModel.prompts().getLast())).containsExactly("幫我找這個客戶", "那他最近怎麼樣？");
+        //前文是上一輪的問答：問題，以及 AI 輸出的 JSON 原文（含引用過的來源編號）
+        Prompt followUp = chatModel.prompts().getLast();
+        assertThat(userMessagesOf(followUp)).containsExactly("幫我找這個客戶", "那他最近怎麼樣？");
+        assertThat(assistantMessagesOf(followUp))
+                .singleElement()
+                .satisfies(previousAnswer -> assertThat(previousAnswer).contains("找到這個客戶。", customerRefId));
 
         getConversation(manager, conversationId)
                 .andExpect(status().isOk())
@@ -148,7 +153,7 @@ class AssistantApiIntegrationTest extends SalesOrderTestSupport {
     }
 
     @Test
-    void failedTurnsAreSavedAndForgottenSoTheConversationCanGoOn() throws Exception {
+    void failedTurnsAreSavedButLeftOutOfTheHistory() throws Exception {
         String manager = login(createUser("manager", "MANAGER"));
 
         //引用了沒有查過的來源：整輪不採用，回答不回傳，AI 的回應仍記下來
@@ -176,7 +181,7 @@ class AssistantApiIntegrationTest extends SalesOrderTestSupport {
                 .andExpect(jsonPath("$.failureReason").value("AI_CALL_FAILED"))
                 .andExpect(jsonPath("$.errorMessage").value(AiFailureReason.AI_CALL_FAILED.getMessage()));
 
-        //失敗的幾輪都從記憶拿掉：下一輪模型只看得到這次的問題
+        //失敗的幾輪使用者沒看到回答，不放進前文：下一輪模型只看得到這次的問題
         chatModel.replyWith(answer("目前沒有逾期應收。"));
         ask(manager, conversationId, "有逾期應收嗎？").andExpect(jsonPath("$.status").value("COMPLETED"));
         assertThat(userMessagesOf(chatModel.prompts().getLast())).containsExactly("有逾期應收嗎？");
@@ -283,6 +288,13 @@ class AssistantApiIntegrationTest extends SalesOrderTestSupport {
     private static List<String> userMessagesOf(Prompt prompt) {
         return prompt.getInstructions().stream()
                 .filter(UserMessage.class::isInstance)
+                .map(Message::getText)
+                .toList();
+    }
+
+    private static List<String> assistantMessagesOf(Prompt prompt) {
+        return prompt.getInstructions().stream()
+                .filter(AssistantMessage.class::isInstance)
                 .map(Message::getText)
                 .toList();
     }

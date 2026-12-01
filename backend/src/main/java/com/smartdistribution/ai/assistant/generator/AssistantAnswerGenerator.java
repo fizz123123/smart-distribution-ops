@@ -1,5 +1,6 @@
 package com.smartdistribution.ai.assistant.generator;
 
+import com.smartdistribution.ai.assistant.entity.AssistantTurn;
 import com.smartdistribution.ai.assistant.output.AssistantAnswer;
 import com.smartdistribution.ai.assistant.tool.AnalyticsTools;
 import com.smartdistribution.ai.assistant.tool.AssistantTurnContext;
@@ -10,8 +11,7 @@ import com.smartdistribution.ai.common.call.AiCallResult;
 import com.smartdistribution.ai.common.call.AiFailureReason;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ResponseEntity;
-import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
-import org.springframework.ai.chat.memory.ChatMemory;
+import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -23,9 +23,10 @@ import tools.jackson.core.JacksonException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
- * 營運助理唯一直接碰 ChatClient 的類別：系統提示詞、工具、對話記憶與結構化輸出都在這裡設定
+ * 營運助理唯一直接碰 ChatClient 的類別：系統提示詞、工具、前文與結構化輸出都在這裡設定
  * 一問一答是同步的：工具在發問者的請求執行緒執行，既有服務的權限檢查直接生效
  */
 @Component
@@ -34,56 +35,54 @@ public class AssistantAnswerGenerator {
     //提示詞的版本，存進每一輪的紀錄；改了提示詞檔或輸出欄位的說明（@JsonPropertyDescription）就要改這個值
     public static final String PROMPT_VERSION = "v2";
 
+    //前文只放最近 10 輪：追問通常只回頭看前幾輪，太長的前文只會多花 token
+    private static final int HISTORY_TURNS = 10;
+
     private final ChatClient chatClient;
-    private final ChatMemory chatMemory;
     private final Resource systemPrompt;
 
     /**
-     * 注入的 builder 已經套好所有 AI 功能共用的設定（AiConfig），這裡再加上工具與對話記憶
+     * 注入的 builder 已經套好所有 AI 功能共用的設定（AiConfig），這裡再加上工具
      *
      * @param builder      Spring AI 自動設定的 builder，每次注入都是新的一個
-     * @param chatMemory   Spring AI 自動設定的對話記憶：記憶體版，保留每段對話最近 20 則訊息
      * @param systemPrompt 系統提示詞檔；帶著今天的日期當參數，每一輪設定一次
      */
     public AssistantAnswerGenerator(
             ChatClient.Builder builder,
-            ChatMemory chatMemory,
             AnalyticsTools analyticsTools,
             SalesSourceTools salesSourceTools,
             LookupTools lookupTools,
             @Value("classpath:prompts/assistant-system.st") Resource systemPrompt
     ) {
-        //記憶的 advisor 包在工具迴圈外面：只記問題和最後的回答，工具的呼叫與結果不進記憶
         this.chatClient = builder
                 .defaultTools(analyticsTools, salesSourceTools, lookupTools)
-                .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
                 .build();
-        this.chatMemory = chatMemory;
         this.systemPrompt = systemPrompt;
     }
 
     /**
      * 回答一個問題；模型自己決定要呼叫哪些工具，最後依 AssistantAnswer 的結構回答
      *
-     * @param conversationId 對話 ID，對話記憶用它找前幾輪的問答
-     * @param question       使用者的問題
-     * @param today          今天，模型用它把「這個月」換算成日期
-     * @param turn           這一輪的狀態，透過 ToolContext 交給工具；不會送給模型
+     * @param previousTurns 這段對話前幾輪的紀錄，依提問順序；成功的那幾輪放進前文，讓模型看得懂追問
+     * @param question      使用者的問題
+     * @param today         今天，模型用它把「這個月」換算成日期
+     * @param turn          這一輪的狀態，透過 ToolContext 交給工具；不會送給模型
      * @return 轉好的回答與模型、整輪的 token 數
      * @throws AiCallException 呼叫失敗是 AI_CALL_FAILED；回應不是合格的 JSON 是 AI_OUTPUT_INVALID
      */
     public AiCallResult<AssistantAnswer> answer(
-            Long conversationId,
+            List<AssistantTurn> previousTurns,
             String question,
             LocalDate today,
             AssistantTurnContext turn
     ) {
         ResponseEntity<ChatResponse, AssistantAnswer> response;
         try {
+            //提示詞的順序：系統提示詞、前文、這次的問題
             response = chatClient.prompt()
                     .system(system -> system.text(systemPrompt, StandardCharsets.UTF_8).param("today", today))
+                    .messages(historyOf(previousTurns))
                     .user(question)
-                    .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, conversationId.toString()))
                     .toolContext(turn.toToolContext())
                     .call()
                     .responseEntity(AssistantAnswer.class, spec -> spec.useProviderStructuredOutput());
@@ -102,31 +101,19 @@ public class AssistantAnswerGenerator {
         return AiCallResult.of(response.response(), response.entity());
     }
 
-    /**
-     * 把失敗的這一輪從對話記憶拿掉
-     * 記憶在呼叫模型前就先存了問題、成功後再存回答；失敗的回答使用者沒看到，留著會讓模型以為說過，
-     * 不合法的來源編號也可能在下一輪被照抄
-     *
-     * @param conversationId 對話 ID
-     */
-    public void forgetLastTurn(Long conversationId) {
-        String id = conversationId.toString();
-        List<Message> messages = chatMemory.get(id);
+    //前文直接用存好的紀錄組成，不另外保存一份對話記憶；失敗的那幾輪使用者沒看到回答，不放進去
+    //回答放 AI 輸出的 JSON 原文：裡面有引用過的來源編號，追問「那他的應收呢？」時模型可以直接沿用
+    private static List<Message> historyOf(List<AssistantTurn> previousTurns) {
+        List<AssistantTurn> completed = previousTurns.stream()
+                .filter(AssistantTurn::isCompleted)
+                .toList();
 
-        int lastQuestion = -1;
-        for (int i = 0; i < messages.size(); i++) {
-            if (messages.get(i) instanceof UserMessage) {
-                lastQuestion = i;
-            }
-        }
-        if (lastQuestion < 0) {
-            return;
-        }
-
-        List<Message> kept = List.copyOf(messages.subList(0, lastQuestion));
-        chatMemory.clear(id);
-        if (!kept.isEmpty()) {
-            chatMemory.add(id, kept);
-        }
+        return completed.stream()
+                .skip(Math.max(0, completed.size() - HISTORY_TURNS))
+                .flatMap(previous -> Stream.<Message>of(
+                        new UserMessage(previous.getQuestion()),
+                        new AssistantMessage(previous.getAnswerJson())
+                ))
+                .toList();
     }
 }
