@@ -23,7 +23,7 @@ export const deliveryOrdersList = {
   tabs: [
     { label: '全部' },
     { label: '待揀貨', status: 'DRAFT', groupStart: true },
-    { label: '待交車', status: 'READY' },
+    { label: '待出貨', status: 'READY' },
     { label: '已出貨', status: 'POSTED', groupStart: true },
     { label: '已作廢', status: 'VOIDED' },
   ],

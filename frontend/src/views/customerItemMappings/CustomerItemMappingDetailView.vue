@@ -13,15 +13,20 @@ import { fetchCustomerPrices, revokeCustomerPrice } from '@/api/customerPrices'
 import { fetchCustomers } from '@/api/customers'
 import { fetchUnits } from '@/api/units'
 import AppIcon from '@/components/AppIcon.vue'
+import RecordInfo from '@/components/RecordInfo.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import ApprovalHistorySection from '@/components/approvals/ApprovalHistorySection.vue'
+import ApprovalReturnNotice from '@/components/approvals/ApprovalReturnNotice.vue'
+import ApprovalReviewCard from '@/components/approvals/ApprovalReviewCard.vue'
 import CustomerItemMappingFormDialog from '@/components/customerItemMappings/CustomerItemMappingFormDialog.vue'
 import CustomerItemMappingReasonDialogs from '@/components/customerItemMappings/CustomerItemMappingReasonDialogs.vue'
 import NewPriceDialog from '@/components/customerItemMappings/NewPriceDialog.vue'
+import PriceProgress from '@/components/customerItemMappings/PriceProgress.vue'
 import { useAsync } from '@/composables/useAsync'
-import { unitLabel } from '@/config/companyItems'
+import { requestedPeriodText, standardPriceText, unitLabel } from '@/config/companyItems'
 import { customerItemMappingActions, priceNote, priceText } from '@/config/customerItemMappings'
 import { useAuthStore } from '@/stores/auth'
-import { formatDate, formatMoney } from '@/utils/format'
+import { formatMoney } from '@/utils/format'
 import { notify } from '@/utils/notify'
 
 // 客戶料號詳情（MDM-03）：基本資料、目前生效價格、價格歷史。
@@ -37,6 +42,7 @@ const {
   error,
   reload,
 } = useAsync(() => fetchCustomerItemMapping(mappingId.value))
+const historySection = ref(null)
 const { data: units } = useAsync(fetchUnits)
 const {
   data: pricePage,
@@ -44,7 +50,13 @@ const {
   error: priceError,
   reload: reloadPrices,
 } = useAsync(() =>
-  fetchCustomerPrices({ customerItemMappingId: mappingId.value, page: 0, size: 100 }),
+  // 依狀態排（後端排序，依狀態代碼字母）：生效中、待覆核、已駁回、已取代、已撤銷
+  fetchCustomerPrices({
+    customerItemMappingId: mappingId.value,
+    sort: 'status,asc',
+    page: 0,
+    size: 100,
+  }),
 )
 
 // 公司料號詳情：新增價格時要用它的單位換算決定可選的計價單位
@@ -70,6 +82,7 @@ const { data: itemPage, reload: loadItems } = useAsync(
 const actions = computed(() => customerItemMappingActions(mapping.value, authStore))
 const prices = computed(() => pricePage.value?.content ?? [])
 const activePrices = computed(() => prices.value.filter((p) => p.status === 'ACTIVE'))
+const pendingPrices = computed(() => prices.value.filter((p) => p.status === 'PENDING_REVIEW'))
 
 const formDialog = ref(null)
 const priceDialog = ref(null)
@@ -130,6 +143,13 @@ async function handleSubmit() {
     `${mapping.value.customerItemCode} 已送審，等待業務主管核准`,
   )
   if (commandError.value) notify.error(commandError.value.message)
+  else historySection.value?.reload()
+}
+
+// 核准或退回後：重新載入資料與核准紀錄
+function handleDecided() {
+  reload()
+  historySection.value?.reload()
 }
 
 function handleConfirm(name, reason) {
@@ -180,25 +200,45 @@ function handlePriceSaved(price) {
         </nav>
         <h1>
           {{ mapping.customer.name }}
+          <span class="mono code">{{ mapping.customerItemCode }}</span>
           <StatusTag map="master" :code="mapping.status" />
         </h1>
-        <!-- 狀態提示用一行彩色字，不用底色框；退回意見目前沒有提供給建立者的 API，先請使用者洽核准主管 -->
-        <p v-if="mapping.status === 'RETURNED'" class="notice danger" role="alert">
-          <AppIcon
-            name="ret"
-            :size="15"
-          />主管已退回，請修改後重新送審。退回原因請洽核准的業務主管。
-        </p>
-        <p v-else-if="statusNotice" class="notice" role="status">
+        <!-- 狀態提示用一行彩色字，不用底色框；退回時附上核准紀錄裡最新的退回原因 -->
+        <ApprovalReturnNotice
+          v-if="mapping.status === 'RETURNED'"
+          target-type="CUSTOMER_ITEM_MAPPING"
+          :target-id="mapping.id"
+        />
+        <!-- 主管看得到下面的待核准卡片，就不再顯示「等待核准」提示 -->
+        <p v-else-if="statusNotice && !actions.review" class="notice" role="status">
           <AppIcon name="info" :size="15" />{{ statusNotice }}
         </p>
       </header>
 
-      <section class="card info" aria-labelledby="info-title">
+      <!-- 待核准：客戶料號本身，以及待覆核的價格（一筆一張卡片） -->
+      <ApprovalReviewCard
+        v-if="actions.review"
+        target-type="CUSTOMER_ITEM_MAPPING"
+        :target-id="mapping.id"
+        :target-label="mapping.customerItemCode"
+        @decided="handleDecided"
+      />
+      <template v-if="actions.reviewPrice">
+        <ApprovalReviewCard
+          v-for="p in pendingPrices"
+          :key="p.id"
+          target-type="CUSTOMER_PRICE"
+          :target-id="p.id"
+          :target-label="`${mapping.customerItemCode} ${priceText(p, units)}`"
+          @decided="reloadPrices"
+        >
+          {{ standardPriceText(p, units)
+          }}<span class="subject-note">{{ requestedPeriodText(p) }}</span>
+        </ApprovalReviewCard>
+      </template>
+
+      <section class="card info" aria-label="客戶料號資料">
         <div class="info-head">
-          <div class="title-group">
-            <h2 id="info-title" class="section-title">基本資料</h2>
-          </div>
           <div class="actions">
             <button
               v-if="actions.deactivate"
@@ -230,38 +270,46 @@ function handlePriceSaved(price) {
           </div>
         </div>
 
-        <!-- 只有四個欄位，一排放完，不留大片空白 -->
-        <dl class="facts">
-          <div>
-            <dt>客戶</dt>
-            <dd>
-              {{ mapping.customer.name }}
-              <span class="mono sub">{{ mapping.customer.customerCode }}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>對應商品</dt>
-            <dd>
-              {{ mapping.companyItem.name }}
-              <span class="mono sub">{{ mapping.companyItem.itemCode }}</span>
-            </dd>
-          </div>
-          <div>
-            <dt>客戶料號</dt>
-            <dd class="mono">{{ mapping.customerItemCode }}</dd>
-          </div>
-          <div>
-            <dt>庫存基準單位</dt>
-            <dd>{{ unitLabel(units, mapping.companyItem.baseUnit) }}</dd>
-          </div>
-          <div>
-            <dt>建立日期</dt>
-            <dd class="mono">{{ formatDate(mapping.createdAt) }}</dd>
-          </div>
-          <div>
-            <dt>最後更新</dt>
-            <dd class="mono">{{ formatDate(mapping.updatedAt) }}</dd>
-          </div>
+        <!-- 排法同客戶詳情：客戶、對應商品左右並排，窄螢幕改上下排 -->
+        <div class="groups">
+          <section class="group" aria-labelledby="customer-title">
+            <h3 id="customer-title" class="group-title">客戶</h3>
+            <dl class="pairs">
+              <div>
+                <dt>客戶名稱</dt>
+                <dd>{{ mapping.customer.name }}</dd>
+              </div>
+              <div>
+                <dt>客戶編號</dt>
+                <dd class="mono">{{ mapping.customer.customerCode }}</dd>
+              </div>
+              <div>
+                <dt>客戶料號</dt>
+                <dd class="mono">{{ mapping.customerItemCode }}</dd>
+              </div>
+            </dl>
+          </section>
+          <section class="group" aria-labelledby="item-title">
+            <h3 id="item-title" class="group-title">對應商品</h3>
+            <dl class="pairs">
+              <div>
+                <dt>品名</dt>
+                <dd>{{ mapping.companyItem.name }}</dd>
+              </div>
+              <div>
+                <dt>公司料號</dt>
+                <dd class="mono">{{ mapping.companyItem.itemCode }}</dd>
+              </div>
+              <div>
+                <dt>庫存基準單位</dt>
+                <dd>{{ unitLabel(units, mapping.companyItem.baseUnit) }}</dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+
+        <dl class="record-line">
+          <RecordInfo :created-at="mapping.createdAt" :updated-at="mapping.updatedAt" />
         </dl>
       </section>
 
@@ -273,7 +321,7 @@ function handlePriceSaved(price) {
               目前生效：<b v-if="activePrices.length">{{
                 activePrices.map((p) => priceText(p, units)).join('、')
               }}</b
-              ><template v-else>沒有生效價格</template>（未稅）
+              ><template v-else>沒有客戶價格，訂單會用標準售價</template>（未稅）
             </span>
           </div>
           <button
@@ -298,35 +346,33 @@ function handlePriceSaved(price) {
               價格歷史
             </caption>
             <colgroup>
-              <col style="width: 14%" />
-              <col style="width: 15%" />
-              <col style="width: 17%" />
-              <col style="width: 17%" />
-              <col style="width: 14%" />
+              <!-- 計價單位、單價、狀態等寬；進度條較寬並跟著畫面伸縮；備註拿剩下的 -->
+              <col style="width: 13%" />
+              <col style="width: 13%" />
+              <col style="width: 13%" />
+              <col style="width: 38%" />
               <col />
               <col style="width: 96px" />
             </colgroup>
             <thead>
               <tr>
                 <th scope="col">計價單位</th>
-                <th scope="col" class="num">未稅單價</th>
-                <th scope="col">建立時間</th>
-                <th scope="col">覆核時間</th>
+                <th scope="col" class="price-cell">未稅單價</th>
                 <th scope="col">狀態</th>
+                <th scope="col">進度</th>
                 <th scope="col">備註</th>
                 <th scope="col"><span class="sr-only">操作</span></th>
               </tr>
             </thead>
             <tbody>
               <tr v-if="isPriceLoading && !pricePage">
-                <td colspan="7" class="state">載入中…</td>
+                <td colspan="6" class="state">載入中…</td>
               </tr>
               <tr v-for="p in prices" :key="p.id">
                 <td>{{ unitLabel(units, p.pricingUnit) }}</td>
-                <td class="num mono">{{ formatMoney(p.unitPriceExcludingTax) }}</td>
-                <td class="mono">{{ formatDate(p.createdAt) }}</td>
-                <td class="mono">{{ p.reviewedAt ? formatDate(p.reviewedAt) : '—' }}</td>
+                <td class="price-cell mono">{{ formatMoney(p.unitPriceExcludingTax) }}</td>
                 <td><StatusTag map="price" :code="p.status" /></td>
+                <td><PriceProgress :price="p" /></td>
                 <td class="note-cell">{{ priceNote(p) || '—' }}</td>
                 <td class="action-cell">
                   <button
@@ -340,12 +386,19 @@ function handlePriceSaved(price) {
                 </td>
               </tr>
               <tr v-if="!isPriceLoading && pricePage && !prices.length">
-                <td colspan="7" class="state">還沒有任何價格</td>
+                <td colspan="6" class="state">還沒有任何價格</td>
               </tr>
             </tbody>
           </table>
         </div>
       </section>
+
+      <ApprovalHistorySection
+        ref="historySection"
+        target-type="CUSTOMER_ITEM_MAPPING"
+        :target-id="mapping.id"
+        :created-at="mapping.createdAt"
+      />
     </template>
 
     <p v-else-if="isLoading" class="card state">載入中…</p>
@@ -416,6 +469,12 @@ function handlePriceSaved(price) {
   color: var(--accent-strong);
 }
 
+.page-head h1 .code {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
 .info {
   padding: 20px 24px 22px;
 }
@@ -424,16 +483,8 @@ function handlePriceSaved(price) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 12px 20px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line-soft);
-}
-
-.section-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ink);
 }
 
 .actions {
@@ -465,10 +516,6 @@ function handlePriceSaved(price) {
   color: var(--accent);
 }
 
-.notice.danger {
-  color: var(--danger);
-}
-
 .notice .icon {
   flex: none;
 }
@@ -484,26 +531,57 @@ function handlePriceSaved(price) {
   gap: 4px 14px;
 }
 
-/* 四個欄位一排 */
-.facts {
+/* 基本資料：同客戶詳情，兩組左右並排、欄位名在左 */
+.groups {
   display: grid;
-  grid-template-columns: 1.2fr 1.4fr 1fr 0.8fr;
-  gap: 18px 40px;
-  margin: 18px 0 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 18px;
 }
 
-.facts dt {
-  margin-bottom: 4px;
+.group:first-child {
+  padding-right: 28px;
+}
+
+.group + .group {
+  padding-left: 28px;
+  border-left: 1px solid var(--line);
+}
+
+.group-title {
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pairs {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.pairs > div {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+}
+
+.pairs dt {
   font-size: 12px;
   color: var(--ink-3);
 }
 
-.facts dd {
+.pairs dd {
   margin: 0;
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--ink);
   overflow-wrap: anywhere;
+}
+
+.record-line {
+  margin: 12px 0 0;
 }
 
 .link-btn {
@@ -521,14 +599,6 @@ function handlePriceSaved(price) {
   text-decoration: underline;
 }
 
-.sub {
-  display: block;
-  margin-top: 2px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--ink-3);
-}
-
 .head-note {
   font-size: 12.5px;
   color: var(--ink-3);
@@ -537,6 +607,18 @@ function handlePriceSaved(price) {
 .table th:first-child,
 .table td:first-child {
   padding-left: 20px;
+}
+
+/* 單價置中，落在計價單位和狀態中間 */
+.table .price-cell {
+  text-align: center;
+}
+
+.subject-note {
+  margin-left: 12px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-3);
 }
 
 .note-cell {
@@ -554,6 +636,7 @@ function handlePriceSaved(price) {
   border: 1px solid var(--line);
   font-size: 12.5px;
   color: var(--danger);
+  white-space: nowrap;
 }
 
 .link-btn.danger {
@@ -572,8 +655,20 @@ function handlePriceSaved(price) {
 }
 
 @media (max-width: 640px) {
-  .facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .group:first-child {
+    padding-right: 0;
+    padding-bottom: 16px;
+  }
+
+  .group + .group {
+    padding-top: 16px;
+    padding-left: 0;
+    border-top: 1px solid var(--line);
+    border-left: 0;
   }
 }
 </style>

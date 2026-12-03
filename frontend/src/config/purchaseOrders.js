@@ -52,6 +52,7 @@ export function purchaseOrderActions(po, authStore) {
     edit: draftLike && can('PO_UPDATE'),
     submit: draftLike && can('PO_SUBMIT'),
     cancelDraft: draftLike && can('PO_UPDATE'),
+    // 待核准時採購主管在詳情頁直接核准（不能核准自己的，後端會擋）
     approve: status === 'PENDING_APPROVAL' && can('PO_APPROVE'),
     cancel: status === 'APPROVED' && can('PO_CLOSE'),
     closeShort: status === 'PARTIALLY_RECEIVED' && can('PO_CLOSE'),

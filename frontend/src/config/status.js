@@ -1,8 +1,8 @@
 // 狀態代碼 → 中文標籤與色調。代碼依團隊文件 05、10、11 號。
-// tone：danger 紅、warning 橘、info 藍、success 綠、neutral 灰、strong 深藍。
+// tone：danger 紅、warning 琥珀、info 藍、success 綠、neutral 灰、strong 深藍、draft 草稿藍。
 
 const common = {
-  DRAFT: { label: '草稿', tone: 'neutral' },
+  DRAFT: { label: '草稿', tone: 'draft' },
   PENDING_APPROVAL: { label: '待核准', tone: 'warning' },
   RETURNED: { label: '已退回', tone: 'danger' },
 }
@@ -20,7 +20,9 @@ export const statusMaps = {
     REPLACED: { label: '已取代', tone: 'neutral' },
     REVOKED: { label: '已撤銷', tone: 'danger' },
     // 以下是清單上「價格審核」欄的衍生狀態（依這筆對應的所有價格版本算出）
-    NONE: { label: '缺少生效價格', tone: 'danger' },
+    NONE: { label: '沒有任何價格', tone: 'danger' },
+    STANDARD: { label: '用標準售價', tone: 'neutral' },
+    NO_CUSTOMER_PRICE: { label: '沒有客戶價格', tone: 'neutral' },
     ACTIVE_WITH_PENDING: { label: '新價格待覆核', tone: 'warning' },
     INACTIVE_MAPPING: { label: '—', tone: 'neutral' },
   },
@@ -53,7 +55,7 @@ export const statusMaps = {
   },
   do: {
     DRAFT: { label: '待揀貨', tone: 'neutral' },
-    READY: { label: '待交車', tone: 'info' },
+    READY: { label: '待出貨', tone: 'info' },
     POSTED: { label: '已出貨', tone: 'strong' },
     VOIDED: { label: '已作廢', tone: 'neutral' },
   },
@@ -66,7 +68,7 @@ export const statusMaps = {
   },
   receivable: {
     PENDING_CONFIRMATION: { label: '待確認', tone: 'warning' },
-    OPEN: { label: '未收', tone: 'info' },
+    OPEN: { label: '未收款', tone: 'info' },
     PARTIALLY_PAID: { label: '部分收款', tone: 'info' },
     PAID: { label: '已結清', tone: 'success' },
   },

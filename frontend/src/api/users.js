@@ -46,9 +46,9 @@ export async function changeOwnPassword({ currentPassword, newPassword }) {
   await http.put('/users/me/password', { currentPassword, newPassword })
 }
 
-// 修改 Email、姓名：PATCH /users/{id}
+// 修改 Email、姓名：PUT /users/{id}
 export async function updateUser(id, { email, name, version }) {
-  const { data } = await http.patch(`/users/${id}`, { email, name, version })
+  const { data } = await http.put(`/users/${id}`, { email, name, version })
   return data
 }
 

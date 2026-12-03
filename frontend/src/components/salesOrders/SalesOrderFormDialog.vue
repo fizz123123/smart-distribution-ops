@@ -6,7 +6,7 @@ import { fetchCustomerItemMappings } from '@/api/customerItemMappings'
 import { fetchCustomerPrices } from '@/api/customerPrices'
 import { createSalesOrder, submitSalesOrder, updateSalesOrder } from '@/api/salesOrders'
 import SalesOrderLinesEditor from '@/components/salesOrders/SalesOrderLinesEditor.vue'
-import { unitLabel } from '@/config/companyItems'
+import { formatFactor, unitLabel } from '@/config/companyItems'
 import { DELIVERY_METHOD_LABELS, decimalsOf } from '@/config/salesOrders'
 import { useAuthStore } from '@/stores/auth'
 
@@ -43,7 +43,7 @@ const isSubmitting = ref(false)
 const error = shallowRef(null)
 const lineMessage = ref('')
 
-// 這位客戶可下單的客戶料號（啟用中），每筆附可用單位與生效價格
+// 這位客戶可下單的客戶料號（啟用中），每筆附可用單位、換算與生效價格
 const itemOptions = shallowRef([])
 const isLoadingItems = ref(false)
 
@@ -88,17 +88,22 @@ async function loadItemOptions(customerId) {
       const priceOf = (unit) =>
         pricePage.content.find((p) => p.customerItemMappingId === m.id && p.pricingUnit === unit)
           ?.unitPriceExcludingTax ?? null
-      const codes = [
-        item.baseUnit,
-        ...item.unitConversions.filter((c) => !c.baseUnit).map((c) => c.unit),
+      // 基準單位在最前面，不顯示換算；其他單位附「1 單位＝多少基準單位」，例如箱的 factorText 是「50 支」
+      const baseText = unitLabel(props.units, item.baseUnit)
+      const conversions = [
+        { unit: item.baseUnit, factorText: '' },
+        ...item.unitConversions
+          .filter((c) => !c.baseUnit)
+          .map((c) => ({ unit: c.unit, factorText: `${formatFactor(c.factor)} ${baseText}` })),
       ]
       return {
         id: m.id,
         label: `${m.customerItemCode} ${m.companyItem.name}`,
-        units: codes.map((code) => ({
-          value: code,
-          label: unitLabel(props.units, code),
-          price: priceOf(code) == null ? null : Number(priceOf(code)),
+        units: conversions.map(({ unit, factorText }) => ({
+          value: unit,
+          label: unitLabel(props.units, unit),
+          factorText,
+          price: priceOf(unit) == null ? null : Number(priceOf(unit)),
         })),
       }
     })
@@ -207,9 +212,14 @@ async function save(submitAfterSave) {
   const created = !order.value
   let saved
   try {
+    // 修改是整份取代，訂單日期必填；表單還沒有這個欄位，先沿用原本的日期
     saved = created
       ? await createSalesOrder(payload())
-      : await updateSalesOrder(order.value.id, { ...payload(), version: order.value.version })
+      : await updateSalesOrder(order.value.id, {
+          ...payload(),
+          orderDate: order.value.orderDate,
+          version: order.value.version,
+        })
   } catch (e) {
     error.value = e
     isSubmitting.value = false

@@ -25,9 +25,9 @@ export async function createSalesOrder(body) {
   return data
 }
 
-// 修改草稿：PATCH /sales-orders/{id}（只限草稿與退回；整份取代，明細全部重新送出）
+// 修改草稿：PUT /sales-orders/{id}（只限草稿與退回；整份取代，明細全部重新送出）
 export async function updateSalesOrder(id, body) {
-  const { data } = await http.patch(`/sales-orders/${id}`, body)
+  const { data } = await http.put(`/sales-orders/${id}`, body)
   return data
 }
 

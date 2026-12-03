@@ -1,4 +1,5 @@
 // 商品（公司料號）的顯示設定：清單設定、表單文字。
+import { formatDate, formatMoney } from '@/utils/format'
 
 // 單位代碼 → 中文名稱（單位清單由 GET /units 取得）
 export const unitLabel = (units, code) => units?.find((u) => u.code === code)?.name ?? code ?? '—'
@@ -10,8 +11,8 @@ export const toCompanyItemRow = (item, units) => ({
 })
 
 export const companyItemsList = {
-  title: '商品管理',
-  description: '業務建立商品並送審，業務主管核准後才能在訂單與採購單中使用。',
+  title: '商品清單',
+  description: '採購建立商品並送審，採購主管核准後才能在訂單與採購單中使用。',
   searchPlaceholder: '公司料號或品名',
   primaryAction: '新增商品',
   statusMap: 'master',
@@ -72,7 +73,7 @@ export const conversionPayload = (rows) =>
  * 商品在目前狀態下、目前使用者能做哪些操作（MDM-02）。清單的「⋯」選單和詳情頁共用。
  * 依後端規則：草稿與退回可改料號、品名、基準單位並送審；啟用中鎖定這三項，但可改單位換算、可停用；
  * 待核准與停用期間不能改單位換算；停用中可重新啟用。安全庫存不限狀態，只看權限（採購主管）。
- * 偏好供應商目前暫時不能選（業務沒有查看供應商的權限），所以啟用中的基本資料沒有可改的欄位。
+ * 偏好供應商和單位換算一樣，啟用中也能直接改（後端寫入異動紀錄）；要能查看供應商才選得到。
  */
 export function companyItemActions(item, authStore) {
   if (!item) return {}
@@ -81,10 +82,21 @@ export function companyItemActions(item, authStore) {
   return {
     edit: ['DRAFT', 'RETURNED'].includes(status) && can('COMPANY_ITEM_UPDATE'),
     editConversions: ['DRAFT', 'RETURNED', 'ACTIVE'].includes(status) && can('COMPANY_ITEM_UPDATE'),
+    editSupplier:
+      ['DRAFT', 'RETURNED', 'ACTIVE'].includes(status) &&
+      can('COMPANY_ITEM_UPDATE') &&
+      can('SUPPLIER_VIEW'),
     submit: ['DRAFT', 'RETURNED'].includes(status) && can('COMPANY_ITEM_SUBMIT'),
     deactivate: status === 'ACTIVE' && can('COMPANY_ITEM_STATUS_MANAGE'),
     activate: status === 'INACTIVE' && can('COMPANY_ITEM_STATUS_MANAGE'),
     safetyStock: can('INVENTORY_POLICY_MANAGE'),
+    // 標準售價由業務新增（送業務主管覆核），商品要啟用中才能設定（後端 STANDARD_PRICE_ITEM_INACTIVE）
+    addStandardPrice: status === 'ACTIVE' && can('STANDARD_PRICE_CREATE'),
+    // 撤銷錯誤的標準售價（業務主管），和客戶價格一樣只撤銷生效中的版本
+    revokeStandardPrice: can('STANDARD_PRICE_REVOKE'),
+    // 待核准時採購主管在詳情頁直接核准；待覆核的標準售價由業務主管在這頁覆核（不能核准自己的，後端會擋）
+    review: status === 'PENDING_APPROVAL' && can('COMPANY_ITEM_APPROVE'),
+    reviewStandardPrice: can('STANDARD_PRICE_APPROVE'),
   }
 }
 
@@ -101,3 +113,17 @@ export function companyItemMenuItems(item, authStore) {
     actions.deactivate && { key: 'deactivate', label: '停用', icon: 'pause', danger: true },
   ].filter(Boolean)
 }
+
+// 標準售價，例如「NT$ 120.00 / 支」
+export const standardPriceText = (price, units) =>
+  `NT$ ${formatMoney(price.unitPriceExcludingTax)} / ${unitLabel(units, price.pricingUnit)}`
+
+// 未稅單價：大於 0、最多 2 位小數（後端 CreateStandardPriceRequest 仍會再驗證）
+export const isValidUnitPrice = (value) =>
+  Number(value) > 0 && (String(value).split('.')[1]?.length ?? 0) <= 2
+
+// 送審中價格的生效期間：生效日可能還沒決定（不填＝核准當天），例如「核准當天生效」「2026-12-01 起，至 2026-12-31」
+export const requestedPeriodText = (price) =>
+  `${price.effectiveFrom ? `${formatDate(price.effectiveFrom)} 起` : '核准當天生效'}${
+    price.effectiveTo ? `，至 ${formatDate(price.effectiveTo)}` : ''
+  }`

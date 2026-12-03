@@ -24,11 +24,11 @@ export async function createCustomer(body) {
 }
 
 /**
- * 修改客戶：PATCH /customers/{id}（須送出全部可編輯欄位；空的欄位送 null）
+ * 修改客戶：PUT /customers/{id}（須送出全部可編輯欄位；空的欄位送 null）
  * 草稿、退回可改全部欄位；啟用中只能改聯絡資料，名稱與統編鎖定
  */
 export async function updateCustomer(id, body) {
-  const { data } = await http.patch(`/customers/${id}`, body)
+  const { data } = await http.put(`/customers/${id}`, body)
   return data
 }
 

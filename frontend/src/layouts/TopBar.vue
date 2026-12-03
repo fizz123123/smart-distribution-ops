@@ -1,7 +1,6 @@
 <script setup>
 import AppIcon from '@/components/AppIcon.vue'
 import AccountMenu from './AccountMenu.vue'
-import GlobalSearch from './GlobalSearch.vue'
 import NotificationBell from './NotificationBell.vue'
 import { useAppStore } from '@/stores/app'
 import { formatTime } from '@/utils/format'
@@ -12,7 +11,6 @@ const appStore = useAppStore()
 <template>
   <header class="bar">
     <div class="tools">
-      <GlobalSearch />
       <!-- 更新時間放在提示文字裡；工作台另外顯示在問候語後面 -->
       <button
         class="icon-btn"

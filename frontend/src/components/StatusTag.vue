@@ -24,6 +24,7 @@ const info = computed(() => {
 </template>
 
 <style scoped>
+/* 狀態欄文字與小圓點的顏色：配合系統藍綠色系降低彩度，小字對比仍在 4.5 以上 */
 .status {
   display: inline-flex;
   align-items: center;
@@ -42,11 +43,11 @@ const info = computed(() => {
 }
 
 .tone-danger {
-  color: var(--danger);
+  color: #a8443a;
 }
 
 .tone-warning {
-  color: var(--warning);
+  color: #f2a72d;
 }
 
 .tone-info {
@@ -54,14 +55,18 @@ const info = computed(() => {
 }
 
 .tone-success {
-  color: var(--success);
+  color: #3a7d5c;
 }
 
 .tone-strong {
   color: var(--accent-strong);
 }
 
+.tone-draft {
+  color: #3b6a9a;
+}
+
 .tone-neutral {
-  color: var(--ink-3);
+  color: #5f7482;
 }
 </style>

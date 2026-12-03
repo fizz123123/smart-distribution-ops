@@ -11,6 +11,9 @@ import {
 import AppIcon from '@/components/AppIcon.vue'
 import RecordInfo from '@/components/RecordInfo.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import ApprovalHistorySection from '@/components/approvals/ApprovalHistorySection.vue'
+import ApprovalReturnNotice from '@/components/approvals/ApprovalReturnNotice.vue'
+import ApprovalReviewCard from '@/components/approvals/ApprovalReviewCard.vue'
 import SupplierFormDialog from '@/components/suppliers/SupplierFormDialog.vue'
 import SupplierReasonDialogs from '@/components/suppliers/SupplierReasonDialogs.vue'
 import { useAsync } from '@/composables/useAsync'
@@ -18,13 +21,14 @@ import { supplierActions } from '@/config/suppliers'
 import { useAuthStore } from '@/stores/auth'
 import { notify } from '@/utils/notify'
 
-// 供應商詳情（MDM-04）：基本資料與操作按鈕。採購單在 M04 再加。
+// 供應商詳情（MDM-04）：基本資料與操作按鈕；待核准時採購主管在這頁核准，下方是核准紀錄。
 // 依「狀態＋權限」決定可用操作，規則和清單的「⋯」選單共用 supplierActions。
 const route = useRoute()
 const authStore = useAuthStore()
 const supplierId = computed(() => Number(route.params.id))
 
 const { data: supplier, isLoading, error, reload } = useAsync(() => fetchSupplier(supplierId.value))
+const historySection = ref(null)
 
 const actions = computed(() => supplierActions(supplier.value, authStore))
 
@@ -75,6 +79,13 @@ async function handleSubmit() {
     `${supplier.value.supplierCode} 已送審，等待採購主管核准`,
   )
   if (commandError.value) notify.error(commandError.value.message)
+  else historySection.value?.reload()
+}
+
+// 核准或退回後：重新載入資料與核准紀錄
+function handleDecided() {
+  reload()
+  historySection.value?.reload()
 }
 
 function handleConfirm(name, reason) {
@@ -104,7 +115,7 @@ function handleSaved(saved) {
     <template v-else-if="supplier">
       <header class="page-head">
         <nav class="crumb" aria-label="頁面位置">
-          <RouterLink :to="{ name: 'suppliers' }">供應商管理</RouterLink>
+          <RouterLink :to="{ name: 'suppliers' }">供應商名單</RouterLink>
           <span aria-hidden="true">›</span>
           <span class="mono" aria-current="page">{{ supplier.supplierCode }}</span>
         </nav>
@@ -112,17 +123,25 @@ function handleSaved(saved) {
           {{ supplier.name }}
           <StatusTag map="master" :code="supplier.status" />
         </h1>
-        <!-- 狀態提示用一行彩色字，不用底色框；退回意見目前沒有提供給建立者的 API，先請使用者洽核准主管 -->
-        <p v-if="supplier.status === 'RETURNED'" class="notice danger" role="alert">
-          <AppIcon
-            name="ret"
-            :size="15"
-          />主管已退回，請修改後重新送審。退回原因請洽核准的採購主管。
-        </p>
-        <p v-else-if="statusNotice" class="notice" role="status">
+        <!-- 狀態提示用一行彩色字，不用底色框；退回時附上核准紀錄裡最新的退回原因 -->
+        <ApprovalReturnNotice
+          v-if="supplier.status === 'RETURNED'"
+          target-type="SUPPLIER"
+          :target-id="supplier.id"
+        />
+        <!-- 主管看得到下面的待核准卡片，就不再顯示「等待核准」提示 -->
+        <p v-else-if="statusNotice && !actions.review" class="notice" role="status">
           <AppIcon name="info" :size="15" />{{ statusNotice }}
         </p>
       </header>
+
+      <ApprovalReviewCard
+        v-if="actions.review"
+        target-type="SUPPLIER"
+        :target-id="supplier.id"
+        :target-label="supplier.name"
+        @decided="handleDecided"
+      />
 
       <section class="card info" aria-label="供應商資料">
         <div class="info-head">
@@ -208,6 +227,13 @@ function handleSaved(saved) {
           <RecordInfo :created-at="supplier.createdAt" :updated-at="supplier.updatedAt" />
         </dl>
       </section>
+
+      <ApprovalHistorySection
+        ref="historySection"
+        target-type="SUPPLIER"
+        :target-id="supplier.id"
+        :created-at="supplier.createdAt"
+      />
     </template>
 
     <p v-else-if="isLoading" class="card state">載入中…</p>
@@ -274,10 +300,6 @@ function handleSaved(saved) {
   font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
-}
-
-.notice.danger {
-  color: var(--danger);
 }
 
 .notice .icon {

@@ -24,9 +24,9 @@ export async function createSalesOrderCancellation(salesOrderId, body) {
   return data
 }
 
-// 修改取消申請：PATCH /sales-order-cancellations/{id}（只限草稿與退回）
+// 修改取消申請：PUT /sales-order-cancellations/{id}（只限草稿與退回）
 export async function updateSalesOrderCancellation(id, body) {
-  const { data } = await http.patch(`/sales-order-cancellations/${id}`, body)
+  const { data } = await http.put(`/sales-order-cancellations/${id}`, body)
   return data
 }
 

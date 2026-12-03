@@ -8,6 +8,15 @@ export async function fetchMyPendingApprovals(params = { page: 0, size: 100 }) {
   return data
 }
 
+// GET /approval-requests/history：一筆資料所有輪次的送審、核准、退回，依時間由舊到新
+// 看得到這筆資料（查看權限）或能核准的人都能查
+export async function fetchApprovalHistory(targetType, targetId) {
+  const { data } = await http.get('/approval-requests/history', {
+    params: { targetType, targetId },
+  })
+  return data
+}
+
 // GET /approval-requests/{id}：申請內容、警示與歷次動作
 export async function fetchApproval(id) {
   const { data } = await http.get(`/approval-requests/${id}`)

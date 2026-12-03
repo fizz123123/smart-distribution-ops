@@ -2,7 +2,6 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
-import { fetchMyPendingApprovals } from '@/api/approvals'
 import { fetchCustomers } from '@/api/customers'
 import { fetchDeliveryOrders } from '@/api/deliveryOrders'
 import { fetchSalesOrderCancellations } from '@/api/salesOrderCancellations'
@@ -11,6 +10,9 @@ import { fetchUnits } from '@/api/units'
 import AppIcon from '@/components/AppIcon.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import StatusTag from '@/components/StatusTag.vue'
+import ApprovalHistorySection from '@/components/approvals/ApprovalHistorySection.vue'
+import ApprovalReturnNotice from '@/components/approvals/ApprovalReturnNotice.vue'
+import ApprovalReviewCard from '@/components/approvals/ApprovalReviewCard.vue'
 import DeliveryOrderNotifyDialog from '@/components/deliveryOrders/DeliveryOrderNotifyDialog.vue'
 import PurchaseOrderTransferDialog from '@/components/purchaseOrders/PurchaseOrderTransferDialog.vue'
 import SalesOrderCancellationDialog from '@/components/salesOrders/SalesOrderCancellationDialog.vue'
@@ -39,6 +41,7 @@ const authStore = useAuthStore()
 const orderId = computed(() => Number(route.params.id))
 
 const { data: order, isLoading, error, reload } = useAsync(() => fetchSalesOrder(orderId.value))
+const historySection = ref(null)
 const { data: units } = useAsync(fetchUnits)
 
 const actions = computed(() => salesOrderActions(order.value, authStore))
@@ -67,23 +70,23 @@ const afterCancel = computed(() =>
   cancelled.value.length ? amountsAfterCancellation(order.value, cancelled.value) : null,
 )
 
-// 待核准時，找出這張訂單對應的核准申請（只有有權核准的人查得到）
-const { data: pendingPage, reload: loadPending } = useAsync(
-  () => fetchMyPendingApprovals({ page: 0, size: 100 }),
-  { immediate: false },
-)
-const approvalId = computed(
-  () =>
-    pendingPage.value?.content.find(
-      (r) => r.targetType === 'SALES_ORDER' && r.targetId === orderId.value,
-    )?.id ?? null,
+// 待核准的餘量取消：主管在這頁直接核准或退回
+const pendingCancellations = computed(() =>
+  (cancellations.value ?? []).filter((c) => c.status === 'PENDING_APPROVAL'),
 )
 
-// 關聯單據：這張訂單的出貨單（GET /delivery-orders?salesOrderId=，D-075），依通知先後由後端排序。
-// 要同時能看出貨單才查（採購看得到訂單、看不到出貨單）
+// 餘量取消核准或退回後，明細的取消列、合計和取消清單都要更新
+function handleCancellationDecided() {
+  reload()
+  loadCancellations()
+}
+
+// 關聯單據：這張訂單的出貨單（GET /delivery-orders?salesOrderId=，D-075），依出貨單編號由小到大，
+// 也就是通知先後。要同時能看出貨單才查（採購看得到訂單、看不到出貨單）
 const canViewDeliveries = authStore.hasPermission('DO_VIEW')
 const { data: deliveryPage, reload: loadDeliveries } = useAsync(
-  () => fetchDeliveryOrders({ salesOrderId: orderId.value, page: 0, size: 100, sort: 'id,asc' }),
+  () =>
+    fetchDeliveryOrders({ salesOrderId: orderId.value, page: 0, size: 100, sort: 'doNumber,asc' }),
   { immediate: false },
 )
 
@@ -92,7 +95,6 @@ watch(
   (status) => {
     if (['APPROVED', 'CLOSED'].includes(status)) loadCancellations()
     if (['APPROVED', 'CLOSED'].includes(status) && canViewDeliveries) loadDeliveries()
-    if (status === 'PENDING_APPROVAL' && actions.value.approve) loadPending()
   },
 )
 
@@ -206,6 +208,13 @@ async function handleSubmit() {
     `${order.value.soNumber} 已送審，等待業務主管核准`,
   )
   if (commandError.value) notify.error(commandError.value.message)
+  else historySection.value?.reload()
+}
+
+// 核准或退回後：重新載入資料與核准紀錄
+function handleDecided() {
+  reload()
+  historySection.value?.reload()
 }
 
 function openCancel() {
@@ -243,24 +252,45 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           <span class="mono">{{ order.soNumber }}</span>
           <StatusTag map="so" :code="order.status" />
         </h1>
-        <!-- 狀態提示用一行彩色字；退回意見目前沒有提供給建立者的 API，先請使用者洽核准主管 -->
-        <p v-if="order.status === 'RETURNED'" class="notice danger" role="alert">
-          <AppIcon
-            name="ret"
-            :size="15"
-          />主管已退回，請修改後重新送審。退回原因請洽核准的業務主管。
-        </p>
-        <p v-else-if="statusNotice" class="notice" role="status">
+        <!-- 狀態提示用一行彩色字，不用底色框；退回時附上核准紀錄裡最新的退回原因 -->
+        <ApprovalReturnNotice
+          v-if="order.status === 'RETURNED'"
+          target-type="SALES_ORDER"
+          :target-id="order.id"
+        />
+        <!-- 主管看得到下面的待核准卡片，就不再顯示「等待核准」提示 -->
+        <p v-else-if="statusNotice && !actions.approve" class="notice" role="status">
           <AppIcon name="info" :size="15" />{{ statusNotice }}
-          <RouterLink
-            v-if="approvalId"
-            :to="{ name: 'approvalDetail', params: { id: approvalId } }"
-            class="notice-link"
-          >
-            前往核准 →
-          </RouterLink>
         </p>
       </header>
+
+      <!-- 待核准：訂單本身，以及待核准的餘量取消（一筆一張卡片，列出要取消的明細） -->
+      <ApprovalReviewCard
+        v-if="actions.approve"
+        target-type="SALES_ORDER"
+        :target-id="order.id"
+        :target-label="order.soNumber"
+        @decided="handleDecided"
+      />
+      <template v-if="actions.reviewCancellation">
+        <ApprovalReviewCard
+          v-for="c in pendingCancellations"
+          :key="c.id"
+          target-type="SO_CANCELLATION"
+          :target-id="c.id"
+          :target-label="c.cancellationNumber"
+          @decided="handleCancellationDecided"
+        >
+          <span class="mono">{{ c.cancellationNumber }}</span
+          >・{{ c.reason }}
+          <ul class="cancel-lines">
+            <li v-for="l in c.lines" :key="l.id">
+              第 {{ l.lineNo }} 行 <span class="mono">{{ l.customerItemCode }}</span> 取消
+              <b class="mono">{{ qty(l.quantity) }}</b> {{ unitLabel(units, l.unit) }}
+            </li>
+          </ul>
+        </ApprovalReviewCard>
+      </template>
 
       <!-- 草稿與退回：後端列出送審前要處理的問題，例如缺少價格 -->
       <ul v-if="isDraftLike && order.warnings?.length" class="warnings" role="alert">
@@ -609,6 +639,13 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           </li>
         </ol>
       </section>
+
+      <ApprovalHistorySection
+        ref="historySection"
+        target-type="SALES_ORDER"
+        :target-id="order.id"
+        :created-at="order.createdAt"
+      />
     </template>
 
     <p v-else-if="isLoading" class="card state">載入中…</p>
@@ -708,17 +745,25 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   color: var(--accent);
 }
 
-.notice.danger {
-  color: var(--danger);
-}
-
 .notice .icon {
   flex: none;
 }
 
-.notice-link {
-  margin-left: 8px;
-  color: var(--accent-strong);
+/* 待核准餘量取消卡片裡的取消明細 */
+.cancel-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.cancel-lines b {
+  color: var(--danger);
 }
 
 .warnings {

@@ -23,14 +23,14 @@ export const navigation = [
     ],
   },
   {
-    label: '商品管理',
+    label: '商品清單',
     icon: 'tag',
     to: '/company-items',
     screen: 'MDM-02',
     permission: 'COMPANY_ITEM_VIEW',
   },
   {
-    label: '供應商管理',
+    label: '供應商名單',
     icon: 'factory',
     to: '/suppliers',
     screen: 'MDM-04',
@@ -60,11 +60,20 @@ export const navigation = [
     ],
   },
   {
-    label: '出貨管理',
+    label: '出貨單',
     icon: 'truck',
     to: '/delivery-orders',
     screen: 'WH-03',
     permission: 'DO_VIEW',
+  },
+  {
+    // 帳款管理分成兩頁：應收帳款看狀態、確認、更正發票；收款單登錄收款與作廢（FIN-01、FIN-02）
+    label: '帳款管理',
+    icon: 'coin',
+    children: [
+      { label: '應收帳款', to: '/receivables', screen: 'FIN-01', permission: 'RECEIVABLE_VIEW' },
+      { label: '收款單', to: '/payments', screen: 'FIN-02', permission: 'PAYMENT_VIEW' },
+    ],
   },
   {
     label: '使用者與權限',

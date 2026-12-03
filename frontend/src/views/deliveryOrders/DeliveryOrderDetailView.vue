@@ -146,7 +146,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
     <template v-else-if="deliveryOrder">
       <header class="page-head">
         <nav class="crumb" aria-label="頁面位置">
-          <RouterLink :to="{ name: 'deliveryOrders' }">出貨管理</RouterLink>
+          <RouterLink :to="{ name: 'deliveryOrders' }">出貨單</RouterLink>
           <span aria-hidden="true">›</span>
           <span class="mono" aria-current="page">{{ deliveryOrder.doNumber }}</span>
         </nav>

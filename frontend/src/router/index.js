@@ -48,10 +48,18 @@ const routes = [
         meta: { title: '核准作業', navigation: findNavigationItem('APR-01') },
       },
       {
+        // 送審通知信「前往核准」的連結（/approvals/{申請編號}）：查出申請的資料後轉到資料頁核准
         path: 'approvals/:id(\\d+)',
-        name: 'approvalDetail',
-        component: () => import('@/views/approvals/ApprovalDetailView.vue'),
-        meta: { title: '申請詳情', navigation: findNavigationItem('APR-01') },
+        name: 'approvalRequest',
+        component: () => import('@/views/approvals/ApprovalTargetRedirectView.vue'),
+        meta: { title: '前往申請資料', navigation: findNavigationItem('APR-01') },
+      },
+      {
+        // 核准結果通知信的連結，轉到對應的詳情頁；送審者不一定有核准權限，所以不綁核准作業的權限
+        path: 'approval-targets/:type([A-Z_]+)/:id(\\d+)',
+        name: 'approvalTarget',
+        component: () => import('@/views/approvals/ApprovalTargetRedirectView.vue'),
+        meta: { title: '前往申請資料' },
       },
       {
         path: 'customers',
@@ -81,7 +89,7 @@ const routes = [
         path: 'company-items',
         name: 'companyItems',
         component: () => import('@/views/companyItems/CompanyItemListView.vue'),
-        meta: { title: '商品管理', navigation: findNavigationItem('MDM-02') },
+        meta: { title: '商品清單', navigation: findNavigationItem('MDM-02') },
       },
       {
         path: 'company-items/:id(\\d+)',
@@ -93,7 +101,7 @@ const routes = [
         path: 'suppliers',
         name: 'suppliers',
         component: () => import('@/views/suppliers/SupplierListView.vue'),
-        meta: { title: '供應商管理', navigation: findNavigationItem('MDM-04') },
+        meta: { title: '供應商名單', navigation: findNavigationItem('MDM-04') },
       },
       {
         path: 'suppliers/:id(\\d+)',
@@ -166,6 +174,30 @@ const routes = [
         name: 'deliveryOrderDetail',
         component: () => import('@/views/deliveryOrders/DeliveryOrderDetailView.vue'),
         meta: { title: '出貨單詳情', navigation: findNavigationItem('WH-03') },
+      },
+      {
+        path: 'receivables',
+        name: 'receivables',
+        component: () => import('@/views/receivables/ReceivableListView.vue'),
+        meta: { title: '應收帳款', navigation: findNavigationItem('FIN-01') },
+      },
+      {
+        path: 'receivables/:id(\\d+)',
+        name: 'receivableDetail',
+        component: () => import('@/views/receivables/ReceivableDetailView.vue'),
+        meta: { title: '應收帳款詳情', navigation: findNavigationItem('FIN-01') },
+      },
+      {
+        path: 'payments',
+        name: 'payments',
+        component: () => import('@/views/payments/PaymentListView.vue'),
+        meta: { title: '收款單', navigation: findNavigationItem('FIN-02') },
+      },
+      {
+        path: 'payments/:id(\\d+)',
+        name: 'paymentDetail',
+        component: () => import('@/views/payments/PaymentDetailView.vue'),
+        meta: { title: '收款單詳情', navigation: findNavigationItem('FIN-02') },
       },
       {
         path: 'admin/users',

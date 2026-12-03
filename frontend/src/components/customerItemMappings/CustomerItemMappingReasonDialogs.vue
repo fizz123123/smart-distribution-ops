@@ -45,7 +45,7 @@ const setOpen = (name, open) => (openDialog.value = open ? name : '')
   <ReasonDialog
     :open="isOpen('revoke')"
     title="撤銷價格"
-    :description="`撤銷「${priceLabel}」後，這個單位沒有生效價格，新訂單無法送審，直到新價格核准。`"
+    :description="`撤銷「${priceLabel}」後，這個單位的新訂單改用標準售價；也沒有標準售價時，新訂單無法送審，直到新價格核准。`"
     confirm-label="確認撤銷"
     placeholder="例如 單價少打一個 0"
     danger

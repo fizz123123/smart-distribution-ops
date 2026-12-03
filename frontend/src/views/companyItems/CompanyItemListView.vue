@@ -67,7 +67,7 @@ async function handleMenu(key, row) {
   if (key === 'submit') {
     await run(
       () => submitCompanyItem(row.id, { version: row.version }),
-      `${row.itemCode} 已送審，等待業務主管核准`,
+      `${row.itemCode} 已送審，等待採購主管核准`,
     )
     if (commandError.value) notify.error(commandError.value.message)
     return
