@@ -174,8 +174,8 @@ const TITLES = {
 }
 const NOTES = {
   sales: '金額為未稅；營收依實際出貨日，接單與取消依各自的核准日。前期是 0 時不算變化率。',
-  'customer-contribution': '後端提供增加、減少最多各前三名；沒有變化的不列入。金額為未稅。',
-  'item-contribution': '後端提供增加、減少最多各前三名；沒有變化的不列入。金額為未稅。',
+  'customer-contribution': '列出增加與減少最多的各前三名；沒有變化的不列入。金額為未稅。',
+  'item-contribution': '列出增加與減少最多的各前三名；沒有變化的不列入。金額為未稅。',
   backlog: '目前狀態，不受所選期間影響。每筆明細只歸在一種供應狀態。金額為未稅。',
   shortage: '圖表依清單順序顯示前 10 個料號。沒有出貨或採購紀錄時顯示「—」，不用 0 代替。',
   suppliers: '近六個月已結束的採購明細；圖表顯示前 10 家。樣本少於 3 筆時請看資料不足的提示。',
@@ -183,6 +183,20 @@ const NOTES = {
   receivable: '帳齡是未收餘額（含稅），包含還沒經財務確認的應收。',
 }
 const title = computed(() => TITLES[props.tab])
+
+// 接單與營收分頁下方的兩張近六個月趨勢圖
+const TREND_CHARTS = [
+  {
+    id: 'trend',
+    label: '接單與營收趨勢',
+    note: '固定近六個月，不跟著所選期間改變；本月累計到今天。',
+  },
+  {
+    id: 'composition',
+    label: '接單組成',
+    note: '新增與取消依各自的核准日期歸屬月份。固定近六個月。',
+  },
+]
 
 // 接單與營收的比較表：一列一個指標；有 source 的可以點開來源單據
 const SALES_ROWS = [
@@ -483,6 +497,23 @@ function openRow(row) {
           <p v-if="isContribution" class="ana-footnote">
             這裡是營收的變化額；點箭頭看來源單據，可以切換本期與前期。
           </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 接單與營收：近六個月的兩張趨勢圖（資料是同一支 API 的 trend，不跟著所選期間改變） -->
+    <section v-if="tab === 'sales'" class="card block">
+      <div class="pair">
+        <div v-for="chart in TREND_CHARTS" :key="chart.id">
+          <div class="ana-section-heading">
+            <h3>{{ chart.label }}</h3>
+          </div>
+          <AnalyticsChart
+            :option="chartOption(chart.id, data)"
+            :empty="chartEmpty(chart.id, data)"
+            :label="chart.label"
+          />
+          <p class="ana-footnote">{{ chart.note }}</p>
         </div>
       </div>
     </section>

@@ -51,6 +51,9 @@ export const ANALYTICS_PERMISSIONS = [
   ...new Set([...SALES_PERMISSIONS, ...SHORTAGE_PERMISSIONS, ...RECEIVABLE_PERMISSIONS]),
 ]
 
+// 營運摘要（AI-01）：有其中一個權限才顯示；後端另外依分析權限決定摘要包含哪些區塊
+export const SUMMARY_PERMISSIONS = ['AI_SUMMARY_GENERATE', 'AI_SUMMARY_VIEW_ALL']
+
 // 儀表板的分頁籤。resource 是資料來自哪一支分析 API（見 api/analytics.js），同一支 API 可以供好幾個分頁籤用。
 // usesPeriod：這個分頁籤的數字會不會跟著所選期間變；不會的顯示「目前狀態」。
 export const ANALYTICS_TABS = [
@@ -59,6 +62,13 @@ export const ANALYTICS_TABS = [
     label: '營運總覽',
     resource: 'overview',
     permissions: ['DASHBOARD_VIEW_ALL'],
+    usesPeriod: true,
+  },
+  {
+    // 沒有 resource：內容由營運摘要自己的 API 載入；期間用來產生新的摘要
+    id: 'summary',
+    label: '營運摘要',
+    permissions: SUMMARY_PERMISSIONS,
     usesPeriod: true,
   },
   {
@@ -135,34 +145,44 @@ export const AGING_LABELS = {
   OVER_90: '逾期 91 天以上',
 }
 
-// ---- 營運總覽可以切換的圖表 ----
-// tab：按「明細」會切到哪個分頁籤；resource：資料來自哪一支 API；
-// time：這張圖的時間範圍（trend 固定近六個月、period 所選期間、today 目前狀態、six-months 近六個月）
-export const CHARTS = [
-  { id: 'trend', label: '接單與營收趨勢', tab: 'sales', resource: 'overview', time: 'trend' },
-  { id: 'composition', label: '接單組成', tab: 'sales', resource: 'sales', time: 'trend' },
-  {
-    id: 'customer-contribution',
-    label: '客戶營收貢獻',
-    tab: 'customer-contribution',
-    resource: 'sales',
-    time: 'period',
-  },
-  {
-    id: 'item-contribution',
-    label: '商品營收貢獻',
-    tab: 'item-contribution',
-    resource: 'sales',
-    time: 'period',
-  },
-  { id: 'backlog', label: '未出貨供應狀態', tab: 'backlog', resource: 'sales', time: 'today' },
-  {
-    id: 'suppliers',
-    label: '供應商準時到貨率',
-    tab: 'suppliers',
-    resource: 'shortage',
-    time: 'six-months',
-  },
-  { id: 'cooling', label: '客戶交易週期', tab: 'cooling', resource: 'cooling', time: 'today' },
-  { id: 'receivable', label: '應收帳齡', tab: 'receivable', resource: 'receivable', time: 'today' },
+// ---- 營運摘要（AI-01）----
+// 摘要狀態（後端 OperationalSummaryStatus），給 StatusTag 的 label、tone
+export const SUMMARY_STATUS = {
+  GENERATING: { label: '產生中', tone: 'info' },
+  COMPLETED: { label: '已完成', tone: 'success' },
+  FAILED: { label: '產生失敗', tone: 'danger' },
+}
+
+// 嚴重程度（後端 Severity）：高＝本週內要處理、中＝本月內要追蹤、低＝值得注意
+export const SEVERITY_LABELS = {
+  HIGH: { label: '高', tone: 'danger' },
+  MEDIUM: { label: '中', tone: 'warning' },
+  LOW: { label: '低', tone: 'neutral' },
+}
+
+// 建議行動的負責部門（後端 OwnerRole）
+export const OWNER_ROLE_LABELS = {
+  SALES: '業務',
+  PURCHASING: '採購',
+  WAREHOUSE: '倉管',
+  FINANCE: '財務',
+  MANAGEMENT: '營運主管',
+}
+
+// 摘要的四組內容，依顯示順序；actions 會多標負責部門
+export const SUMMARY_GROUPS = [
+  { key: 'risks', label: '風險' },
+  { key: 'recommendedActions', label: '建議行動' },
+  { key: 'importantChanges', label: '重要變化' },
+  { key: 'possibleCauses', label: '可能原因' },
 ]
+
+// 摘要引用的來源（後端 SourceType）→ 站內詳情頁；沒有查看權限的只顯示文字
+export const SUMMARY_SOURCE_LINKS = {
+  CUSTOMER: { route: 'customerDetail', permission: 'CUSTOMER_VIEW' },
+  ITEM: { route: 'companyItemDetail', permission: 'COMPANY_ITEM_VIEW' },
+  SUPPLIER: { route: 'supplierDetail', permission: 'SUPPLIER_VIEW' },
+  SALES_ORDER: { route: 'salesOrderDetail', permission: 'SO_VIEW' },
+  PURCHASE_ORDER: { route: 'purchaseOrderDetail', permission: 'PO_VIEW' },
+  RECEIVABLE: { route: 'receivableDetail', permission: 'RECEIVABLE_VIEW' },
+}

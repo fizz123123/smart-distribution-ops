@@ -10,10 +10,11 @@ import AnalyticsSources from '@/components/dashboard/AnalyticsSources.vue'
 import AnalyticsState from '@/components/dashboard/AnalyticsState.vue'
 import OverviewCards from '@/components/dashboard/OverviewCards.vue'
 import OverviewFeatured from '@/components/dashboard/OverviewFeatured.vue'
+import OperationalSummaryTab from '@/components/operationalSummaries/OperationalSummaryTab.vue'
 import '@/components/dashboard/analytics.css'
 import { useAnalytics } from '@/composables/useAnalytics'
 import { useAsync } from '@/composables/useAsync'
-import { availableAnalyticsTabs, CHARTS } from '@/config/analytics'
+import { availableAnalyticsTabs } from '@/config/analytics'
 import { unitLabel } from '@/config/companyItems'
 import { useAuthStore } from '@/stores/auth'
 import { todayDate } from '@/utils/format'
@@ -40,12 +41,18 @@ function selectTab(id) {
 
 // 期間：['2026-11-01', '2026-11-29']；清除後回到後端的預設期間
 const range = ref(null)
+const periodParams = computed(() =>
+  range.value ? { from: range.value[0], to: range.value[1] } : {},
+)
 const { resources, load, invalidatePeriod } = useAnalytics(
-  () => (range.value ? { from: range.value[0], to: range.value[1] } : {}),
+  () => periodParams.value,
   (key) => tabs.value.some((t) => t.resource === key),
 )
-const currentState = computed(
-  () => resources[current.value?.resource] ?? { error: '目前沒有可以查看的營運分析。' },
+// 營運摘要分頁沒有分析資料（resource），內容由它自己載入
+const currentState = computed(() =>
+  current.value && !current.value.resource
+    ? {}
+    : (resources[current.value?.resource] ?? { error: '目前沒有可以查看的營運分析。' }),
 )
 // 後端回傳的期間（含比較的前期）；缺貨、應收沒有期間，借用其他已經查到的
 const period = computed(
@@ -60,11 +67,8 @@ const asOf = computed(
   () => currentState.value.data?.asOf ?? resources.overview.data?.asOf ?? todayDate(),
 )
 
-// 營運總覽可以切換的圖表；有些圖用的是別支分析的資料，切到才查
-const chartId = ref('trend')
 function ensureCurrent() {
-  if (current.value) load(current.value.resource)
-  if (activeTab.value === 'overview') load(CHARTS.find((c) => c.id === chartId.value).resource)
+  if (current.value?.resource) load(current.value.resource)
 }
 
 // 來源單據抽屜、檢視抽屜
@@ -84,7 +88,6 @@ watch(
   },
   { immediate: true },
 )
-watch(chartId, ensureCurrent)
 
 function changeRange() {
   invalidatePeriod()
@@ -100,26 +103,26 @@ provide('analyticsUnitLabel', (code) => unitLabel(units.value, code))
 // 「計算方式」說明
 const isHelpOpen = ref(false)
 const HELP_ITEMS = [
-  ['本期營收', '依已過帳出貨單的實際出貨日歸屬期間，金額為未稅。'],
-  ['本期淨接單額', '新增核准接單額減去核准取消額，分別依各自的核准日期計入期間。'],
+  ['本期營收', '依已完成出貨的出貨單，以實際出貨日期計入期間，金額為未稅。'],
+  ['本期淨接單額', '期間內核准的新訂單金額，扣除期間內核准取消的金額。'],
   [
     '本期與前期',
-    '選整月時，對照前面相同月數的完整月份；其他日期區間，對照緊接在前、相同天數的區間。前期由系統決定，不能自己改。',
+    '選擇整月時，與前面相同月數的完整月份比較；選擇其他日期區間時，與緊接在前、天數相同的區間比較。',
   ],
-  ['增加、減少與比較基準', '變化額與變化率都是後端算的。前期是 0 或資料不足時，不顯示變化率。'],
-  ['已接單未出貨', '目前已核准訂單還沒出貨的金額；逾交期是交期早於今天、仍未出貨的部分。'],
-  ['缺料影響金額', '供應狀態是「缺料待處理」或「採購延遲風險」的未出貨金額。'],
+  [
+    '變化額與變化率',
+    '變化額為本期與前期的差額，變化率為差額占前期的比例。前期為 0 或資料不足時，不顯示變化率。',
+  ],
+  ['已接單未出貨', '已核准訂單中尚未出貨的金額。逾交期指交期已過、仍未出貨的部分。'],
+  ['缺料影響金額', '供應狀態為「缺料待處理」或「採購延遲風險」的未出貨金額。'],
   [
     '交易降溫客戶',
-    '中、高風險的客戶。依距上次交易的天數和平均交易週期判斷；交易日不夠時不評等級。',
+    '中、高風險的客戶，依距上次交易的天數與平時的交易週期判斷。交易次數不足的客戶不評等級。',
   ],
-  [
-    '逾期應收與帳齡',
-    '逾期應收、到期清單與帳齡包含還沒經財務確認的應收；已確認應收的未收餘額另外列出。金額為含稅。',
-  ],
+  ['逾期應收與帳齡', '包含財務尚未確認的應收；已確認應收的未收餘額另外列出。金額為含稅。'],
   [
     '期間影響哪些數字',
-    '期間影響營收、接單、客戶與商品貢獻，以及交易降溫的近期證據。未出貨、缺貨、應收是目前狀態；趨勢和供應商表現固定看近六個月。',
+    '營收、接單、客戶與商品貢獻，以及交易降溫的近期紀錄，會依所選期間計算。未出貨、缺貨與應收顯示目前狀況；趨勢與供應商表現固定為近六個月。',
   ],
 ]
 </script>
@@ -181,20 +184,15 @@ const HELP_ITEMS = [
       </div>
     </section>
 
-    <AnalyticsState v-if="current" :state="currentState" @retry="load(current.resource, true)">
+    <OperationalSummaryTab v-if="activeTab === 'summary'" :params="periodParams" />
+    <AnalyticsState v-else-if="current" :state="currentState" @retry="load(current.resource, true)">
       <div v-if="activeTab === 'overview'" class="overview">
         <OverviewCards
           :cards="resources.overview.data.cards"
           :tabs="tabIds"
           @navigate="selectTab"
         />
-        <OverviewFeatured
-          v-model:chart-id="chartId"
-          :data="resources.overview.data"
-          :resources="resources"
-          @navigate="selectTab"
-          @retry="load($event, true)"
-        />
+        <OverviewFeatured :data="resources.overview.data" @navigate="selectTab" />
       </div>
       <AnalyticsDetails
         v-else
