@@ -66,7 +66,7 @@ const sourceText = (source) => [source.code, source.name].filter(Boolean).join('
 
     <div v-if="summary.status === 'GENERATING'" class="ana-state" role="status">
       <AppIcon name="refresh" class="spin" />
-      <p>摘要產生中，約需 30～60 秒。可以先去做別的事，完成後會顯示在這裡。</p>
+      <p>摘要產生中，約需 30～60 秒，完成後會顯示在這裡。</p>
     </div>
 
     <div v-else-if="summary.status === 'FAILED'" class="ana-state ana-error" role="alert">
