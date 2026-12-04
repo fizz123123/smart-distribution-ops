@@ -1,13 +1,24 @@
+import { ANALYTICS_PERMISSIONS } from './analytics'
+
 /**
  * 側邊選單。只放已經串好後端的頁面；之後完成一個畫面就加一項。
  * screen：畫面編號，對應 12 號文件第 3 節，也是 findNavigationItem 的查詢鍵
  * icon：AppIcon 的名稱
- * permission：有這個權限才看得到；approval：有任何核准權限才看得到；都沒寫代表所有人可見
+ * permission：有這個權限才看得到；anyPermissions：有其中一個權限就看得到；
+ * approval：有任何核准權限才看得到；都沒寫代表所有人可見
  * children：有子選單的模組，例如 { label, icon, children: [{ label, to, screen, permission }] }
  * 路由的 meta.navigation 使用這裡的項目，選單與路由守衛才會依同一份權限判斷。
  */
 export const navigation = [
   { label: '工作台', icon: 'home', to: '/', screen: 'HOME-01' },
+  {
+    // 有任何一個分析權限就看得到；頁面裡的分頁籤再依各自的權限顯示（營運總覽只有營運主管）
+    label: '營運儀表板',
+    icon: 'chart',
+    to: '/dashboard',
+    screen: 'ANA-01',
+    anyPermissions: ANALYTICS_PERMISSIONS,
+  },
   { label: '核准作業', icon: 'check', to: '/approvals', screen: 'APR-01', approval: true },
   {
     label: '客戶管理',
@@ -87,6 +98,9 @@ export const navigation = [
 export function canAccess(item, authStore) {
   if (item.approval) {
     return authStore.canApprove
+  }
+  if (item.anyPermissions) {
+    return item.anyPermissions.some((permission) => authStore.hasPermission(permission))
   }
   if (item.permission) {
     return authStore.hasPermission(item.permission)

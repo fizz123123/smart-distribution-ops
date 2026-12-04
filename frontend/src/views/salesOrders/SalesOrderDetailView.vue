@@ -70,6 +70,32 @@ const afterCancel = computed(() =>
   cancelled.value.length ? amountsAfterCancellation(order.value, cancelled.value) : null,
 )
 
+// 餘量取消紀錄：每筆申請可以展開看取消了哪幾行。數量照後端回傳的訂購單位與基準數量顯示，
+// 基準單位取自訂單明細（取消明細只有基準數量，沒有單位）。
+const cancellationRecords = computed(() => {
+  const orderLines = new Map((order.value?.lines ?? []).map((line) => [line.id, line]))
+  return (cancellations.value ?? []).map((record) => ({
+    ...record,
+    lines: (record.lines ?? []).map((line) => ({
+      ...line,
+      baseUnit: orderLines.get(line.salesOrderLineId)?.baseUnit,
+    })),
+  }))
+})
+// 「預計交期」抽屜：列出每一行的交期（後端回傳的 deliveryDate；行自己有填就是自己的，沒填沿用表頭）
+const isDeliveryDatesOpen = ref(false)
+
+const expandedCancellations = ref([]) // 展開中的申請 id
+const isCancellationOpen = (id) => expandedCancellations.value.includes(id)
+function toggleCancellation(id) {
+  expandedCancellations.value = isCancellationOpen(id)
+    ? expandedCancellations.value.filter((value) => value !== id)
+    : [...expandedCancellations.value, id]
+}
+watch(orderId, () => {
+  expandedCancellations.value = []
+})
+
 // 待核准的餘量取消：主管在這頁直接核准或退回
 const pendingCancellations = computed(() =>
   (cancellations.value ?? []).filter((c) => c.status === 'PENDING_APPROVAL'),
@@ -397,9 +423,15 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           </tbody>
         </table>
 
-        <p class="head-note">
-          {{ isDraftLike ? '價格與金額依目前生效價格試算' : '價格與金額為送審時的快照' }}
-        </p>
+        <!-- 明細上方：左邊是價格說明，右邊（未稅金額那一側）是查看每一行交期的按鈕 -->
+        <div class="lines-head">
+          <p class="head-note">
+            {{ isDraftLike ? '價格與金額依訂單日期試算' : '價格與金額為送審時的快照' }}
+          </p>
+          <button type="button" class="btn-quiet" @click="isDeliveryDatesOpen = true">
+            <AppIcon name="cal" :size="15" />預計交期
+          </button>
+        </div>
         <div class="sheet-wrap">
           <table class="sheet">
             <caption class="sr-only">
@@ -515,7 +547,9 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
       <!-- 供應狀態：核准後才有，數量皆為庫存基準單位 -->
       <section v-if="hasSupply" class="card" aria-labelledby="supply-title">
         <div class="card-head">
-          <h3 id="supply-title"><AppIcon name="box" />供應狀態</h3>
+          <h3 id="supply-title">
+            <AppIcon name="box" />供應狀態<span class="head-caption">以庫存基準單位顯示</span>
+          </h3>
           <div class="head-tools">
             <button
               v-if="actions.transferToPurchase"
@@ -547,6 +581,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
               <tr>
                 <th scope="col">#</th>
                 <th scope="col">客戶料號</th>
+                <th scope="col">單位</th>
                 <th v-for="c in SUPPLY_COLUMNS" :key="c.key" scope="col" class="num">
                   {{ c.label }}
                 </th>
@@ -556,11 +591,17 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
               <tr v-for="l in order.lines" :key="l.id">
                 <td class="mono">{{ l.lineNo }}</td>
                 <td class="mono">{{ l.customerItemCode }}</td>
+                <td>{{ unitLabel(units, l.baseUnit) }}</td>
+                <!-- 0 用淡色，有數字的才顯眼；尚待規劃有量是缺口、已取消有量都用紅色 -->
                 <td
                   v-for="c in SUPPLY_COLUMNS"
                   :key="c.key"
                   class="num mono"
-                  :class="{ shortage: c.key === 'unplannedQty' && Number(l.supply?.[c.key]) > 0 }"
+                  :class="{
+                    'qty-zero': !Number(l.supply?.[c.key]),
+                    shortage: c.key === 'unplannedQty' && Number(l.supply?.[c.key]) > 0,
+                    'qty-cancelled': c.key === 'cancelledQty' && Number(l.supply?.[c.key]) > 0,
+                  }"
                 >
                   {{ qty(l.supply?.[c.key]) }}
                 </td>
@@ -568,34 +609,126 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
             </tbody>
           </table>
         </div>
-        <p class="supply-note">數量為庫存基準單位</p>
+        <p class="supply-note">
+          <AppIcon name="info" :size="14" />排定出貨已包含在庫存預留中；已取消只計入核准的數量。
+        </p>
       </section>
 
-      <!-- 餘量取消：有申請時才出現；申請按鈕放在供應狀態 -->
-      <section v-if="cancellations?.length" class="card" aria-labelledby="cancel-title">
+      <!-- 餘量取消紀錄：有申請時才出現；申請按鈕放在供應狀態。每筆可以展開看取消了哪幾行 -->
+      <section v-if="cancellationRecords.length" class="card" aria-labelledby="cancel-title">
         <div class="card-head">
-          <h3 id="cancel-title"><AppIcon name="ret" />餘量取消</h3>
+          <h3 id="cancel-title"><AppIcon name="ret" />餘量取消紀錄</h3>
         </div>
         <div class="table-wrap">
-          <table class="table">
+          <table class="table cancellation-table">
             <caption class="sr-only">
               這張訂單的餘量取消申請
             </caption>
             <thead>
               <tr>
                 <th scope="col">申請編號</th>
-                <th scope="col">狀態</th>
+                <th scope="col">取消內容</th>
                 <th scope="col">原因</th>
-                <th scope="col">日期</th>
+                <th scope="col">狀態</th>
+                <th scope="col">申請日期</th>
+                <th scope="col" class="toggle-cell"><span class="sr-only">明細</span></th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="c in cancellations" :key="c.id">
-                <td class="mono">{{ c.cancellationNumber }}</td>
-                <td><StatusTag map="soCancellation" :code="c.status" /></td>
-                <td>{{ c.reason }}</td>
-                <td class="mono">{{ formatDate(c.approvedAt ?? c.createdAt) }}</td>
-              </tr>
+              <template v-for="c in cancellationRecords" :key="c.id">
+                <tr>
+                  <td class="mono">{{ c.cancellationNumber }}</td>
+                  <td>
+                    <template v-if="c.lines.length">
+                      <span class="mono">{{ c.lines[0].customerItemCode }}</span>
+                      <b class="mono cancel-qty">{{ qty(c.lines[0].quantity) }}</b>
+                      {{ unitLabel(units, c.lines[0].unit) }}
+                      <div v-if="c.lines.length > 1" class="sub">
+                        另 {{ c.lines.length - 1 }} 筆明細
+                      </div>
+                    </template>
+                    <template v-else>—</template>
+                  </td>
+                  <td>
+                    <p class="reason-short" :title="c.reason">{{ c.reason || '—' }}</p>
+                  </td>
+                  <td><StatusTag map="soCancellation" :code="c.status" /></td>
+                  <td class="mono">{{ formatDate(c.createdAt) }}</td>
+                  <td class="toggle-cell">
+                    <button
+                      type="button"
+                      class="link-toggle"
+                      :aria-expanded="isCancellationOpen(c.id)"
+                      :aria-controls="`cancellation-details-${c.id}`"
+                      :aria-label="`${isCancellationOpen(c.id) ? '收合' : '查看'} ${c.cancellationNumber} 的取消內容`"
+                      @click="toggleCancellation(c.id)"
+                    >
+                      {{ isCancellationOpen(c.id) ? '收合' : '查看' }}
+                      <AppIcon name="chevron" :size="14" />
+                    </button>
+                  </td>
+                </tr>
+                <tr v-show="isCancellationOpen(c.id)" class="cancellation-expanded">
+                  <td colspan="6">
+                    <div
+                      :id="`cancellation-details-${c.id}`"
+                      class="cancellation-details"
+                      role="region"
+                      :aria-label="`${c.cancellationNumber} 的取消內容`"
+                    >
+                      <dl class="cancellation-meta">
+                        <div>
+                          <dt>申請日期</dt>
+                          <dd class="mono">{{ formatDate(c.createdAt) }}</dd>
+                        </div>
+                        <div>
+                          <dt>核准日期</dt>
+                          <dd class="mono">{{ c.approvedAt ? formatDate(c.approvedAt) : '—' }}</dd>
+                        </div>
+                      </dl>
+                      <table class="table cancellation-lines">
+                        <caption class="sr-only">
+                          {{
+                            c.cancellationNumber
+                          }}
+                          的取消明細
+                        </caption>
+                        <thead>
+                          <tr>
+                            <th scope="col">訂單行號</th>
+                            <th scope="col">客戶料號</th>
+                            <th scope="col" class="num">申請取消數量</th>
+                            <th scope="col" class="num">換算基準數量</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr v-for="line in c.lines" :key="line.id">
+                            <td class="mono">{{ line.lineNo }}</td>
+                            <td class="mono">{{ line.customerItemCode }}</td>
+                            <td class="num">
+                              <span class="mono">{{ qty(line.quantity) }}</span>
+                              {{ unitLabel(units, line.unit) }}
+                            </td>
+                            <td class="num">
+                              <span class="mono">{{ qty(line.baseQty) }}</span>
+                              {{ unitLabel(units, line.baseUnit) }}
+                            </td>
+                          </tr>
+                          <tr v-if="!c.lines.length">
+                            <td colspan="4" class="state">沒有取消明細</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                      <dl class="cancellation-meta reason-full">
+                        <div>
+                          <dt>取消原因</dt>
+                          <dd>{{ c.reason || '—' }}</dd>
+                        </div>
+                      </dl>
+                    </div>
+                  </td>
+                </tr>
+              </template>
             </tbody>
           </table>
         </div>
@@ -640,16 +773,78 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
         </ol>
       </section>
 
-      <ApprovalHistorySection
-        ref="historySection"
-        target-type="SALES_ORDER"
-        :target-id="order.id"
-        :created-at="order.createdAt"
-      />
+      <section class="card detail-tabs" aria-label="核准紀錄">
+        <el-tabs model-value="history">
+          <el-tab-pane label="核准紀錄" name="history">
+            <div class="history-pane">
+              <ApprovalHistorySection
+                ref="historySection"
+                accordion
+                target-type="SALES_ORDER"
+                :target-id="order.id"
+                :created-at="order.createdAt"
+              />
+            </div>
+          </el-tab-pane>
+        </el-tabs>
+      </section>
     </template>
 
     <p v-else-if="isLoading" class="card state">載入中…</p>
   </div>
+
+  <!-- 預計交期：每一行的交期。行自己有填交期的標「自訂」，沒填的沿用表頭的要求交期 -->
+  <el-drawer
+    v-model="isDeliveryDatesOpen"
+    class="form-drawer"
+    direction="rtl"
+    size="min(560px, 100vw)"
+    append-to-body
+  >
+    <template #header>
+      <h2 class="drawer-title">
+        預計交期 <span class="mono drawer-code">{{ order?.soNumber }}</span>
+      </h2>
+      <p class="drawer-lead">
+        整張訂單的要求交期：<span class="mono">{{
+          order?.requestedDeliveryDate ? formatDate(order.requestedDeliveryDate) : '未填'
+        }}</span
+        >。明細沒有另外填交期時沿用這個日期。
+      </p>
+    </template>
+    <table v-if="order" class="table delivery-dates">
+      <caption class="sr-only">
+        每一行明細的交期
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">#</th>
+          <th scope="col">客戶料號・品名</th>
+          <th scope="col" class="num">數量</th>
+          <th scope="col">交期</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="l in order.lines" :key="l.id">
+          <td class="mono">{{ l.lineNo }}</td>
+          <td>
+            <div class="mono">{{ l.customerItemCode }}</div>
+            <div class="sub">{{ l.itemName }}</div>
+          </td>
+          <td class="num">
+            <span class="mono">{{ qty(l.quantity) }}</span> {{ unitLabel(units, l.unit) }}
+          </td>
+          <td>
+            <span class="mono">{{ l.deliveryDate ? formatDate(l.deliveryDate) : '未填' }}</span>
+            <div class="sub">{{ l.requestedDeliveryDate ? '這一行自訂' : '沿用表頭' }}</div>
+          </td>
+        </tr>
+        <tr v-if="!order.lines.length">
+          <td colspan="4" class="state">還沒有明細</td>
+        </tr>
+      </tbody>
+    </table>
+  </el-drawer>
 
   <SalesOrderFormDialog
     ref="formDialog"
@@ -702,14 +897,18 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 .page-head {
   min-height: var(--bar-h);
-  padding: 2px var(--tools-w) 0 4px;
+  padding: 0 var(--tools-w) 0 4px;
 }
 
+/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding-top: 12px;
+  font-size: 15px;
   color: var(--ink-3);
 }
 
@@ -728,7 +927,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 4px;
+  margin-top: 8px;
   font-size: 24px;
   font-weight: 800;
   color: var(--accent-strong);
@@ -739,7 +938,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
@@ -1046,11 +1245,138 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .supply-note {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
   margin: 0;
   padding: 8px 20px 12px;
   font-size: 12.5px;
-  text-align: right;
   color: var(--ink-3);
+}
+
+.supply-note .icon {
+  flex: none;
+}
+
+/* 標題旁的小字說明 */
+.head-caption {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ink-3);
+}
+
+/* 供應狀態的數量：0 用淡色，已取消有量用紅色 */
+.supply-table .qty-zero {
+  color: var(--ink-muted);
+}
+
+.supply-table .qty-cancelled {
+  color: var(--danger);
+}
+
+/* 餘量取消紀錄 */
+.cancellation-table > thead > tr > th:nth-child(1) {
+  width: 170px;
+}
+
+.cancellation-table > thead > tr > th:nth-child(2) {
+  width: 26%;
+}
+
+.cancellation-table > thead > tr > th:nth-child(4) {
+  width: 110px;
+}
+
+.cancellation-table > thead > tr > th:nth-child(5) {
+  width: 130px;
+}
+
+.cancellation-table .toggle-cell {
+  width: 88px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cancel-qty {
+  margin-left: 10px;
+  color: var(--danger);
+}
+
+.reason-short {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.link-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--r-xs);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.link-toggle:hover {
+  background: var(--accent-soft);
+}
+
+.link-toggle[aria-expanded='true'] .icon {
+  transform: rotate(180deg);
+}
+
+/* 展開的明細：淡底色，和上面的申請列分開 */
+.cancellation-table > tbody > tr.cancellation-expanded > td,
+.cancellation-table > tbody > tr.cancellation-expanded:hover > td {
+  padding: 0;
+  background: var(--subtle);
+}
+
+.cancellation-details {
+  padding: 14px 20px 16px;
+}
+
+.cancellation-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 28px;
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+
+.cancellation-meta > div {
+  display: flex;
+  gap: 8px;
+}
+
+.cancellation-meta dt {
+  flex: none;
+  color: var(--ink-3);
+}
+
+.cancellation-meta dd {
+  margin: 0;
+  color: var(--ink);
+}
+
+.cancellation-meta.reason-full {
+  margin: 10px 0 0;
+}
+
+.cancellation-meta.reason-full dd {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cancellation-lines {
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background: #fff;
 }
 
 .head-tools {
@@ -1069,6 +1395,94 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 .shortage {
   font-weight: 700;
   color: var(--danger);
+}
+
+/* 明細上方：說明在左、「預計交期」按鈕在右 */
+.lines-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin: 12px 0 6px;
+}
+
+.lines-head .head-note {
+  margin: 0;
+}
+
+/* 預計交期抽屜 */
+.drawer-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--accent-strong);
+}
+
+.drawer-code {
+  margin-left: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.drawer-lead {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-3);
+}
+
+/* 行號、數量、交期給固定寬度，日期不換行；剩下的給品名，品名太長就換行 */
+.delivery-dates {
+  table-layout: fixed;
+}
+
+.delivery-dates td {
+  overflow-wrap: anywhere;
+}
+
+.delivery-dates th:nth-child(1) {
+  width: 44px;
+}
+
+.delivery-dates th:nth-child(3) {
+  width: 96px;
+}
+
+.delivery-dates th:nth-child(4) {
+  width: 116px;
+}
+
+.delivery-dates td:nth-child(3),
+.delivery-dates td:nth-child(4) {
+  white-space: nowrap;
+}
+
+.delivery-dates th {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: var(--ink-2);
+}
+
+.delivery-dates td {
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.delivery-dates tbody tr:last-child td {
+  border-bottom: 1px solid var(--line);
+}
+
+/* 分頁籤卡片：分頁籤列貼齊卡片上緣，核准紀錄是風琴式（一輪一列，點開看經過與意見） */
+.detail-tabs :deep(.el-tabs__header) {
+  margin: 0;
+  padding: 0 20px;
+}
+
+.history-pane {
+  padding: 14px 20px 10px;
 }
 
 .state {

@@ -27,7 +27,8 @@ export const toSalesOrderRow = (order) => ({
   customerCodeText: order.customerCode,
   orderNumberText: order.customerOrderNumber ? `客戶單號 ${order.customerOrderNumber}` : '',
   salesText: order.responsibleSalesName ?? '—',
-  requestedDateText: order.requestedDeliveryDate ? formatDate(order.requestedDeliveryDate) : '—',
+  // 清單給的是明細中最早的交期（earliestDeliveryDate）；還沒有明細交期時是表頭的要求交期
+  requestedDateText: order.earliestDeliveryDate ? formatDate(order.earliestDeliveryDate) : '—',
 })
 
 export const salesOrdersList = {
@@ -36,6 +37,11 @@ export const salesOrdersList = {
   searchPlaceholder: 'SO 編號或客戶單號',
   primaryAction: '新增訂單',
   statusMap: 'so',
+  // 新版面（ListPage 的 config.modern）：底線分頁籤、表格在卡片裡捲動；操作直接排成圖示
+  modern: true,
+  directActions: true,
+  keepPaginationVisible: true,
+  minTableWidth: '1050px',
   paged: true, // 分頁、搜尋、狀態交給後端（一個分頁籤一個狀態）
   tabs: [
     { label: '全部' },
@@ -47,12 +53,12 @@ export const salesOrdersList = {
     { label: '待核准', status: 'PENDING_APPROVAL' },
   ],
   columns: [
-    { key: 'soNumber', label: 'SO 編號', type: 'doc', sub: 'orderNumberText' },
-    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText' },
+    { key: 'soNumber', label: 'SO 編號', type: 'doc', sub: 'orderNumberText', width: '170px' },
+    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '28%' },
     { key: 'salesText', label: '負責業務', type: 'text' },
-    { key: 'requestedDateText', label: '要求交期', type: 'mono' },
-    { key: 'totalAmount', label: '含稅總額', type: 'money' },
-    { key: 'status', label: '狀態', type: 'status' },
+    { key: 'requestedDateText', label: '要求交期', type: 'mono', width: '130px' },
+    { key: 'totalAmount', label: '含稅總額', type: 'money', width: '140px' },
+    { key: 'status', label: '狀態', type: 'status', width: '110px' },
   ],
   rowLink: (row) => ({ name: 'salesOrderDetail', params: { id: row.id } }),
 }
@@ -183,7 +189,13 @@ export function salesOrderMenuItems(order, authStore) {
 }
 
 // 空白的明細列
-export const emptyLine = () => ({ customerItemMappingId: null, quantity: undefined, unit: '' })
+export const emptyLine = () => ({
+  customerItemMappingId: null,
+  quantity: undefined,
+  unit: '',
+  requestedUnitPrice: undefined, // 業務調整後的未稅單價；沒調整就用後端帶入的底價
+  requestedDeliveryDate: null, // 這一行自己的交期；沒填就沿用表頭的要求交期
+})
 
 // 數量的小數位要符合單位（例如「支」不允許小數），單位清單由 GET /units 取得
 export const decimalsOf = (units, code) => units?.find((u) => u.code === code)?.decimalPlaces ?? 3

@@ -18,7 +18,7 @@ import { notify } from '@/utils/notify'
 
 // 商品清單（MDM-02）：GET /api/v1/company-items。
 // 分頁、搜尋（後端比對料號、品名）與狀態篩選都交給後端；分頁籤筆數只查清單（count）。
-// 點公司料號進入詳情；編輯與單位換算在詳情頁做，「⋯」選單只放送審、停用、重新啟用。
+// 點公司料號進入詳情；編輯與單位換算在詳情頁做，每一列的操作按鈕只放送審、停用、重新啟用。
 const router = useRouter()
 const authStore = useAuthStore()
 const listPage = ref(null)
@@ -34,7 +34,7 @@ const config = {
   rowMenu: (row) => companyItemMenuItems(row, authStore),
 }
 
-// 後端清單只給單位代碼，一起取單位清單換成中文（新增對話框也會用到）
+// 後端清單只給單位代碼，一起取單位清單換成中文（新增表單也會用到）
 async function loadCompanyItems(params) {
   const [page, unitList] = await Promise.all([fetchCompanyItems(params), fetchUnits()])
   units.value = unitList

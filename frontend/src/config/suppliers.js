@@ -15,6 +15,11 @@ export const suppliersList = {
   primaryAction: '新增供應商',
   statusMap: 'master',
   paged: true, // 分頁、搜尋、狀態交給後端（一個分頁籤一個狀態）
+  // 新版面（ListPage 的 config.modern）：底線分頁籤、表格在卡片裡捲動；操作直接排成圖示
+  modern: true,
+  directActions: true,
+  keepPaginationVisible: true,
+  minTableWidth: '1100px',
   tabs: [
     { label: '全部' },
     { label: '啟用', status: 'ACTIVE', groupStart: true },
@@ -24,17 +29,17 @@ export const suppliersList = {
     { label: '已退回', status: 'RETURNED' },
   ],
   columns: [
-    { key: 'supplierCode', label: '供應商編號', type: 'doc' },
-    { key: 'name', label: '名稱', type: 'text', sub: 'contact' },
-    { key: 'taxIdText', label: '統編', type: 'mono' },
+    { key: 'supplierCode', label: '供應商編號', type: 'doc', width: '160px' },
+    { key: 'name', label: '名稱', type: 'text', sub: 'contact', width: '28%' },
+    { key: 'taxIdText', label: '統編', type: 'mono', width: '120px' },
     { key: 'emailText', label: 'Email', type: 'mono' },
-    { key: 'status', label: '狀態', type: 'status' },
+    { key: 'status', label: '狀態', type: 'status', width: '100px' },
   ],
   rowLink: (row) => ({ name: 'supplierDetail', params: { id: row.id } }),
 }
 
 /**
- * 供應商在目前狀態下、目前使用者能做哪些操作（MDM-04）。清單的「⋯」選單和詳情頁共用。
+ * 供應商在目前狀態下、目前使用者能做哪些操作（MDM-04）。清單每一列的操作按鈕和詳情頁共用。
  * 依後端規則：草稿與退回可改全部欄位、可送審；啟用中只能改聯絡資料、可停用；
  * 停用中可重新啟用；待核准期間不能改。
  */
@@ -52,7 +57,7 @@ export function supplierActions(supplier, authStore) {
   }
 }
 
-// 清單「⋯」選單的項目
+// 清單每一列的操作按鈕
 export function supplierMenuItems(supplier, authStore) {
   const actions = supplierActions(supplier, authStore)
   return [

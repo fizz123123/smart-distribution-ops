@@ -1,33 +1,31 @@
 <script setup>
+import { watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { fetchCustomerItemMappings } from '@/api/customerItemMappings'
-import AppIcon from '@/components/AppIcon.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import { useAsync } from '@/composables/useAsync'
 
-// 客戶詳情 →「料號」：只列這位客戶的客戶料號對應（GET /customer-item-mappings?customerId=）。
+// 客戶詳情 →「客戶料號」分頁籤：只列這位客戶的客戶料號對應（GET /customer-item-mappings?customerId=）。
 // 這裡只看不新增；點客戶料號進入詳情，價格在那裡看與新增。
+// 標題和筆數顯示在分頁籤上，所以這裡不畫卡片與標題；查到的總筆數用 total-change 回報給父元件。
 const props = defineProps({
   customerId: { type: Number, required: true },
 })
+const emit = defineEmits(['total-change'])
 
 const { data, isLoading, error, reload } = useAsync(() =>
   fetchCustomerItemMappings({ customerId: props.customerId, page: 0, size: 100 }),
 )
+
+watch(
+  () => data.value?.totalElements,
+  (total) => emit('total-change', total ?? null),
+)
 </script>
 
 <template>
-  <section class="card" aria-labelledby="customer-items-title">
-    <div class="card-head">
-      <h3 id="customer-items-title">
-        <AppIcon name="tag" />料號
-        <span v-if="data" class="count mono">{{
-          String(data.totalElements).padStart(2, '0')
-        }}</span>
-      </h3>
-    </div>
-
+  <div>
     <p v-if="error" class="state error" role="alert">
       {{ error.message }} <button type="button" class="btn" @click="reload">重新載入</button>
     </p>
@@ -67,17 +65,10 @@ const { data, isLoading, error, reload } = useAsync(() =>
         </tbody>
       </table>
     </div>
-  </section>
+  </div>
 </template>
 
 <style scoped>
-.count {
-  margin-left: 4px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink-3);
-}
-
 .state {
   padding: 32px 14px !important;
   text-align: center;

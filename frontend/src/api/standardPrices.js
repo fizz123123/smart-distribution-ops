@@ -8,7 +8,8 @@ export async function fetchStandardPrice(id) {
   return data
 }
 
-// GET /standard-prices?companyItemId=&status=&page=&size=：價格版本清單（預設依生效日，新的在前）
+// GET /standard-prices?companyItemId=&status=&effectiveState=&page=&size=：價格版本清單（預設依生效日，新的在前）
+// effectiveState：UPCOMING 待生效、EFFECTIVE 生效中、EXPIRED 已截止，由後端依今天判斷
 export async function fetchStandardPrices(params = { page: 0, size: 100 }) {
   const { data } = await http.get('/standard-prices', { params })
   return data

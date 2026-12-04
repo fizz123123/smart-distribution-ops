@@ -5,7 +5,7 @@ import { createCustomer, submitCustomer, updateCustomer } from '@/api/customers'
 import AppIcon from '@/components/AppIcon.vue'
 import { paymentTermLabel } from '@/config/customers'
 
-// 新增／編輯客戶對話框（MDM-01）。父元件用 ref 呼叫 openCreate()／openEdit(customer)，儲存成功後收到 saved 事件。
+// 新增／編輯客戶的抽屜表單（MDM-01），從右邊滑出。父元件用 ref 呼叫 openCreate()／openEdit(customer)，儲存成功後收到 saved 事件。
 // 付款條件不在表單裡送出：新客戶預設 DUE_0，之後由財務主管另外修改。
 // 新增時可以「儲存並送審」：先建立，再送審（兩支 API）。
 const emit = defineEmits(['saved'])
@@ -102,7 +102,7 @@ async function save(submitAfterSave) {
     return
   }
 
-  // 已經存好了；送審失敗時不留在對話框，避免再按一次又建立一筆
+  // 已經存好了；送審失敗時不留在表單，避免再按一次又建立一筆
   let submitFailure = null
   if (submitAfterSave) {
     try {
@@ -120,10 +120,12 @@ defineExpose({ openCreate, openEdit })
 </script>
 
 <template>
-  <el-dialog
+  <el-drawer
     v-model="open"
-    width="600px"
-    :close-on-click-modal="!isSubmitting"
+    class="form-drawer"
+    direction="rtl"
+    size="min(560px, 100vw)"
+    :close-on-click-modal="false"
     :close-on-press-escape="!isSubmitting"
     :show-close="!isSubmitting"
     append-to-body
@@ -263,7 +265,7 @@ defineExpose({ openCreate, openEdit })
         <el-button type="primary" :loading="isSubmitting" @click="save(true)">儲存並送審</el-button>
       </template>
     </template>
-  </el-dialog>
+  </el-drawer>
 </template>
 
 <style scoped>

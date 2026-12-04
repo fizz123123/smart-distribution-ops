@@ -22,7 +22,7 @@ import { useAuthStore } from '@/stores/auth'
 import { notify } from '@/utils/notify'
 
 // 供應商詳情（MDM-04）：基本資料與操作按鈕；待核准時採購主管在這頁核准，下方是核准紀錄。
-// 依「狀態＋權限」決定可用操作，規則和清單的「⋯」選單共用 supplierActions。
+// 依「狀態＋權限」決定可用操作，規則和清單每一列的操作按鈕共用 supplierActions。
 const route = useRoute()
 const authStore = useAuthStore()
 const supplierId = computed(() => Number(route.params.id))
@@ -209,11 +209,21 @@ function handleSaved(saved) {
               </div>
               <div>
                 <dt>電話</dt>
-                <dd class="nums">{{ supplier.phone || '—' }}</dd>
+                <dd class="nums">
+                  <a v-if="supplier.phone" :href="`tel:${supplier.phone}`" class="detail-link">{{
+                    supplier.phone
+                  }}</a>
+                  <template v-else>—</template>
+                </dd>
               </div>
               <div>
                 <dt>Email</dt>
-                <dd>{{ supplier.email || '—' }}</dd>
+                <dd>
+                  <a v-if="supplier.email" :href="`mailto:${supplier.email}`" class="detail-link">{{
+                    supplier.email
+                  }}</a>
+                  <template v-else>—</template>
+                </dd>
               </div>
               <div>
                 <dt>地址</dt>
@@ -228,12 +238,21 @@ function handleSaved(saved) {
         </dl>
       </section>
 
-      <ApprovalHistorySection
-        ref="historySection"
-        target-type="SUPPLIER"
-        :target-id="supplier.id"
-        :created-at="supplier.createdAt"
-      />
+      <section class="card detail-tabs" aria-label="核准紀錄">
+        <el-tabs model-value="history">
+          <el-tab-pane label="核准紀錄" name="history">
+            <div class="history-pane">
+              <ApprovalHistorySection
+                ref="historySection"
+                accordion
+                target-type="SUPPLIER"
+                :target-id="supplier.id"
+                :created-at="supplier.createdAt"
+              />
+            </div>
+          </el-tab-pane>
+        </el-tabs>
+      </section>
     </template>
 
     <p v-else-if="isLoading" class="card state">載入中…</p>
@@ -260,14 +279,18 @@ function handleSaved(saved) {
 
 .page-head {
   min-height: var(--bar-h);
-  padding: 2px var(--tools-w) 0 4px;
+  padding: 0 var(--tools-w) 0 4px;
 }
 
+/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding-top: 12px;
+  font-size: 15px;
   color: var(--ink-3);
 }
 
@@ -286,7 +309,7 @@ function handleSaved(saved) {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 4px;
+  margin-top: 8px;
   font-size: 24px;
   font-weight: 800;
   color: var(--accent-strong);
@@ -296,7 +319,7 @@ function handleSaved(saved) {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
@@ -397,6 +420,26 @@ function handleSaved(saved) {
 
 .record-line {
   margin: 12px 0 0;
+}
+
+.detail-link {
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.detail-link:hover {
+  text-decoration: underline;
+}
+
+/* 分頁籤卡片：分頁籤列貼齊卡片上緣，核准紀錄是風琴式（一輪一列，點開看經過與意見） */
+.detail-tabs :deep(.el-tabs__header) {
+  margin: 0;
+  padding: 0 20px;
+}
+
+.history-pane {
+  padding: 14px 20px 10px;
 }
 
 .state {

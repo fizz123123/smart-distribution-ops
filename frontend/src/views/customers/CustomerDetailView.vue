@@ -23,8 +23,8 @@ import { customerActions, paymentTermLabel } from '@/config/customers'
 import { useAuthStore } from '@/stores/auth'
 import { notify } from '@/utils/notify'
 
-// 客戶詳情（MDM-01）：基本資料、操作按鈕、料號、核准紀錄；待核准時主管在這裡核准或退回。
-// 依「狀態＋權限」決定可用操作，規則和清單的「⋯」選單共用 customerActions。
+// 客戶詳情（MDM-01）：基本資料與操作按鈕，下面用分頁籤切換「客戶料號」與「核准紀錄」；待核准時主管在這裡核准或退回。
+// 依「狀態＋權限」決定可用操作，規則和清單每一列的操作按鈕共用 customerActions。
 const route = useRoute()
 const authStore = useAuthStore()
 const customerId = computed(() => Number(route.params.id))
@@ -33,6 +33,10 @@ const { data: customer, isLoading, error, reload } = useAsync(() => fetchCustome
 
 const actions = computed(() => customerActions(customer.value, authStore))
 const canViewItems = computed(() => authStore.hasPermission('CUSTOMER_ITEM_MAPPING_VIEW'))
+
+// 下方分頁籤：看不到客戶料號的人只有核准紀錄；料號筆數由料號區塊查到後回報
+const detailTab = ref(canViewItems.value ? 'items' : 'history')
+const itemTotal = ref(null)
 
 const formDialog = ref(null)
 const historySection = ref(null)
@@ -236,11 +240,21 @@ function handleSaved(saved) {
               </div>
               <div>
                 <dt>電話</dt>
-                <dd class="nums">{{ customer.phone || '—' }}</dd>
+                <dd class="nums">
+                  <a v-if="customer.phone" :href="`tel:${customer.phone}`" class="detail-link">{{
+                    customer.phone
+                  }}</a>
+                  <template v-else>—</template>
+                </dd>
               </div>
               <div>
                 <dt>Email</dt>
-                <dd>{{ customer.email || '—' }}</dd>
+                <dd>
+                  <a v-if="customer.email" :href="`mailto:${customer.email}`" class="detail-link">{{
+                    customer.email
+                  }}</a>
+                  <template v-else>—</template>
+                </dd>
               </div>
               <div>
                 <dt>地址</dt>
@@ -255,14 +269,27 @@ function handleSaved(saved) {
         </dl>
       </section>
 
-      <CustomerItemsSection v-if="canViewItems" :customer-id="customer.id" />
-
-      <ApprovalHistorySection
-        ref="historySection"
-        target-type="CUSTOMER"
-        :target-id="customer.id"
-        :created-at="customer.createdAt"
-      />
+      <section class="card detail-tabs" aria-label="客戶料號與核准紀錄">
+        <el-tabs v-model="detailTab">
+          <el-tab-pane v-if="canViewItems" name="items">
+            <template #label>
+              客戶料號<span v-if="itemTotal !== null" class="tab-count">{{ itemTotal }}</span>
+            </template>
+            <CustomerItemsSection :customer-id="customer.id" @total-change="itemTotal = $event" />
+          </el-tab-pane>
+          <el-tab-pane label="核准紀錄" name="history">
+            <div class="history-pane">
+              <ApprovalHistorySection
+                ref="historySection"
+                accordion
+                target-type="CUSTOMER"
+                :target-id="customer.id"
+                :created-at="customer.createdAt"
+              />
+            </div>
+          </el-tab-pane>
+        </el-tabs>
+      </section>
     </template>
 
     <p v-else-if="isLoading" class="card state">載入中…</p>
@@ -290,14 +317,18 @@ function handleSaved(saved) {
 
 .page-head {
   min-height: var(--bar-h);
-  padding: 2px var(--tools-w) 0 4px;
+  padding: 0 var(--tools-w) 0 4px;
 }
 
+/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding-top: 12px;
+  font-size: 15px;
   color: var(--ink-3);
 }
 
@@ -316,7 +347,7 @@ function handleSaved(saved) {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 4px;
+  margin-top: 8px;
   font-size: 24px;
   font-weight: 800;
   color: var(--accent-strong);
@@ -332,7 +363,7 @@ function handleSaved(saved) {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
@@ -371,11 +402,6 @@ function handleSaved(saved) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-.head-note {
-  font-size: 12.5px;
-  color: var(--ink-3);
 }
 
 .groups {
@@ -448,6 +474,26 @@ function handleSaved(saved) {
 
 .link-btn:hover {
   text-decoration: underline;
+}
+
+.detail-link {
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.detail-link:hover {
+  text-decoration: underline;
+}
+
+/* 分頁籤卡片：分頁籤列貼齊卡片上緣，內容區不再另外畫卡片 */
+.detail-tabs :deep(.el-tabs__header) {
+  margin: 0;
+  padding: 0 20px;
+}
+
+.history-pane {
+  padding: 14px 20px 10px;
 }
 
 .state {

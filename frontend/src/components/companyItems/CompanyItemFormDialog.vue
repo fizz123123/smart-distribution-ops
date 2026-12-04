@@ -17,8 +17,8 @@ import {
 } from '@/config/companyItems'
 import { useAuthStore } from '@/stores/auth'
 
-// 新增／編輯商品對話框（MDM-02）。父元件用 ref 呼叫 openCreate()／openEdit(item)（item 是詳情資料），儲存成功後收到 saved 事件。
-// 新增、編輯都在同一個對話框改基本資料和單位換算（後端是兩支 API：先存基本資料，再整組取代單位換算）。
+// 新增／編輯商品的抽屜表單，從右邊滑出（MDM-02）。父元件用 ref 呼叫 openCreate()／openEdit(item)（item 是詳情資料），儲存成功後收到 saved 事件。
+// 新增、編輯都在同一個表單改基本資料和單位換算（後端是兩支 API：先存基本資料，再整組取代單位換算）。
 // 編輯時依「狀態＋權限」決定哪些能改，不能改的反灰：草稿、退回可改全部；啟用中只能改偏好供應商和單位換算。
 // 安全庫存不在這裡改，由採購主管在詳情頁另外修改並填原因。
 // 偏好供應商只能選啟用中的供應商（後端規則）；沒有查看供應商權限時只顯示目前的設定，原值照送（後端收到 null 會清掉）。
@@ -164,7 +164,7 @@ async function save(submitAfterSave) {
     return
   }
 
-  // 商品已經建好了；後面任一步失敗都不留在對話框，避免再按一次又建立一筆
+  // 商品已經建好了；後面任一步失敗都不留在表單，避免再按一次又建立一筆
   let conversionFailure = null
   if (form.conversions.length) {
     try {
@@ -246,7 +246,7 @@ async function saveEdit() {
         version: saved.version,
       })
     } catch (e) {
-      // 基本資料沒改時留在對話框讓使用者修正；已存了基本資料就關掉，由詳情頁提示哪一塊沒存成功
+      // 基本資料沒改時留在表單讓使用者修正；已存了基本資料就關掉，由詳情頁提示哪一塊沒存成功
       if (!infoChanged) {
         error.value = e
         isSubmitting.value = false
@@ -264,10 +264,12 @@ defineExpose({ openCreate, openEdit })
 </script>
 
 <template>
-  <el-dialog
+  <el-drawer
     v-model="open"
-    width="640px"
-    :close-on-click-modal="!isSubmitting"
+    class="form-drawer"
+    direction="rtl"
+    size="min(640px, 100vw)"
+    :close-on-click-modal="false"
     :close-on-press-escape="!isSubmitting"
     :show-close="!isSubmitting"
     append-to-body
@@ -402,7 +404,7 @@ defineExpose({ openCreate, openEdit })
         <el-button type="primary" :loading="isSubmitting" @click="save(true)">儲存並送審</el-button>
       </template>
     </template>
-  </el-dialog>
+  </el-drawer>
 </template>
 
 <style scoped>

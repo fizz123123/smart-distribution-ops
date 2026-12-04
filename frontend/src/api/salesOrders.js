@@ -9,6 +9,13 @@ export async function fetchSalesOrders(params = { page: 0, size: 100 }) {
   return data
 }
 
+// GET /sales-orders/responsible-sales-options：可以當負責業務的人（啟用中的業務，依姓名排序，不分頁）
+// 有 SO_CREATE 或 SO_VIEW 就能查；回傳 [{ id, name }]
+export async function fetchResponsibleSalesOptions() {
+  const { data } = await http.get('/sales-orders/responsible-sales-options')
+  return data
+}
+
 // GET /sales-orders/{id}：訂單詳情。草稿與退回的價格、金額是依目前主檔試算，送審後是快照
 export async function fetchSalesOrder(id) {
   const { data } = await http.get(`/sales-orders/${id}`)

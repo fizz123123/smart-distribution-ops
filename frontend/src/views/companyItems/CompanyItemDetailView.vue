@@ -10,7 +10,7 @@ import {
   updateInventoryPolicy,
 } from '@/api/companyItems'
 import { fetchInventoryBalances } from '@/api/inventory'
-import { fetchStandardPrices, revokeStandardPrice } from '@/api/standardPrices'
+import { revokeStandardPrice } from '@/api/standardPrices'
 import { fetchUnits } from '@/api/units'
 import AppIcon from '@/components/AppIcon.vue'
 import RecordInfo from '@/components/RecordInfo.vue'
@@ -24,6 +24,7 @@ import CompanyItemReasonDialogs from '@/components/companyItems/CompanyItemReaso
 import CompanyItemStandardPricesSection from '@/components/companyItems/CompanyItemStandardPricesSection.vue'
 import NewStandardPriceDialog from '@/components/companyItems/NewStandardPriceDialog.vue'
 import { useAsync } from '@/composables/useAsync'
+import { useStandardPricePage } from '@/composables/useStandardPricePage'
 import {
   companyItemActions,
   formatFactor,
@@ -33,10 +34,13 @@ import {
   unitLabel,
 } from '@/config/companyItems'
 import { useAuthStore } from '@/stores/auth'
+import { priceDisplayState } from '@/utils/customerPriceDisplay'
+import { formatDate } from '@/utils/format'
 import { notify } from '@/utils/notify'
 
-// 商品詳情（MDM-02）：上方卡片分基本資料、庫存、單位換算三區；下方是標準售價、客戶料號對應。
-// 依「狀態＋權限」決定可用操作，規則和清單的「⋯」選單共用 companyItemActions。
+// 商品詳情（MDM-02）：上方卡片分基本資料、庫存、單位換算三區；下方是「標準售價｜核准紀錄」左右並排、
+// 價格歷程、客戶料號對應。
+// 依「狀態＋權限」決定可用操作，規則和清單每一列的操作按鈕共用 companyItemActions。
 // 目前庫存用料號查庫存餘額（GET /inventory/balances?keyword=），數字都是後端算好的；沒有庫存查看權限就不顯示。
 const route = useRoute()
 const authStore = useAuthStore()
@@ -66,21 +70,60 @@ watch(
 const balance = computed(
   () => balancePage.value?.content.find((b) => b.companyItemId === itemId.value) ?? null,
 )
-// 標準售價：所有版本，依狀態排序（後端排序，生效中在前）；沒有查看權限就不顯示
+// 標準售價：和客戶料號的價格同一種看法。三個分頁籤各一個查詢（生效與否由後端的 effectiveState 判斷），
+// 下面的價格歷程是不分狀態的全部版本；每個查詢一次一頁。沒有查看權限就不查、不顯示。
 const canViewStandardPrice = authStore.hasPermission('STANDARD_PRICE_VIEW')
-const {
-  data: pricePage,
-  isLoading: isPriceLoading,
-  error: priceError,
-  reload: reloadPrices,
-} = useAsync(
-  () =>
-    fetchStandardPrices({ companyItemId: itemId.value, page: 0, size: 100, sort: 'status,asc' }),
-  { immediate: canViewStandardPrice },
+const priceOptions = { immediate: canViewStandardPrice }
+const effectiveQuery = useStandardPricePage(itemId, { effectiveState: 'EFFECTIVE' }, priceOptions)
+const upcomingQuery = useStandardPricePage(itemId, { effectiveState: 'UPCOMING' }, priceOptions)
+const pendingQuery = useStandardPricePage(itemId, { status: 'PENDING_REVIEW' }, priceOptions)
+const historyQuery = useStandardPricePage(itemId, {}, priceOptions)
+const boardQueries = { effective: effectiveQuery, upcoming: upcomingQuery, pending: pendingQuery }
+const allPriceQueries = [effectiveQuery, upcomingQuery, pendingQuery, historyQuery]
+const priceTab = ref('effective')
+const boardQuery = computed(() => boardQueries[priceTab.value])
+const priceCounts = computed(() =>
+  Object.fromEntries(
+    Object.entries(boardQueries).map(([key, query]) => [key, query.data.value?.totalElements]),
+  ),
 )
-const pendingPrices = computed(() =>
-  (pricePage.value?.content ?? []).filter((p) => p.status === 'PENDING_REVIEW'),
-)
+const pendingPrices = pendingQuery.rows
+
+// 右邊的核准紀錄：看商品本身的，或某一筆標準售價的
+const approvalKind = ref('item') // item 商品、price 標準售價
+const selectedPriceId = ref(null)
+const selectedRecord = shallowRef(null)
+const priceHistorySection = ref(null)
+// 下拉選單只列畫面上已經載入的價格；正在看的那一筆要留著，不因為另一區翻頁就不見
+const priceRecords = computed(() => {
+  const records = allPriceQueries.flatMap((query) => query.rows.value)
+  if (selectedRecord.value && !records.some((p) => p.id === selectedRecord.value.id)) {
+    records.push(selectedRecord.value)
+  }
+  return [...new Map(records.map((p) => [p.id, p])).values()]
+})
+const selectedPrice = computed(() => priceRecords.value.find((p) => p.id === selectedPriceId.value))
+watch(selectedPrice, (price) => {
+  if (price) selectedRecord.value = price
+})
+watch(priceRecords, (records) => {
+  if (!records.some((p) => p.id === selectedPriceId.value)) {
+    selectedPriceId.value = records[0]?.id ?? null
+  }
+})
+
+// 從價格看板或價格歷程點某一筆價格：右邊切到這筆價格的核准紀錄
+function showPriceHistory(price) {
+  selectedRecord.value = price
+  selectedPriceId.value = price.id
+  approvalKind.value = 'price'
+}
+
+// 新增、覆核或撤銷後：價格全部重新查，右邊正在看的價格核准紀錄也更新
+async function reloadPrices() {
+  await Promise.all(allPriceQueries.map((query) => query.reload()))
+  priceHistorySection.value?.reload()
+}
 // 有新增權限但商品還沒啟用時，說明為什麼沒有按鈕（後端 STANDARD_PRICE_ITEM_INACTIVE）
 const priceAddHint = computed(() =>
   !actions.value.addStandardPrice && authStore.hasPermission('STANDARD_PRICE_CREATE')
@@ -389,31 +432,100 @@ function openEdit() {
         </dl>
       </section>
 
+      <!-- 左邊標準售價、右邊核准紀錄；窄螢幕改上下排。沒有價格查看權限時只有核准紀錄 -->
+      <section
+        class="card price-approval"
+        :class="{ 'approval-only': !canViewStandardPrice }"
+        aria-label="標準售價與核准紀錄"
+      >
+        <CompanyItemStandardPricesSection
+          v-if="canViewStandardPrice"
+          v-model:tab="priceTab"
+          :counts="priceCounts"
+          :page="boardQuery.data.value"
+          :current-page="boardQuery.currentPage.value"
+          :is-loading="boardQuery.isLoading.value"
+          :is-submitting="isSubmitting"
+          :error="boardQuery.error.value"
+          :units="units ?? []"
+          :can-add="actions.addStandardPrice"
+          :add-hint="priceAddHint"
+          :can-revoke="actions.revokeStandardPrice"
+          @add="priceDialog.openCreate()"
+          @revoke="open('revokePrice', $event)"
+          @reload="boardQuery.reload()"
+          @page="(page) => boardQuery.reload(page)"
+          @select="showPriceHistory"
+        />
+
+        <div class="approval-panel">
+          <div class="panel-heading">
+            <h3><AppIcon name="clock" />核准紀錄</h3>
+          </div>
+          <template v-if="canViewStandardPrice">
+            <el-tabs v-model="approvalKind">
+              <el-tab-pane label="商品" name="item" />
+              <el-tab-pane label="標準售價" name="price" />
+            </el-tabs>
+            <el-select
+              v-if="approvalKind === 'price'"
+              v-model="selectedPriceId"
+              class="price-select"
+              placeholder="選擇價格"
+              aria-label="選擇要查看核准紀錄的標準售價"
+            >
+              <el-option
+                v-for="p in priceRecords"
+                :key="p.id"
+                :value="p.id"
+                :label="`${standardPriceText(p, units)}・${priceDisplayState(p).label}・${formatDate(p.createdAt)} 建立`"
+              />
+            </el-select>
+          </template>
+          <div class="panel-scroll">
+            <!-- 商品的核准紀錄一直留著（送審、核准後要更新），切到標準售價時只是藏起來 -->
+            <ApprovalHistorySection
+              v-show="approvalKind === 'item'"
+              ref="historySection"
+              accordion
+              target-type="COMPANY_ITEM"
+              :target-id="item.id"
+              :created-at="item.createdAt"
+            />
+            <ApprovalHistorySection
+              v-if="approvalKind === 'price' && selectedPrice"
+              :key="selectedPrice.id"
+              ref="priceHistorySection"
+              accordion
+              target-type="STANDARD_PRICE"
+              :target-id="selectedPrice.id"
+              :created-at="selectedPrice.createdAt"
+            />
+            <p v-else-if="approvalKind === 'price'" class="state">還沒有價格可以查看核准紀錄</p>
+          </div>
+        </div>
+      </section>
+
       <CompanyItemStandardPricesSection
         v-if="canViewStandardPrice"
-        :page="pricePage"
-        :is-loading="isPriceLoading"
-        :error="priceError"
+        history-only
+        :page="historyQuery.data.value"
+        :current-page="historyQuery.currentPage.value"
+        :is-loading="historyQuery.isLoading.value"
+        :is-submitting="isSubmitting"
+        :error="historyQuery.error.value"
         :units="units ?? []"
-        :can-add="actions.addStandardPrice"
-        :add-hint="priceAddHint"
         :can-revoke="actions.revokeStandardPrice"
-        @add="priceDialog.openCreate()"
         @revoke="open('revokePrice', $event)"
-        @reload="reloadPrices"
+        @reload="historyQuery.reload()"
+        @page="(page) => historyQuery.reload(page)"
+        @select="showPriceHistory"
       />
 
       <CompanyItemMappingsSection
         v-if="canViewMappings"
         :item-id="item.id"
         :item-code="item.itemCode"
-      />
-
-      <ApprovalHistorySection
-        ref="historySection"
-        target-type="COMPANY_ITEM"
-        :target-id="item.id"
-        :created-at="item.createdAt"
       />
     </template>
 
@@ -451,14 +563,18 @@ function openEdit() {
 
 .page-head {
   min-height: var(--bar-h);
-  padding: 2px var(--tools-w) 0 4px;
+  padding: 0 var(--tools-w) 0 4px;
 }
 
+/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding-top: 12px;
+  font-size: 15px;
   color: var(--ink-3);
 }
 
@@ -477,7 +593,7 @@ function openEdit() {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 4px;
+  margin-top: 8px;
   font-size: 24px;
   font-weight: 800;
   color: var(--accent-strong);
@@ -493,7 +609,7 @@ function openEdit() {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 8px;
   font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
@@ -636,6 +752,64 @@ function openEdit() {
   color: var(--ink-3);
 }
 
+/* 標準售價｜核准紀錄：左右 3:2，中間一條分隔線 */
+.price-approval {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.price-approval.approval-only {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.approval-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 14px 20px 16px;
+  border-left: 1px solid var(--line);
+}
+
+.approval-only .approval-panel {
+  border-left: 0;
+}
+
+.panel-heading {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}
+
+.panel-heading h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.panel-heading h3 .icon {
+  color: var(--accent);
+}
+
+.approval-panel :deep(.el-tabs__header) {
+  margin-bottom: 8px;
+}
+
+.price-select {
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+/* 內容太多時在這一塊裡捲動，不把旁邊的標準售價撐高 */
+.panel-scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: 340px;
+  overflow: auto;
+}
+
 .record-line {
   margin: 12px 0 0;
 }
@@ -663,6 +837,21 @@ function openEdit() {
 
 .state.error {
   color: var(--danger);
+}
+
+@media (max-width: 1100px) {
+  .price-approval {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .approval-panel {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .approval-only .approval-panel {
+    border-top: 0;
+  }
 }
 
 @media (max-width: 960px) {

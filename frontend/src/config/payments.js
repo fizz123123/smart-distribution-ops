@@ -29,6 +29,10 @@ export const paymentsList = {
   primaryAction: '登錄收款',
   statusMap: 'payment',
   paged: true,
+  // 新版面（ListPage 的 config.modern）：底線分頁籤、表格在卡片裡捲動
+  modern: true,
+  keepPaginationVisible: true,
+  minTableWidth: '1050px',
   tabs: [
     { label: '全部' },
     { label: '已確認', status: 'CONFIRMED', groupStart: true },
@@ -41,12 +45,12 @@ export const paymentsList = {
   ],
   defaultSort: { key: 'receivedDate', direction: 'desc' },
   columns: [
-    { key: 'paymentNumber', label: '收款編號', type: 'doc', sub: 'referenceText' },
-    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '24%' },
-    { key: 'receivedText', label: '收款日', type: 'mono' },
+    { key: 'paymentNumber', label: '收款編號', type: 'doc', sub: 'referenceText', width: '180px' },
+    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '26%' },
+    { key: 'receivedText', label: '收款日', type: 'mono', width: '130px' },
     { key: 'methodText', label: '收款方式', type: 'text' },
-    { key: 'amount', label: '金額', type: 'money' },
-    { key: 'status', label: '狀態', type: 'status' },
+    { key: 'amount', label: '金額', type: 'money', width: '150px' },
+    { key: 'status', label: '狀態', type: 'status', width: '110px' },
   ],
   rowLink: (row) => ({ name: 'paymentDetail', params: { id: row.id } }),
 }

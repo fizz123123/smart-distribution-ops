@@ -26,6 +26,15 @@ export const customersList = {
   primaryAction: '新增客戶',
   statusMap: 'master',
   paged: true, // 分頁、搜尋、狀態交給後端（一個分頁籤一個狀態）
+  // 新版面（ListPage 的 config.modern）：底線分頁籤、卡片撐滿畫面高度；操作直接排成圖示
+  modern: true,
+  directActions: true,
+  keepPaginationVisible: true,
+  minTableWidth: '1100px',
+  // 點「客戶編號」欄位標題切換遞增、遞減，由後端排序（後端預設也是客戶編號遞增）
+  sortPlacement: 'header',
+  sortFields: [{ key: 'customerCode', label: '客戶編號' }],
+  defaultSort: { key: 'customerCode', direction: 'asc' },
   tabs: [
     { label: '全部' },
     { label: '啟用', status: 'ACTIVE', groupStart: true },
@@ -47,7 +56,7 @@ export const customersList = {
 }
 
 /**
- * 客戶在目前狀態下、目前使用者能做哪些操作（MDM-01）。清單的「⋯」選單和詳情頁共用。
+ * 客戶在目前狀態下、目前使用者能做哪些操作（MDM-01）。清單每一列的操作按鈕和詳情頁共用。
  * 依後端規則：草稿與退回可改全部欄位、可送審；啟用中只能改聯絡資料、可停用；
  * 停用中可重新啟用；待核准期間不能改。付款條件不限狀態，只看權限。
  */
@@ -66,7 +75,7 @@ export function customerActions(customer, authStore) {
   }
 }
 
-// 清單「⋯」選單的項目
+// 清單每一列的操作按鈕
 export function customerMenuItems(customer, authStore) {
   const actions = customerActions(customer, authStore)
   return [

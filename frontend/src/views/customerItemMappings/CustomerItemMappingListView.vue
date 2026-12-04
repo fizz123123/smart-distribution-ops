@@ -23,41 +23,67 @@ import {
   toMappingRows,
 } from '@/config/customerItemMappings'
 import { useAuthStore } from '@/stores/auth'
+import { loadMappingPriceData } from '@/utils/mappingPriceData'
 import { notify } from '@/utils/notify'
 
 // 客戶料號與價格清單（MDM-03）：GET /api/v1/customer-item-mappings。
 // 分頁、搜尋（後端比對客戶料號、公司料號、品名）與狀態篩選都交給後端；分頁籤筆數只查清單（count）。
-// 「單位」「未稅單價」「價格審核」三欄：另外取回生效中與待覆核的價格，由前端對到每一筆客戶料號，一個單位一列。
+// 「單位」「未稅單價」「價格審核」三欄：只查這一頁的客戶料號，每個料號各自向後端查生效中與待覆核的價格
+// （loadMappingPriceData），一個單位一列；沒有價格查看權限的人不查、也不顯示這三欄。
 const router = useRouter()
 const authStore = useAuthStore()
 const listPage = ref(null)
 const formDialog = ref(null)
+const canViewPrices = authStore.hasPermission('CUSTOMER_PRICE_VIEW')
+// 生效中的標準售價：沒有客戶價格時，用來判斷訂單能不能改用標準售價；沒有查看權限就不查
+const canViewStandardPrice = authStore.hasPermission('STANDARD_PRICE_VIEW')
+
+const PRICE_COLUMNS = ['unit', 'unitPrice', 'priceReview']
+// 看得到價格時的欄寬（欄位多，品名與客戶要留寬一點）
+const PRICE_VIEW_WIDTHS = {
+  customerItemCode: '12%',
+  itemCode: '25%',
+  customerName: '23%',
+  unit: '6%',
+  unitPrice: '10%',
+  priceReview: '120px',
+  status: '76px',
+}
 
 // 沒有新增權限的人不顯示［新增］按鈕
 const config = {
   ...customerItemMappingsList,
+  minTableWidth: canViewPrices ? '1140px' : '860px',
+  columns: customerItemMappingsList.columns
+    .filter((c) => canViewPrices || !PRICE_COLUMNS.includes(c.key))
+    .map((c) => (canViewPrices ? { ...c, width: PRICE_VIEW_WIDTHS[c.key] } : c)),
   primaryAction: authStore.hasPermission('CUSTOMER_ITEM_MAPPING_CREATE')
     ? customerItemMappingsList.primaryAction
     : null,
   rowMenu: (row) => customerItemMappingMenuItems(row, authStore),
 }
 
-// 生效中的標準售價：沒有客戶價格時，用來判斷訂單能不能改用標準售價；沒有查看權限就不查
-const canViewStandardPrice = authStore.hasPermission('STANDARD_PRICE_VIEW')
-
 async function loadMappings(params) {
-  const [page, active, pending, units, standard] = await Promise.all([
-    fetchCustomerItemMappings(params),
-    fetchCustomerPrices({ status: 'ACTIVE', page: 0, size: 100 }),
-    fetchCustomerPrices({ status: 'PENDING_REVIEW', page: 0, size: 100 }),
+  const page = await fetchCustomerItemMappings(params)
+  if (!canViewPrices || !page.content.length) {
+    return { ...page, content: page.content.flatMap((m) => toMappingRows(m, [], [])) }
+  }
+  const [units, priceData] = await Promise.all([
     fetchUnits(),
-    canViewStandardPrice ? fetchStandardPrices({ status: 'ACTIVE', page: 0, size: 100 }) : null,
+    loadMappingPriceData(
+      page.content,
+      fetchCustomerPrices,
+      canViewStandardPrice ? fetchStandardPrices : null,
+    ),
   ])
-  const prices = [...active.content, ...pending.content]
-  const standardPrices = standard?.content ?? null
   return {
     ...page,
-    content: page.content.flatMap((m) => toMappingRows(m, prices, units, standardPrices)),
+    content: priceData.flatMap(({ mapping, prices, standardPrices }) =>
+      toMappingRows(mapping, prices, units, standardPrices).map((row) => ({
+        ...row,
+        unitPrice: row.unitPrice ?? row.pendingPrice ?? null,
+      })),
+    ),
   }
 }
 
@@ -140,6 +166,7 @@ function handleSaved(saved, { created, submitted, submitFailure }) {
 <template>
   <ListPage
     ref="listPage"
+    class="mapping-list"
     :config="config"
     :load="loadMappings"
     :count="fetchCustomerItemMappings"
@@ -160,3 +187,13 @@ function handleSaved(saved, { created, submitted, submitFailure }) {
     @confirm="handleConfirm"
   />
 </template>
+
+<style scoped>
+/* 公司料號下面的品名、客戶名稱太長時顯示「…」，不把整列撐高 */
+.mapping-list :deep(.table td:nth-child(2) .sub),
+.mapping-list :deep(.table td:nth-child(3) > div:first-child) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+</style>
