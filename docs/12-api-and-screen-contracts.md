@@ -2,7 +2,7 @@
 
 > 文件版本：v1.0  
 > 建立日期：2026-10-05  
-> 最後更新：2026-11-30  
+> 最後更新：2026-12-01  
 > 文件定位：依功能模組、角色權限、領域規則、資料模型及狀態轉換，定義前端畫面與後端 API 的責任邊界、主要操作、輸入輸出及錯誤處理。
 
 ---
@@ -72,6 +72,7 @@ DASHBOARD_VIEW_ALL
 ANALYTICS_SALES_VIEW
 AI_SUMMARY_GENERATE
 AI_SUMMARY_VIEW_ALL
+AI_ASSISTANT_USE
 LINE_AI_SO_DRAFT_CREATE
 ```
 
@@ -153,6 +154,7 @@ LINE_AI_SO_DRAFT_CREATE
 | FIN-02 | 收款與核銷 | FINANCE、FINANCE_MANAGER | 登錄收款、分配應收及作廢錯誤收款 |
 | ANA-01 | 營運儀表板 | MANAGER 及授權角色 | 查看四組核心指標與下鑽明細 |
 | AI-01 | AI 營運摘要 | MANAGER、SALES_MANAGER、PURCHASING_MANAGER、FINANCE_MANAGER | 依目前儀表板的條件產生附來源摘要；查看摘要歷史 |
+| AI-02 | AI 營運助理 | MANAGER、SALES_MANAGER、PURCHASING_MANAGER、FINANCE_MANAGER | 用自然語言提問營運資料、追問、查看自己的對話；回答附可以點開的來源 |
 | APR-01 | 待核准清單 | 各主管、MANAGER | 集中處理自己有權核准且符合分離規則的申請 |
 
 Figma 可依此畫面清單設計版面，但不得在視覺稿中新增繞過狀態規則的操作。
@@ -985,7 +987,7 @@ request 沿用儀表板總覽的期間與篩選條件，全部可以不帶；不
   "failureReason": null,
   "errorMessage": null,
   "model": "gpt-5-mini-2025-08-07",
-  "promptVersion": "v6",
+  "promptVersion": "v7",
   "requestedBy": { "id": 3, "name": "string" },
   "requestedAt": "2026-11-30T02:15:30Z",
   "finishedAt": "2026-11-30T02:16:08Z",
@@ -1013,6 +1015,68 @@ AI 營運摘要錯誤碼：
 | `ANALYTICS_PERIOD_INVALID` | 400 | 期間規則同儀表板 |
 | `AI_SUMMARY_IN_PROGRESS` | 409 | 自己已經有一份 `GENERATING` 的摘要 |
 | `AI_SUMMARY_NOT_FOUND` | 404 | 摘要不存在，或是別人的摘要而沒有 `AI_SUMMARY_VIEW_ALL` |
+
+### 10.3 AI 營運助理
+
+| 操作 | Method | Path | 權限 |
+| --- | --- | --- | --- |
+| 開始對話（第一個問題） | `POST` | `/ai/assistant/conversations` | `AI_ASSISTANT_USE` |
+| 追問 | `POST` | `/ai/assistant/conversations/{id}/turns` | `AI_ASSISTANT_USE` |
+| 對話清單 | `GET` | `/ai/assistant/conversations` | `AI_ASSISTANT_USE` |
+| 查看對話 | `GET` | `/ai/assistant/conversations/{id}` | `AI_ASSISTANT_USE` |
+
+兩個 `POST` 的 request 相同，問題必填、最多 500 字：
+
+```json
+{ "question": "這個月營收為什麼比上個月少？" }
+```
+
+- 同步回答：等 AI 查完資料、寫好回答才回 `201`，一般 5～15 秒；AI 失敗時照樣回 `201`，那一輪的 `status` 是 `FAILED`（D-096）。
+- 開始對話回整段對話（含第一輪），追問回新的一輪。對話的 `title` 是第一個問題的前 50 字。
+- 對話清單只列自己的對話，依 `lastAskedAt` 新到舊分頁，排序只接受 `lastAskedAt`；清單項目只有 `id`、`title`、`createdAt`、`lastAskedAt`。
+- 對話只有建立者看得到；別人的對話回 `404`，營運主管也一樣（D-099）。
+- 本次不提供刪除對話、修改標題或串流回應。
+
+每一輪的 response：
+
+```json
+{
+  "id": 108,
+  "status": "COMPLETED",
+  "question": "PVC 水管 4 分會不會缺貨？",
+  "answer": "string",
+  "sourceReferences": [
+    { "refId": "ITEM:9", "type": "ITEM", "id": 9, "code": "B-200", "name": "PVC 水管 4 分" }
+  ],
+  "followUpQuestions": ["PO-000088 預計什麼時候到貨？"],
+  "toolCalls": [
+    { "tool": "依名稱找料號", "arguments": { "關鍵字": "PVC 水管 4 分" } },
+    { "tool": "缺貨與採購", "arguments": { "料號": "ITEM:9" } }
+  ],
+  "failureReason": null,
+  "errorMessage": null,
+  "model": "gpt-5-mini-2025-08-07",
+  "promptVersion": "v2",
+  "askedAt": "2026-12-01T02:15:30Z",
+  "finishedAt": "2026-12-01T02:15:41Z"
+}
+```
+
+- `answer` 是純文字，先用一兩句直接回答，之後每個重點一行、以「・」開頭；不是 Markdown。
+- `followUpQuestions` 最多 3 個，畫面做成按鈕，點了就把這句話當成下一個問題送出。
+- `sourceReferences` 由後端組成，格式與前端連結方式同 10.2；來源只能是這一輪工具查到的，或這段對話前幾輪引用過的（D-098）。
+- `toolCalls` 是這一輪 AI 查了哪些資料，依呼叫順序，供畫面顯示「查了什麼」；工具名稱與參數名稱是中文，完整的查詢結果只存在資料表。
+- `FAILED` 時 `answer` 是 `null`、`sourceReferences` 與 `followUpQuestions` 是空陣列，以 `failureReason`（同 10.2 的 `AI_CALL_FAILED`、`AI_OUTPUT_INVALID`、`AI_SOURCE_INVALID`）與 `errorMessage` 說明原因；同一段對話之後還能繼續問。
+
+AI 營運助理錯誤碼：
+
+| 錯誤碼 | HTTP | 情境 |
+| --- | --- | --- |
+| `ACCESS_DENIED` | 403 | 沒有 `AI_ASSISTANT_USE` |
+| `VALIDATION_FAILED` | 400 | 問題空白或超過 500 字 |
+| `AI_CONVERSATION_NOT_FOUND` | 404 | 對話不存在，或是別人的對話 |
+
+AI 查資料時被既有服務擋下的權限錯誤不會變成 API 錯誤：AI 會收到「你的帳號沒有權限查看這項資料」，並在回答裡說明看不到。
 
 ## 11. LINE 綁定與 AI 建單契約
 

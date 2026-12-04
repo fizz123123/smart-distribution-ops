@@ -122,7 +122,8 @@ public class IdentityDataInitializer implements ApplicationRunner {
             new PermissionSeed("ANALYTICS_SHORTAGE", "VIEW"),
             new PermissionSeed("ANALYTICS_RECEIVABLE", "VIEW"),
             new PermissionSeed("AI_SUMMARY", "GENERATE"),
-            new PermissionSeed("AI_SUMMARY", "VIEW_ALL")
+            new PermissionSeed("AI_SUMMARY", "VIEW_ALL"),
+            new PermissionSeed("AI_ASSISTANT", "USE")
     );
 
     private static final List<String> APP_ADMIN_PERMISSIONS = List.of(
@@ -177,7 +178,9 @@ public class IdentityDataInitializer implements ApplicationRunner {
             "ANALYTICS_SALES_VIEW_ALL",
             "ANALYTICS_SHORTAGE_VIEW",
             //AI 營運摘要：主管才能產生，包含的區塊依分析權限決定
-            "AI_SUMMARY_GENERATE"
+            "AI_SUMMARY_GENERATE",
+            //AI 營運助理：和營運摘要相同的主管能用，查得到的資料依分析權限決定
+            "AI_ASSISTANT_USE"
     );
 
     private static final List<String> PURCHASING_PERMISSIONS = List.of(
@@ -212,7 +215,8 @@ public class IdentityDataInitializer implements ApplicationRunner {
             "INVENTORY_POLICY_MANAGE",
             "PO_APPROVE",
             "PO_CLOSE",
-            "AI_SUMMARY_GENERATE"
+            "AI_SUMMARY_GENERATE",
+            "AI_ASSISTANT_USE"
     );
 
     private static final List<String> WAREHOUSE_PERMISSIONS = List.of(
@@ -249,7 +253,8 @@ public class IdentityDataInitializer implements ApplicationRunner {
             "CUSTOMER_PAYMENT_TERM_MANAGE",
             "RECEIVABLE_INVOICE_CORRECT",
             "PAYMENT_VOID",
-            "AI_SUMMARY_GENERATE"
+            "AI_SUMMARY_GENERATE",
+            "AI_ASSISTANT_USE"
     );
 
     //營運主管可以替代核准所有類型，主管自己建立的資料由營運主管核准
@@ -284,7 +289,9 @@ public class IdentityDataInitializer implements ApplicationRunner {
             "DASHBOARD_VIEW_ALL",
             //AI 營運摘要：可以產生，也看得到所有人產生的
             "AI_SUMMARY_GENERATE",
-            "AI_SUMMARY_VIEW_ALL"
+            "AI_SUMMARY_VIEW_ALL",
+            //AI 營運助理：對話只有自己看得到，營運主管也一樣
+            "AI_ASSISTANT_USE"
     );
 
     private final RoleRepository roleRepository;

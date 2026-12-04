@@ -567,7 +567,7 @@ defineExpose({ openCreate, openEdit })
   color: var(--ink-3);
 }
 
-/* 還沒定案的欄位 */
+/* 名單載入失敗時的重新載入按鈕 */
 .link-btn {
   margin-left: 8px;
   padding: 0;

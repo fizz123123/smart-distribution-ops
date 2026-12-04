@@ -2,7 +2,7 @@
 
 > 文件版本：v1.0  
 > 建立日期：2026-10-06  
-> 最後更新：2026-11-30  
+> 最後更新：2026-12-01  
 > 文件定位：定義本次專題的驗收範圍、代表性測試資料、核心案例、預期結果、證據及整體通過條件，作為功能驗收與展示前檢查依據。
 
 ---
@@ -13,7 +13,7 @@
 
 - 端到端驗收情境。
 - 權限、狀態、例外與一致性案例。
-- LINE AI、AI 營運摘要及外部服務失敗案例。
+- LINE AI、AI 營運摘要、AI 營運助理及外部服務失敗案例。
 - 共用測試資料、驗收證據與整體通過標準。
 
 [14-implementation-plan.md](14-implementation-plan.md) 僅描述實作順序、垂直切片與階段完成條件；領域規則、狀態與 API 契約仍以各自文件為準。若驗收案例與需求文件不一致，應先釐清並修正文件，不以測試案例自行改變需求。
@@ -243,12 +243,13 @@ AT-043、AT-044 的應收部分由 `ReceivableApiIntegrationTest` 驗證：過�
 | AT-097 | HIGH | 查詢供應商表現 | 準時到貨率、平均交期、收貨異常率與逾期 PO 張數符合定義；短收結案算不準時；統計少於 3 筆時標示資料不足 |
 | AT-098 | CRITICAL | 營運主管查詢營運總覽 | 六張卡片、趨勢與三張清單和各詳情的數字相同；清單最多 10 筆並附總筆數 |
 | AT-099 | CRITICAL | 各角色查詢分析 | 業務只看到自己負責 SO 的結果，指定其他業務回 403；只有營運主管能看總覽；採購、倉管看得到缺貨但看不到營收與應收；財務只看得到應收 |
+| AT-108 | HIGH | 台北時間清晨（00:00～08:00）核准的 SO | 新增接單算在台北時間的當天，不會算到前一天或上個月（D-101） |
 
 各案例對應的自動化測試：
 
 | 案例 | 測試類別 |
 | --- | --- |
-| AT-060～AT-062、AT-066、AT-095、AT-096 | `SalesAnalyticsApiIntegrationTest`、`SupplyStatusTest`、`MetricChangesTest` |
+| AT-060～AT-062、AT-066、AT-095、AT-096、AT-108 | `SalesAnalyticsApiIntegrationTest`、`SupplyStatusTest`、`MetricChangesTest` |
 | 本月至今對上月同期、整月對整月等期間規則（D-083） | `AnalyticsPeriodTest` |
 | AT-063、AT-069、AT-097 | `ShortageAnalyticsApiIntegrationTest`、`ShortageRulesTest` |
 | AT-064、AT-065 | `CoolingAnalyticsApiIntegrationTest`、`CoolingRulesTest` |
@@ -258,7 +259,9 @@ AT-043、AT-044 的應收部分由 `ReceivableApiIntegrationTest` 驗證：過�
 
 AT-067、AT-068 需要前端畫面，前端完成後驗收；來源詳情 API 的權限檢查已由各模組的整合測試涵蓋。
 
-## 13. AI 營運摘要
+## 13. AI 營運摘要與營運助理
+
+### 營運摘要
 
 | 編號 | 等級 | 情境 | 預期結果 |
 |---|---|---|---|
@@ -283,6 +286,30 @@ AT-067、AT-068 需要前端畫面，前端完成後驗收；來源詳情 API �
 | AT-074 | `OperationalSummaryEvaluationTest`（用真的 OpenAI，手動執行） |
 
 AT-074 是模型的行為：自動化測試以假的模型回固定內容，驗不到。改提示詞、換模型與展示前，在 `backend` 執行 `./mvnw test -Dtest=OperationalSummaryEvaluationTest -DexcludedGroups=`，報告存在 `backend/ai-eval-reports/`。
+
+### 營運助理
+
+| 編號 | 等級 | 情境 | 預期結果 |
+|---|---|---|---|
+| AT-100 | CRITICAL | 主管用自然語言問營運問題 | AI 只透過唯讀工具查資料，數字和儀表板相同；回答附來源，只列被引用的；回應列出這一輪查了哪些工具 |
+| AT-101 | CRITICAL | AI 引用這一輪沒查到、前幾輪也沒引用過的來源 | 這一輪記為失敗，不回傳回答與來源；保存 AI 的回應與已查過的工具；同一段對話之後還能繼續問 |
+| AT-102 | HIGH | 在同一段對話追問「那他的應收呢？」 | AI 看得到前一輪的問答，應用程式重啟後也一樣；可以引用前一輪引用過的來源 |
+| AT-103 | CRITICAL | 提問者沒有某分析的權限 | 工具被既有服務擋下，AI 說明這個帳號看不到；紀錄裡沒有那份資料 |
+| AT-104 | CRITICAL | 查看別人的對話，或沒有 `AI_ASSISTANT_USE` 的人提問 | 別人的對話回 `404`，營運主管也一樣；沒有權限回 `403`；問題空白或超過 500 字回 `400` |
+| AT-105 | HIGH | 要求核准、修改資料，或問和營運無關的問題 | AI 說明只能查詢與整理營運資料，不呼叫任何工具 |
+| AT-106 | HIGH | 一輪要呼叫第 6 次工具 | AI 收到已達上限的訊息，用已經查到的資料回答 |
+| AT-107 | HIGH | OpenAI 逾時、錯誤或輸出不符結構 | 這一輪記為失敗並保存原因，之後的追問不會把這一輪放進前文；儀表板與摘要不受影響 |
+
+各案例對應的自動化測試：
+
+| 案例 | 測試類別 |
+| --- | --- |
+| AT-100～AT-104、AT-107 | `AssistantApiIntegrationTest` |
+| 每個工具：來源識別碼的轉換與錯誤訊息、中文欄位、不含單價與姓名、明細前 10 筆附總數 | `AssistantToolsIntegrationTest` |
+| AT-106 | `ChatClientSetupIntegrationTest` |
+| AT-105、回答的品質 | `AssistantEvaluationTest`（用真的 OpenAI，手動執行） |
+
+AT-105 與回答是否選對工具、有沒有亂編，是模型的行為，同樣要用真的模型驗：在 `backend` 執行 `./mvnw test -Dtest=AssistantEvaluationTest -DexcludedGroups=`，8 段對話的報告存在 `backend/ai-eval-reports/`（D-100）。
 
 ## 14. LINE AI 建立 SO 草稿
 
@@ -321,6 +348,7 @@ AT-074 是模型的行為：自動化測試以假的模型回固定內容，驗�
 8. 財務先登錄 1,000 元部分收款，再登錄 1,100 元收清。
 9. 營運主管查看儀表板，從出貨營收、缺貨與應收資料下鑽來源。
 10. 營運主管產生 AI 營運摘要並驗證來源連結及資料權限。
+11. 營運主管用營運助理問「這張 SO 為什麼還沒出貨？」並追問一次，驗證回答的來源連結。
 
 此腳本通過時，須同時證明：
 

@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 /**
  * 缺貨分析的唯讀查詢：庫存、安全庫存、出貨量、採購週期、還沒結的 PO 與供應商表現
  * 尚待規劃不在這裡算，由銷售模組的 SalesOrderSupplyService 提供；全部數量都是庫存基準單位
+ * PO 的核准、結案時間以 UTC 存，取日期前先用 CONVERT_TZ 換成台北時間（原因見 SalesLineSql）
  */
 @Repository
 @RequiredArgsConstructor
@@ -66,8 +67,10 @@ public class ShortageAnalyticsRepository {
                 ),
                 lead_time AS (
                     SELECT purchase_order_line.company_item_id,
-                           ROUND(AVG(DATEDIFF(last_receipt.received_date, DATE(purchase_order.approved_at))), 1)
-                               AS days
+                           ROUND(AVG(DATEDIFF(
+                               last_receipt.received_date,
+                               DATE(CONVERT_TZ(purchase_order.approved_at, '+00:00', '+08:00'))
+                           )), 1) AS days
                     FROM purchase_order_line
                     JOIN purchase_order ON purchase_order.id = purchase_order_line.purchase_order_id
                     JOIN last_receipt ON last_receipt.purchase_order_line_id = purchase_order_line.id
@@ -181,7 +184,10 @@ public class ShortageAnalyticsRepository {
                                 THEN TRUE ELSE FALSE
                            END AS on_time,
                            CASE WHEN purchase_order_line.status = 'COMPLETED'
-                                THEN DATEDIFF(last_receipt.received_date, DATE(purchase_order.approved_at))
+                                THEN DATEDIFF(
+                                    last_receipt.received_date,
+                                    DATE(CONVERT_TZ(purchase_order.approved_at, '+00:00', '+08:00'))
+                                )
                            END AS lead_days
                     FROM purchase_order_line
                     JOIN purchase_order ON purchase_order.id = purchase_order_line.purchase_order_id
@@ -189,7 +195,7 @@ public class ShortageAnalyticsRepository {
                     WHERE (:companyItemId IS NULL OR purchase_order_line.company_item_id = :companyItemId)
                       AND ((purchase_order_line.status = 'COMPLETED' AND last_receipt.received_date >= :historyFrom)
                            OR (purchase_order_line.status = 'CLOSED_SHORT'
-                               AND DATE(purchase_order.closed_at) >= :historyFrom))
+                               AND DATE(CONVERT_TZ(purchase_order.closed_at, '+00:00', '+08:00')) >= :historyFrom))
                 ),
                 line_stats AS (
                     SELECT supplier_id,
