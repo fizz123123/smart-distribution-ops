@@ -283,97 +283,135 @@
   {
    "item": "PEP-38-10",
    "unit": "STICK",
-   "price": 18
+   "price": 18,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "PEP-38-10",
    "unit": "BOX",
-   "price": 1800
+   "price": 1800,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "PEP-12-13",
    "unit": "STICK",
-   "price": 28
+   "price": 28,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "PEP-12-13",
    "unit": "BOX",
-   "price": 1680
+   "price": 1680,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "PEP-78-20",
    "unit": "STICK",
-   "price": 68
+   "price": 68,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "PEP-78-20",
    "unit": "BOX",
-   "price": 2040
+   "price": 2040,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "PEB-20",
    "unit": "SHT",
-   "price": 240
+   "price": 240,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "PET-50",
    "unit": "ROL",
-   "price": 32
+   "price": 32,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "PET-50",
    "unit": "BOX",
-   "price": 1280
+   "price": 1280,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "PVT-50",
    "unit": "ROL",
-   "price": 48
+   "price": 48,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "PVT-50",
    "unit": "BOX",
-   "price": 2304
+   "price": 2304,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "ALT-48",
    "unit": "ROL",
-   "price": 98
+   "price": 98,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "ALT-48",
    "unit": "BOX",
-   "price": 2352
+   "price": 2352,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "PUS-12",
    "unit": "PCS",
-   "price": 32
+   "price": 32,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "PUS-12",
    "unit": "PKG",
-   "price": 1600
+   "price": 1600,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "PUS-34",
    "unit": "PCS",
-   "price": 40
+   "price": 40,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "PUS-34",
    "unit": "PKG",
-   "price": 2000
+   "price": 2000,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "GLU-1L",
    "unit": "CAN",
-   "price": 280
+   "price": 280,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   },
   {
    "item": "GLU-1L",
    "unit": "BOX",
-   "price": 3360
+   "price": 3360,
+   "createdBy": "lin",
+   "approvedBy": "wang"
   }
  ],
  "customers": [
