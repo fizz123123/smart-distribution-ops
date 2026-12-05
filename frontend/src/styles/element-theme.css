@@ -113,3 +113,63 @@ html:root {
 .el-dropdown-menu__item.danger:not(.is-disabled):focus {
   color: var(--danger);
 }
+
+/* 表單抽屜（class="form-drawer"）：新增／編輯表單從右邊滑出。
+   標題和說明固定在上、按鈕固定在下，中間的表單自己捲動。 */
+.el-drawer.form-drawer .el-drawer__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0 16px;
+  margin: 0;
+  padding: 22px 24px 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* 標題、說明排在左邊上下兩行，關閉按鈕在右上角 */
+.el-drawer.form-drawer .el-drawer__header > :not(.el-drawer__close-btn) {
+  grid-column: 1;
+}
+
+.el-drawer.form-drawer .el-drawer__close-btn {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.el-drawer.form-drawer .el-drawer__body {
+  padding: 20px 24px;
+}
+
+.el-drawer.form-drawer .el-drawer__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 24px;
+  border-top: 1px solid var(--line);
+  background: var(--subtle);
+}
+
+.el-drawer.form-drawer .el-drawer__footer .el-button + .el-button {
+  margin-left: 0;
+}
+
+/* 分頁籤（el-tabs）：底線樣式，和清單頁的狀態分頁籤一致 */
+.el-tabs__item {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.el-tabs__item:hover,
+.el-tabs__item.is-active {
+  color: var(--accent-strong);
+}
+
+.el-tabs__active-bar {
+  background-color: var(--accent);
+}
+
+.el-tabs__nav-wrap::after {
+  height: 1px;
+  background-color: var(--line-soft);
+}

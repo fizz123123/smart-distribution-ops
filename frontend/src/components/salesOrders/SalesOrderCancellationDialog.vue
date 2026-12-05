@@ -159,14 +159,20 @@ defineExpose({ open: openDialog })
           <tr v-for="l in lines" :key="l.id">
             <td class="mono">{{ l.lineNo }}</td>
             <td class="mono">{{ l.customerItemCode }}</td>
-            <td class="num mono">{{ formatFactor(l.quantity) }} {{ unitLabel(units, l.unit) }}</td>
+            <!-- 訂購單位和庫存基準單位不同時，下面多一行後端換算好的基準數量，方便和右邊三欄對照 -->
             <td class="num mono">
+              {{ formatFactor(l.quantity) }} {{ unitLabel(units, l.unit) }}
+              <span v-if="l.unit !== l.baseUnit" class="base-qty">
+                （{{ formatFactor(l.baseQty) }} {{ unitLabel(units, l.baseUnit) }}）
+              </span>
+            </td>
+            <td class="num mono" :class="{ 'qty-zero': !Number(l.supply?.shippedQty) }">
               {{ formatFactor(l.supply?.shippedQty ?? 0) }} {{ unitLabel(units, l.baseUnit) }}
             </td>
-            <td class="num mono">
+            <td class="num mono" :class="{ 'qty-zero': !Number(l.supply?.deliveringQty) }">
               {{ formatFactor(l.supply?.deliveringQty ?? 0) }} {{ unitLabel(units, l.baseUnit) }}
             </td>
-            <td class="num mono">
+            <td class="num mono" :class="{ 'qty-zero': !Number(l.supply?.cancelledQty) }">
               {{ formatFactor(l.supply?.cancelledQty ?? 0) }} {{ unitLabel(units, l.baseUnit) }}
             </td>
             <td class="num">
@@ -258,6 +264,17 @@ defineExpose({ open: openDialog })
 .lines .num {
   text-align: right;
   white-space: nowrap;
+}
+
+/* 是 0 的數量用淡色；訂購數量下面的基準數量是小字 */
+.lines .qty-zero {
+  color: var(--ink-muted);
+}
+
+.base-qty {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-3);
 }
 
 .lines .input-col {

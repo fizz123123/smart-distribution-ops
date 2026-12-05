@@ -17,7 +17,7 @@ import { notify } from '@/utils/notify'
 
 // 供應商名單（MDM-04）：GET /api/v1/suppliers。
 // 分頁、搜尋（後端只比對編號、名稱）與狀態篩選都交給後端。
-// 點供應商編號進入詳情；「⋯」選單的規則和詳情頁共用 supplierActions。
+// 點供應商編號進入詳情；每一列的操作按鈕規則和詳情頁共用 supplierActions。
 const router = useRouter()
 const authStore = useAuthStore()
 const listPage = ref(null)

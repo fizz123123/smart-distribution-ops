@@ -522,14 +522,18 @@ const dialogProps = (name) => ({
 
 .page-head {
   min-height: var(--bar-h);
-  padding: 2px var(--tools-w) 0 4px;
+  padding: 0 var(--tools-w) 0 4px;
 }
 
+/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding-top: 12px;
+  font-size: 15px;
   color: var(--ink-3);
 }
 
@@ -543,7 +547,7 @@ const dialogProps = (name) => ({
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 4px;
+  margin-top: 8px;
   font-size: 24px;
   font-weight: 800;
   color: var(--accent-strong);

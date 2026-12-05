@@ -17,6 +17,11 @@ export const purchaseOrdersList = {
   searchPlaceholder: 'PO 編號',
   statusMap: 'po',
   paged: true, // 分頁、搜尋、狀態交給後端（一個分頁籤一個狀態）
+  // 新版面（ListPage 的 config.modern）：底線分頁籤、表格在卡片裡捲動；操作直接排成圖示
+  modern: true,
+  directActions: true,
+  keepPaginationVisible: true,
+  minTableWidth: '1050px',
   tabs: [
     { label: '全部' },
     { label: '已下單', status: 'APPROVED', groupStart: true },
@@ -28,12 +33,12 @@ export const purchaseOrdersList = {
     { label: '待核准', status: 'PENDING_APPROVAL' },
   ],
   columns: [
-    { key: 'poNumber', label: 'PO 編號', type: 'doc' },
-    { key: 'supplierText', label: '供應商', type: 'text', sub: 'supplierCodeText' },
+    { key: 'poNumber', label: 'PO 編號', type: 'doc', width: '170px' },
+    { key: 'supplierText', label: '供應商', type: 'text', sub: 'supplierCodeText', width: '28%' },
     { key: 'creatorText', label: '建立人', type: 'text' },
-    { key: 'arrivalText', label: '預計到貨', type: 'mono' },
-    { key: 'untaxedAmount', label: '未稅總額', type: 'money' },
-    { key: 'status', label: '狀態', type: 'status' },
+    { key: 'arrivalText', label: '預計到貨', type: 'mono', width: '130px' },
+    { key: 'untaxedAmount', label: '未稅總額', type: 'money', width: '140px' },
+    { key: 'status', label: '狀態', type: 'status', width: '110px' },
   ],
   rowLink: (row) => ({ name: 'purchaseOrderDetail', params: { id: row.id } }),
 }

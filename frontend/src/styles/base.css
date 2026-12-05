@@ -153,6 +153,22 @@ button.chip:hover {
   color: #fff;
 }
 
+/* 分頁籤後面的筆數 */
+.tab-count {
+  display: inline-block;
+  min-width: 24px;
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  background: var(--accent-soft);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--ink-2);
+}
+
 /* 單據類型小標 */
 .type-tag {
   font-family: var(--font-mono);

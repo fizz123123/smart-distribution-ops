@@ -187,7 +187,6 @@ onBeforeUnmount(() => {
         <span class="status-online"
           ><i class="dot" aria-hidden="true"></i><span class="label">連線正常</span></span
         >
-        <span class="label">已連線後端</span>
       </div>
     </div>
   </aside>

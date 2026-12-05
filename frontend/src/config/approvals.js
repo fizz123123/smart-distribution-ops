@@ -88,6 +88,10 @@ export const approvalsList = {
   description: '集中處理你有權核准的申請；你建立或送審的資料不會出現在這裡。',
   searchPlaceholder: '目標、建立者或送審者',
   statusMap: 'approval',
+  // 新版面（ListPage 的 config.modern）：底線分頁籤、表格在卡片裡捲動
+  modern: true,
+  keepPaginationVisible: true,
+  minTableWidth: '1000px',
   tabs: [
     { label: '全部' },
     { label: '客戶', filter: by('targetType', 'CUSTOMER') },
@@ -99,10 +103,10 @@ export const approvalsList = {
   ],
   columns: [
     { key: 'targetLabel', label: '目標', type: 'doc', sub: 'creatorText', width: '32%' },
-    { key: 'typeText', label: '申請類型', type: 'tag' },
+    { key: 'typeText', label: '申請類型', type: 'tag', width: '18%' },
     { key: 'submitterName', label: '送審者', type: 'text' },
-    { key: 'submittedAtText', label: '送審時間', type: 'mono' },
-    { key: 'roundNo', label: '輪次', type: 'num' },
+    { key: 'submittedAtText', label: '送審時間', type: 'mono', width: '180px' },
+    { key: 'roundNo', label: '輪次', type: 'num', width: '90px' },
   ],
   // 一律經轉址頁開資料頁，在資料頁核准（價格與餘量取消會先查出所屬的資料）
   rowLink: (row) => ({

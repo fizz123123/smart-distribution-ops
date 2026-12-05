@@ -20,6 +20,10 @@ export const deliveryOrdersList = {
   searchPlaceholder: 'DO 編號',
   statusMap: 'do',
   paged: true,
+  // 新版面（ListPage 的 config.modern）：底線分頁籤、表格在卡片裡捲動
+  modern: true,
+  keepPaginationVisible: true,
+  minTableWidth: '1120px',
   tabs: [
     { label: '全部' },
     { label: '待揀貨', status: 'DRAFT', groupStart: true },
@@ -34,13 +38,13 @@ export const deliveryOrdersList = {
   ],
   defaultSort: { key: 'plannedShipmentDate', direction: 'asc' }, // 最急的排最前面
   columns: [
-    { key: 'doNumber', label: 'DO 編號', type: 'doc' },
-    { key: 'soNumber', label: 'SO 編號', type: 'mono' },
+    { key: 'doNumber', label: 'DO 編號', type: 'doc', width: '160px' },
+    { key: 'soNumber', label: 'SO 編號', type: 'mono', width: '150px' },
     { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '24%' },
-    { key: 'plannedText', label: '預計出貨日', type: 'mono' },
-    { key: 'actualText', label: '實際出貨日', type: 'mono' },
+    { key: 'plannedText', label: '預計出貨日', type: 'mono', width: '130px' },
+    { key: 'actualText', label: '實際出貨日', type: 'mono', width: '130px' },
     { key: 'creatorText', label: '通知人', type: 'text' },
-    { key: 'status', label: '狀態', type: 'status' },
+    { key: 'status', label: '狀態', type: 'status', width: '110px' },
   ],
   rowLink: (row) => ({ name: 'deliveryOrderDetail', params: { id: row.id } }),
 }

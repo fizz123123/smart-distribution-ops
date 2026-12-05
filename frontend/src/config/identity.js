@@ -83,6 +83,10 @@ export const usersList = {
   searchPlaceholder: '姓名、Email 或角色',
   primaryAction: '新增使用者',
   statusMap: 'user',
+  // 新版面（ListPage 的 config.modern）：底線分頁籤、表格在卡片裡捲動
+  modern: true,
+  keepPaginationVisible: true,
+  minTableWidth: '900px',
   tabs: [
     { label: '全部' },
     { label: '啟用', filter: by('status', 'ACTIVE') },
