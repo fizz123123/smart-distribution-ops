@@ -33,7 +33,7 @@ import java.util.stream.Stream;
 public class AssistantAnswerGenerator {
 
     //提示詞的版本，存進每一輪的紀錄；改了提示詞檔或輸出欄位的說明（@JsonPropertyDescription）就要改這個值
-    public static final String PROMPT_VERSION = "v2";
+    public static final String PROMPT_VERSION = "v3";
 
     //前文只放最近 10 輪：追問通常只回頭看前幾輪，太長的前文只會多花 token
     private static final int HISTORY_TURNS = 10;

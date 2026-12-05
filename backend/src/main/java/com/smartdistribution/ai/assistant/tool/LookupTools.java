@@ -10,6 +10,7 @@ import com.smartdistribution.ai.assistant.tool.ToolResults.SalesOrderResult;
 import com.smartdistribution.ai.assistant.tool.ToolResults.Supply;
 import com.smartdistribution.ai.common.input.InputLabels;
 import com.smartdistribution.ai.common.source.SourceCatalog;
+import com.smartdistribution.ai.common.source.SourceReference;
 import com.smartdistribution.ai.common.source.SourceType;
 import com.smartdistribution.analytics.common.service.PurchaseStatusRules;
 import com.smartdistribution.masterdata.common.MasterDataStatus;
@@ -96,25 +97,26 @@ public class LookupTools {
             問某張訂單為什麼還沒出貨、還缺多少時用
             """)
     public SalesOrderResult getSalesOrder(
-            @ToolParam(description = "訂單單號（例如 SO-000345）或來源編號（例如 SO:345）") String salesOrder,
+            @ToolParam(description = "訂單單號，例如 SO-000345") String salesOrder,
             ToolContext toolContext
     ) {
         AssistantTurnContext turn = AssistantTurnContext.of(toolContext);
-        SalesOrderDetailResponse detail = salesOrderService.findSalesOrder(salesOrderIdOf(salesOrder));
+        SalesOrderDetailResponse detail = salesOrderService.findSalesOrder(salesOrderIdOf(salesOrder, turn.catalog()));
 
         SalesOrderResult result = toSalesOrder(detail, turn.catalog());
         turn.record("訂單詳情", ToolParams.arguments("訂單", salesOrder), result);
         return result;
     }
 
-    //來源編號（SO:345）直接轉成 ID；單號（SO-000345）用訂單清單的關鍵字搜尋，取單號完全相同的那一張
-    private Long salesOrderIdOf(String salesOrder) {
+    //先查這一輪的來源清單；清單裡沒有時，用訂單清單的關鍵字搜尋，取單號完全相同的那一張
+    private Long salesOrderIdOf(String salesOrder, SourceCatalog catalog) {
         String value = salesOrder == null ? "" : salesOrder.strip();
-        boolean isRefId = value.contains(":");
-        if (isRefId) {
-            return SourceType.SALES_ORDER.idOf(value);
-        }
+        return catalog.find(value, SourceType.SALES_ORDER)
+                .map(SourceReference::id)
+                .orElseGet(() -> searchSalesOrder(value, salesOrder));
+    }
 
+    private Long searchSalesOrder(String value, String salesOrder) {
         return salesOrderService.findSalesOrders(value, null, null, FIRST_5_MATCHES).content().stream()
                 .filter(order -> value.equalsIgnoreCase(order.soNumber()))
                 .map(SalesOrderSummaryResponse::id)

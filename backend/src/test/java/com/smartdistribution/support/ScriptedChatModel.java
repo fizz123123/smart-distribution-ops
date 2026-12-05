@@ -42,7 +42,7 @@ public class ScriptedChatModel implements ChatModel {
      * 下一次呼叫回「要呼叫這個工具」；Spring AI 會真的執行工具，把結果接回對話後再呼叫一次模型
      *
      * @param toolName      工具名稱，也就是 @Tool 方法的名稱
-     * @param argumentsJson 模型帶的參數，例如 {"customerRefId": "CUSTOMER:12"}
+     * @param argumentsJson 模型帶的參數，例如 {"customerCode": "CUS-000012"}
      */
     public void replyWithToolCall(String toolName, String argumentsJson) {
         replies.add(() -> AssistantMessage.builder()

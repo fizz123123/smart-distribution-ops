@@ -28,7 +28,7 @@ public class OperationalSummaryGenerator {
     //v5：evidence 只放事實與數字，推測與建議放 description；交易週期倍數不寫成百分比
     //v6：輸入的 JSON 欄位改成中文並寫明範圍，提示詞不再出現英文欄位名稱
     //v7：料號的風險只看「風險」欄位，不自己比較庫存數字推出新的風險
-    public static final String PROMPT_VERSION = "v7";
+    public static final String PROMPT_VERSION = "v8";
 
     private final ChatClient chatClient;
 

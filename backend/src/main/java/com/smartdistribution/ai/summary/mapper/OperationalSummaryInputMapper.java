@@ -4,7 +4,6 @@ import com.smartdistribution.ai.common.input.AnalyticsInput;
 import com.smartdistribution.ai.common.input.AnalyticsInputMapper;
 import com.smartdistribution.ai.common.source.SourceCatalog;
 import com.smartdistribution.ai.common.source.SourceType;
-import com.smartdistribution.ai.summary.dto.request.GenerateOperationalSummaryRequest;
 import com.smartdistribution.ai.summary.entity.SummarySection;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput.Filters;
@@ -35,7 +34,7 @@ public class OperationalSummaryInputMapper {
      *
      * @param period 本期與前期
      * @param asOf 狀態型分析的基準日，也就是今天
-     * @param request 前端帶的篩選條件
+     * @param filters 篩選條件，客戶與料號已經讀出代碼與名稱
      * @param sections 這次包含的區塊，依產生者的分析權限決定
      * @param sales 接單與營收分析
      * @param shortage 缺貨與採購分析
@@ -46,7 +45,7 @@ public class OperationalSummaryInputMapper {
     public OperationalSummaryInput toInput(
             AnalyticsPeriod period,
             LocalDate asOf,
-            GenerateOperationalSummaryRequest request,
+            SummaryFilters filters,
             List<SummarySection> sections,
             SalesAnalysisResponse sales,
             ShortageAnalysisResponse shortage,
@@ -67,8 +66,7 @@ public class OperationalSummaryInputMapper {
         AnalyticsInput.Receivable receivableInput = receivable == null
                 ? null
                 : analyticsInputMapper.toReceivable(receivable, catalog);
-        //篩選條件最後登記：同一個客戶或料號在分析裡出現過時，來源清單保留帶代碼與名稱的那一筆
-        Filters filters = toFilters(request, catalog);
+        Filters filtersInput = toFilters(filters, catalog);
 
         return new OperationalSummaryInput(
                 new Period(
@@ -80,7 +78,7 @@ public class OperationalSummaryInputMapper {
                         asOf
                 ),
                 sections.stream().map(OperationalSummaryInputMapper::labelOf).toList(),
-                filters,
+                filtersInput,
                 salesInput,
                 shortageInput,
                 coolingInput,
@@ -90,15 +88,16 @@ public class OperationalSummaryInputMapper {
     }
 
     //null 代表不篩選
-    private static Filters toFilters(GenerateOperationalSummaryRequest request, SourceCatalog catalog) {
-        String customerRefId = request.customerId() == null
-                ? null
-                : catalog.register(SourceType.CUSTOMER, request.customerId(), null, null);
-        String itemRefId = request.companyItemId() == null
-                ? null
-                : catalog.register(SourceType.ITEM, request.companyItemId(), null, null);
+    private static Filters toFilters(SummaryFilters filters, SourceCatalog catalog) {
+        return new Filters(
+                registerTarget(SourceType.CUSTOMER, filters.customer(), catalog),
+                registerTarget(SourceType.ITEM, filters.item(), catalog),
+                filters.responsibleSalesFiltered()
+        );
+    }
 
-        return new Filters(customerRefId, itemRefId, request.responsibleSalesUserId() != null);
+    private static String registerTarget(SourceType type, FilterTarget target, SourceCatalog catalog) {
+        return target == null ? null : catalog.register(type, target.id(), target.code(), target.name());
     }
 
     //給 AI 看的區塊名稱，和儀表板的分頁名稱相同
@@ -109,5 +108,28 @@ public class OperationalSummaryInputMapper {
             case CUSTOMER_COOLING -> "交易降溫";
             case RECEIVABLE -> "應收與逾期";
         };
+    }
+
+    /**
+     * 摘要的篩選條件；客戶與料號由呼叫端讀出代碼與名稱，登記成可以引用的來源
+     *
+     * @param customer 只看這個客戶；null 代表不篩選
+     * @param item 只看這個料號；null 代表不篩選
+     * @param responsibleSalesFiltered 是否只看某位業務負責的訂單；不送業務姓名
+     */
+    public record SummaryFilters(FilterTarget customer, FilterTarget item, boolean responsibleSalesFiltered) {
+
+        //不篩選
+        public static final SummaryFilters NONE = new SummaryFilters(null, null, false);
+    }
+
+    /**
+     * 篩選的客戶或料號
+     *
+     * @param id 資料的 ID
+     * @param code 客戶代碼或公司料號
+     * @param name 名稱
+     */
+    public record FilterTarget(Long id, String code, String name) {
     }
 }

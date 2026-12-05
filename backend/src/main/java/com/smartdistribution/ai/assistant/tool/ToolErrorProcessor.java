@@ -1,5 +1,6 @@
 package com.smartdistribution.ai.assistant.tool;
 
+import com.smartdistribution.ai.common.source.SourceCodeConflictException;
 import com.smartdistribution.shared.exception.BusinessException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.tool.execution.ToolExecutionException;
@@ -22,10 +23,15 @@ public class ToolErrorProcessor implements ToolExecutionExceptionProcessor {
     /**
      * @param exception Spring AI 包裝過的例外，原本的例外在 getCause()
      * @return 交回模型的訊息
+     * @throws SourceCodeConflictException 代號重複，往外丟讓這一輪失敗
      */
     @Override
     public String process(ToolExecutionException exception) {
         Throwable cause = exception.getCause();
+        //代號重複時這一輪的來源分不清楚，不交回模型讓它繼續，直接讓整輪失敗
+        if (cause instanceof SourceCodeConflictException conflict) {
+            throw conflict;
+        }
         if (cause instanceof AccessDeniedException) {
             return ACCESS_DENIED;
         }

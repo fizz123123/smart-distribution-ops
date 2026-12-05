@@ -8,8 +8,10 @@ import com.smartdistribution.ai.summary.entity.OperationalSummaryStatus;
 import com.smartdistribution.ai.summary.entity.SummarySection;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput;
 import com.smartdistribution.ai.summary.mapper.OperationalSummaryInputMapper;
+import com.smartdistribution.ai.summary.mapper.OperationalSummaryInputMapper.SummaryFilters;
 import com.smartdistribution.ai.summary.mapper.OperationalSummaryMapper;
 import com.smartdistribution.ai.summary.repository.OperationalSummaryRepository;
+import com.smartdistribution.ai.summary.service.OperationalSummaryMasterData;
 import com.smartdistribution.ai.summary.service.OperationalSummaryService;
 import com.smartdistribution.ai.summary.worker.OperationalSummaryGenerator;
 import com.smartdistribution.ai.summary.worker.OperationalSummaryWorker;
@@ -55,6 +57,7 @@ public class OperationalSummaryServiceImpl implements OperationalSummaryService 
     private final CoolingAnalyticsService coolingAnalyticsService;
     private final ReceivableAnalyticsService receivableAnalyticsService;
     private final OperationalSummaryInputMapper operationalSummaryInputMapper;
+    private final OperationalSummaryMasterData operationalSummaryMasterData;
     private final OperationalSummaryMapper operationalSummaryMapper;
     private final OperationalSummaryWorker operationalSummaryWorker;
     private final CurrentUserProvider currentUserProvider;
@@ -153,6 +156,13 @@ public class OperationalSummaryServiceImpl implements OperationalSummaryService 
             AnalyticsPeriod period,
             LocalDate today
     ) {
+        //先讀篩選的客戶與料號：找不到就不必查分析
+        SummaryFilters filters = new SummaryFilters(
+                operationalSummaryMasterData.findCustomer(request.customerId()),
+                operationalSummaryMasterData.findCompanyItem(request.companyItemId()),
+                request.responsibleSalesUserId() != null
+        );
+
         SalesAnalysisResponse sales = sections.contains(SummarySection.SALES)
                 ? salesAnalyticsService.findSalesAnalysis(
                         request.from(),
@@ -186,7 +196,7 @@ public class OperationalSummaryServiceImpl implements OperationalSummaryService 
                 : null;
 
         return operationalSummaryInputMapper.toInput(
-                period, today, request, sections, sales, shortage, cooling, receivable
+                period, today, filters, sections, sales, shortage, cooling, receivable
         );
     }
 }

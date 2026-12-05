@@ -81,7 +81,8 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
     void generatesInBackgroundWithCheckedSourcesAndInputSnapshot() throws Exception {
         String manager = login(createUser("manager", "MANAGER"));
         Customer customer = createActiveCustomer(PaymentTerm.DUE_0);
-        String customerRefId = "CUSTOMER:" + customer.getId();
+        //AI 用客戶代碼引用客戶
+        String customerRefId = customer.getCustomerCode();
         chatModel.replyWith(output(customerRefId));
 
         //POST 回 202 與產生中的摘要；營運主管包含四個區塊
@@ -105,6 +106,8 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
                 .andExpect(jsonPath("$.sourceReferences.length()").value(1))
                 .andExpect(jsonPath("$.sourceReferences[0].refId").value(customerRefId))
                 .andExpect(jsonPath("$.sourceReferences[0].type").value("CUSTOMER"))
+                .andExpect(jsonPath("$.sourceReferences[0].id").value(customer.getId()))
+                .andExpect(jsonPath("$.sourceReferences[0].name").value(customer.getName()))
                 .andExpect(jsonPath("$.model").value(ScriptedChatModel.MODEL_NAME))
                 .andExpect(jsonPath("$.promptVersion").value(OperationalSummaryGenerator.PROMPT_VERSION))
                 .andExpect(jsonPath("$.requestedBy.name").value("manager"))
@@ -131,16 +134,29 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
     }
 
     @Test
+    void unknownFilterTargetIsRejected() throws Exception {
+        String manager = login(createUser("manager", "MANAGER"));
+
+        //篩選的客戶與料號要讀出代碼與名稱給 AI 引用，找不到就不產生
+        generate(manager, "{\"customerId\": %d}".formatted(Long.MAX_VALUE))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("CUSTOMER_NOT_FOUND"));
+        generate(manager, "{\"companyItemId\": %d}".formatted(Long.MAX_VALUE))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("COMPANY_ITEM_NOT_FOUND"));
+    }
+
+    @Test
     void unusableAiResponsesAreSavedAsFailed() throws Exception {
         String manager = login(createUser("manager", "MANAGER"));
 
         //引用了這次輸入沒有的來源：整份不採用，分析項目不回傳
-        chatModel.replyWith(output("CUSTOMER:999999999"));
+        chatModel.replyWith(output("CUS-999999999"));
         Long invalidSource = readLong(generate(manager, "{}").andReturn(), "$.id");
         getSummary(manager, invalidSource)
                 .andExpect(jsonPath("$.status").value("FAILED"))
                 .andExpect(jsonPath("$.failureReason").value("AI_SOURCE_INVALID"))
-                .andExpect(jsonPath("$.errorMessage").value(containsString("CUSTOMER:999999999")))
+                .andExpect(jsonPath("$.errorMessage").value(containsString("CUS-999999999")))
                 .andExpect(jsonPath("$.executiveSummary").doesNotExist())
                 .andExpect(jsonPath("$.risks").isEmpty())
                 .andExpect(jsonPath("$.sourceReferences").isEmpty())
