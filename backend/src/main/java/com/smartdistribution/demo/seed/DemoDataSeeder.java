@@ -34,6 +34,7 @@ public class DemoDataSeeder {
     private final AppUserRepository userRepository;
     private final AccountSeeder accountSeeder;
     private final MasterDataSeeder masterDataSeeder;
+    private final TransactionSeeder transactionSeeder;
 
     /**
      * 建立展示資料後結束程式；資料庫已經有資料時不建立
@@ -67,6 +68,9 @@ public class DemoDataSeeder {
         masterDataSeeder.seed(plan);
         log.info("主檔：供應商 {}、料號 {}、客戶 {}、客戶料號 {}",
                 plan.suppliers().size(), plan.items().size(), plan.customers().size(), plan.mappings().size());
+
+        transactionSeeder.seed(plan);
+        log.info("交易：{} 筆事件", plan.events().size());
 
         log.info("demo 資料建立完成，花了 {} 秒", (System.currentTimeMillis() - start) / 1000);
     }

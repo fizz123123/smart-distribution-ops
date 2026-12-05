@@ -14028,7 +14028,7 @@
     {
      "lineNo": 4,
      "customerItemCode": "PUS-34",
-     "qty": 740,
+     "qty": 750,
      "unit": "PCS",
      "deliveryDate": "2026-11-05"
     }
@@ -14680,7 +14680,7 @@
    "key": "SOC-000002",
    "so": "SO-000103",
    "lineNo": 4,
-   "qty": 240,
+   "qty": 250,
    "unit": "PCS",
    "reason": "供應商延遲到貨，客戶改向其他廠商購買",
    "requestedBy": "chen",
@@ -15819,7 +15819,7 @@
     {
      "lineNo": 1,
      "item": "PUS-34",
-     "qty": 12,
+     "qty": 11,
      "unit": "PKG",
      "unitPrice": 1300,
      "so": "SO-000116",
@@ -16797,11 +16797,11 @@
   },
   "newOrders": {
    "2026-10": 1200639,
-   "2026-11": 1091932
+   "2026-11": 1092312
   },
   "cancellations": {
    "2026-10": 0,
-   "2026-11": 9120
+   "2026-11": 9500
   },
   "backlog": 101674,
   "available": {
