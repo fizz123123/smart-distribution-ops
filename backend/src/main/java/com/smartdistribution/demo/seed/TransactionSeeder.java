@@ -66,6 +66,7 @@ public class TransactionSeeder {
 
     private final DemoActors actors;
     private final DemoRefs refs;
+    private final DemoTimeline timeline;
     private final InventoryAdjustmentService adjustmentService;
     private final SalesOrderService salesOrderService;
     private final SalesOrderCancellationService cancellationService;
@@ -106,9 +107,9 @@ public class TransactionSeeder {
         switch (event) {
             case DemoPlan.Adjust adjust -> adjust(adjust);
             case DemoPlan.SoCreate soCreate -> createSalesOrder(soCreate);
-            case DemoPlan.SoApprove soApprove -> actors.approve(
+            case DemoPlan.SoApprove soApprove -> timeline.run(soApprove.date(), soApprove.at(), () -> actors.approve(
                     soApprove.by(), ApprovalTargetType.SALES_ORDER, refs.document(soApprove.so())
-            );
+            ));
             case DemoPlan.Cancel cancel -> cancel(cancel);
             case DemoPlan.Po po -> createPurchaseOrder(po);
             case DemoPlan.Receipt receipt -> receive(receipt);
@@ -127,9 +128,9 @@ public class TransactionSeeder {
         List<AdjustmentLineRequest> lines = adjust.items().stream()
                 .map(line -> new AdjustmentLineRequest(refs.item(line.item()), line.qty()))
                 .toList();
-        actors.as(adjust.by(), () -> adjustmentService.postAdjustment(
+        timeline.at(adjust.date(), adjust.at(), () -> actors.as(adjust.by(), () -> adjustmentService.postAdjustment(
                 new PostInventoryAdjustmentRequest(reasonType, adjust.reason(), lines)
-        ));
+        )));
     }
 
     private void createSalesOrder(DemoPlan.SoCreate so) {
@@ -146,7 +147,7 @@ public class TransactionSeeder {
                 ))
                 .toList();
 
-        SalesOrderDetailResponse created = actors.as(so.sales(), () -> {
+        SalesOrderDetailResponse created = timeline.at(so.date(), so.at(), () -> actors.as(so.sales(), () -> {
             SalesOrderDetailResponse response = salesOrderService.createSalesOrder(new CreateSalesOrderRequest(
                     refs.customer(so.customer()),
                     null,
@@ -161,7 +162,7 @@ public class TransactionSeeder {
                     lines
             ));
             return salesOrderService.submitSalesOrder(response.id(), new VersionRequest(response.version()));
-        });
+        }));
 
         checkNumber(so.key(), created.soNumber());
         refs.putDocument(so.key(), created.id());
@@ -169,18 +170,24 @@ public class TransactionSeeder {
     }
 
     private void cancel(DemoPlan.Cancel cancel) {
-        SalesOrderCancellationResponse submitted = actors.as(cancel.requestedBy(), () -> {
-            SalesOrderCancellationResponse response = cancellationService.createCancellation(
-                    refs.document(cancel.so()),
-                    new CreateSalesOrderCancellationRequest(cancel.reason(), List.of(
-                            new CancellationLineRequest(refs.line(cancel.so(), cancel.lineNo()), cancel.qty())
-                    ))
-            );
-            return cancellationService.submitCancellation(response.id(), new VersionRequest(response.version()));
-        });
+        SalesOrderCancellationResponse submitted = timeline.at(cancel.date(), cancel.at(), () ->
+                actors.as(cancel.requestedBy(), () -> {
+                    SalesOrderCancellationResponse response = cancellationService.createCancellation(
+                            refs.document(cancel.so()),
+                            new CreateSalesOrderCancellationRequest(cancel.reason(), List.of(
+                                    new CancellationLineRequest(refs.line(cancel.so(), cancel.lineNo()), cancel.qty())
+                            ))
+                    );
+                    return cancellationService.submitCancellation(
+                            response.id(), new VersionRequest(response.version())
+                    );
+                })
+        );
         checkNumber(cancel.key(), submitted.cancellationNumber());
         refs.putDocument(cancel.key(), submitted.id());
-        actors.approve(cancel.approvedBy(), ApprovalTargetType.SO_CANCELLATION, submitted.id());
+        timeline.run(cancel.date(), cancel.approveAt(), () -> actors.approve(
+                cancel.approvedBy(), ApprovalTargetType.SO_CANCELLATION, submitted.id()
+        ));
     }
 
     private void createPurchaseOrder(DemoPlan.Po po) {
@@ -194,12 +201,12 @@ public class TransactionSeeder {
                 ))
                 .toList();
 
-        PurchaseOrderDetailResponse submitted = actors.as(po.createdBy(), () -> {
+        PurchaseOrderDetailResponse submitted = timeline.at(po.date(), po.at(), () -> actors.as(po.createdBy(), () -> {
             PurchaseOrderDetailResponse response = purchaseOrderService.createPurchaseOrder(
                     new CreatePurchaseOrderRequest(refs.supplier(po.supplier()), po.expectedArrivalDate(), null, lines)
             );
             return purchaseOrderService.submitPurchaseOrder(response.id(), new VersionRequest(response.version()));
-        });
+        }));
 
         checkNumber(po.key(), submitted.poNumber());
         refs.putDocument(po.key(), submitted.id());
@@ -207,7 +214,9 @@ public class TransactionSeeder {
 
         //待核准的補貨單只送審
         if (po.approvedBy() != null) {
-            actors.approve(po.approvedBy(), ApprovalTargetType.PURCHASE_ORDER, submitted.id());
+            timeline.run(po.date(), po.approveAt(), () -> actors.approve(
+                    po.approvedBy(), ApprovalTargetType.PURCHASE_ORDER, submitted.id()
+            ));
         }
     }
 
@@ -222,8 +231,10 @@ public class TransactionSeeder {
                         line.reason()
                 ))
                 .toList();
-        actors.as(receipt.by(), () -> goodsReceiptService.postGoodsReceipt(
-                refs.document(receipt.po()), new PostGoodsReceiptRequest(receipt.date(), lines)
+        timeline.at(receipt.date(), receipt.at(), () -> actors.as(receipt.by(), () ->
+                goodsReceiptService.postGoodsReceipt(
+                        refs.document(receipt.po()), new PostGoodsReceiptRequest(receipt.date(), lines)
+                )
         ));
     }
 
@@ -232,11 +243,11 @@ public class TransactionSeeder {
         List<DeliveryOrderLineRequest> lines = delivery.lines().stream()
                 .map(line -> new DeliveryOrderLineRequest(refs.line(delivery.so(), line.soLineNo()), line.qty()))
                 .toList();
-        DeliveryOrderDetailResponse created = actors.as(delivery.notifiedBy(), () ->
-                deliveryOrderService.createDeliveryOrder(
+        DeliveryOrderDetailResponse created = timeline.at(delivery.date(), delivery.notifyAt(), () ->
+                actors.as(delivery.notifiedBy(), () -> deliveryOrderService.createDeliveryOrder(
                         refs.document(delivery.so()),
                         new CreateDeliveryOrderRequest(delivery.plannedShipmentDate(), null, lines)
-                )
+                ))
         );
         checkNumber(delivery.key(), created.doNumber());
         refs.putDocument(delivery.key(), created.id());
@@ -244,14 +255,16 @@ public class TransactionSeeder {
         List<ReadyLineRequest> readyLines = created.lines().stream()
                 .map(line -> new ReadyLineRequest(line.id(), line.plannedQuantity()))
                 .toList();
-        actors.as(delivery.warehouse(), () -> {
-            DeliveryOrderDetailResponse ready = deliveryOrderService.readyDeliveryOrder(
-                    created.id(), new ReadyDeliveryOrderRequest(readyLines, created.version())
-            );
-            return deliveryOrderService.postDeliveryOrder(
-                    created.id(), new PostDeliveryOrderRequest(delivery.actualShipmentDate(), ready.version())
-            );
-        });
+        DeliveryOrderDetailResponse ready = timeline.at(delivery.date(), delivery.readyAt(), () ->
+                actors.as(delivery.warehouse(), () -> deliveryOrderService.readyDeliveryOrder(
+                        created.id(), new ReadyDeliveryOrderRequest(readyLines, created.version())
+                ))
+        );
+        timeline.at(delivery.date(), delivery.postAt(), () ->
+                actors.as(delivery.warehouse(), () -> deliveryOrderService.postDeliveryOrder(
+                        created.id(), new PostDeliveryOrderRequest(delivery.actualShipmentDate(), ready.version())
+                ))
+        );
 
         Map<String, Object> receivable = jdbcTemplate.queryForMap(
                 "SELECT id, receivable_number FROM receivable WHERE delivery_order_id = ?", created.id()
@@ -261,12 +274,14 @@ public class TransactionSeeder {
 
     private void confirmReceivable(DemoPlan.ArConfirm confirm) {
         Long receivableId = refs.document(confirm.receivable());
-        ReceivableDetailResponse confirmed = actors.as(confirm.by(), () -> {
-            Long version = receivableService.findReceivable(receivableId).version();
-            return receivableService.confirmReceivable(receivableId, new ConfirmReceivableRequest(
-                    confirm.invoiceNumber(), confirm.invoiceDate(), version
-            ));
-        });
+        ReceivableDetailResponse confirmed = timeline.at(confirm.date(), confirm.at(), () ->
+                actors.as(confirm.by(), () -> {
+                    Long version = receivableService.findReceivable(receivableId).version();
+                    return receivableService.confirmReceivable(receivableId, new ConfirmReceivableRequest(
+                            confirm.invoiceNumber(), confirm.invoiceDate(), version
+                    ));
+                })
+        );
 
         //金額由系統計算，和計畫不同代表單價或數量跑掉了
         if (confirmed.totalAmount().compareTo(confirm.expectedTotal()) != 0) {
@@ -283,7 +298,8 @@ public class TransactionSeeder {
                         refs.document(allocation.receivable()), allocation.amount()
                 ))
                 .toList();
-        Long paymentId = actors.as(payment.by(), () -> paymentService.confirmPayment(new ConfirmPaymentRequest(
+        Long paymentId = timeline.at(payment.date(), payment.at(), () ->
+                actors.as(payment.by(), () -> paymentService.confirmPayment(new ConfirmPaymentRequest(
                 "demo-" + payment.key(),
                 refs.customer(payment.customer()),
                 payment.date(),
@@ -291,19 +307,21 @@ public class TransactionSeeder {
                 payment.method(),
                 null,
                 allocations
-        )).payment().id());
+        )).payment().id()));
         refs.putDocument(payment.key(), paymentId);
     }
 
     private void submitNewCustomer(DemoPlan.CustomerPending pending) {
         DemoPlan.NewCustomer customer = pending.customer();
-        CustomerResponse submitted = actors.as(customer.createdBy(), () -> {
-            CustomerResponse response = customerService.createCustomer(new CreateCustomerRequest(
-                    customer.name(), null, customer.contactName(),
-                    customer.phone(), customer.email(), customer.address()
-            ));
-            return customerService.submitCustomer(response.id(), new VersionRequest(response.version()));
-        });
+        CustomerResponse submitted = timeline.at(pending.date(), pending.at(), () ->
+                actors.as(customer.createdBy(), () -> {
+                    CustomerResponse response = customerService.createCustomer(new CreateCustomerRequest(
+                            customer.name(), null, customer.contactName(),
+                            customer.phone(), customer.email(), customer.address()
+                    ));
+                    return customerService.submitCustomer(response.id(), new VersionRequest(response.version()));
+                })
+        );
         refs.putCustomer(customer.key(), submitted.id());
     }
 
@@ -311,13 +329,15 @@ public class TransactionSeeder {
     private void submitNewPrice(DemoPlan.PricePending pending) {
         LocalDate today = LocalDate.now(clock);
         LocalDate effectiveFrom = pending.effectiveFrom().isBefore(today) ? today : pending.effectiveFrom();
-        actors.as(pending.createdBy(), () -> customerPriceService.createPrice(new CreateCustomerPriceRequest(
-                refs.mapping(pending.customer(), pending.customerItemCode()),
-                pending.unit(),
-                pending.price(),
-                effectiveFrom,
-                null
-        )));
+        timeline.at(pending.date(), pending.at(), () -> actors.as(pending.createdBy(), () ->
+                customerPriceService.createPrice(new CreateCustomerPriceRequest(
+                        refs.mapping(pending.customer(), pending.customerItemCode()),
+                        pending.unit(),
+                        pending.price(),
+                        effectiveFrom,
+                        null
+                ))
+        ));
     }
 
     //單號由資料庫 ID 組成；對不上代表資料庫不是新建的，或前面有單據建立失敗

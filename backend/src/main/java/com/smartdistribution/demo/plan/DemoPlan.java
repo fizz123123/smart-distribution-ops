@@ -11,6 +11,7 @@ import com.smartdistribution.receivable.entity.PaymentMethod;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -25,7 +26,8 @@ public record DemoPlan(
         List<StandardPrice> standardPrices,
         List<Customer> customers,
         List<Mapping> mappings,
-        List<Event> events
+        List<Event> events,
+        Expected expected
 ) {
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -99,6 +101,21 @@ public record DemoPlan(
     }
 
     public record Price(UnitOfMeasure unit, BigDecimal price) {
+    }
+
+    /**
+     * 建好後應該看到的數字，由規劃程式算出；月份的 key 是 yyyy-MM
+     */
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public record Expected(
+            Map<String, Long> counts,
+            Map<String, BigDecimal> revenue,
+            Map<String, BigDecimal> newOrders,
+            Map<String, BigDecimal> cancellations,
+            BigDecimal backlog,
+            Map<String, BigDecimal> available,
+            Map<String, String> storyKeys
+    ) {
     }
 
     /**

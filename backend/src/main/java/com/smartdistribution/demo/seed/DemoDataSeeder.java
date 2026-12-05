@@ -35,6 +35,8 @@ public class DemoDataSeeder {
     private final AccountSeeder accountSeeder;
     private final MasterDataSeeder masterDataSeeder;
     private final TransactionSeeder transactionSeeder;
+    private final DemoTimeline timeline;
+    private final DemoSelfCheck selfCheck;
 
     /**
      * 建立展示資料後結束程式；資料庫已經有資料時不建立
@@ -71,6 +73,9 @@ public class DemoDataSeeder {
 
         transactionSeeder.seed(plan);
         log.info("交易：{} 筆事件", plan.events().size());
+
+        timeline.apply();
+        selfCheck.check(plan.expected());
 
         log.info("demo 資料建立完成，花了 {} 秒", (System.currentTimeMillis() - start) / 1000);
     }

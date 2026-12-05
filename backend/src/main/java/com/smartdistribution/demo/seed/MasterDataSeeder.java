@@ -31,6 +31,8 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 
 /**
@@ -42,7 +44,13 @@ import java.util.List;
 @RequiredArgsConstructor
 public class MasterDataSeeder {
 
+    //主檔在上線前一週建立：從 5/25 早上開始，每一步隔 2 分鐘，下班後接到隔天
+    private static final LocalDateTime START = LocalDateTime.of(2026, 5, 25, 9, 30);
+    private static final LocalTime OPEN = LocalTime.of(9, 30);
+    private static final LocalTime CLOSE = LocalTime.of(17, 30);
+
     private final DemoActors actors;
+    private final DemoTimeline timeline;
     private final DemoRefs refs;
     private final SupplierService supplierService;
     private final CompanyItemService companyItemService;
@@ -53,12 +61,15 @@ public class MasterDataSeeder {
     private final CustomerPriceService customerPriceService;
     private final JdbcTemplate jdbcTemplate;
 
+    private LocalDateTime cursor;
+
     /**
      * 依序建立供應商、料號、標準售價、客戶、客戶料號與客戶價格
      *
      * @param plan demo 計畫
      */
     public void seed(DemoPlan plan) {
+        cursor = START;
         plan.suppliers().forEach(this::createSupplier);
         plan.items().forEach(this::createItem);
         plan.standardPrices().forEach(this::createStandardPrice);
@@ -68,19 +79,19 @@ public class MasterDataSeeder {
     }
 
     private void createSupplier(DemoPlan.Supplier supplier) {
-        SupplierResponse created = actors.as(supplier.createdBy(), () -> {
+        SupplierResponse created = timeline.at(next(), () -> actors.as(supplier.createdBy(), () -> {
             SupplierResponse response = supplierService.createSupplier(new CreateSupplierRequest(
                     supplier.name(), null, supplier.contactName(),
                     supplier.phone(), supplier.email(), supplier.address()
             ));
             return supplierService.submitSupplier(response.id(), new VersionRequest(response.version()));
-        });
-        actors.approve(supplier.approvedBy(), ApprovalTargetType.SUPPLIER, created.id());
+        }));
+        timeline.run(next(), () -> actors.approve(supplier.approvedBy(), ApprovalTargetType.SUPPLIER, created.id()));
         refs.putSupplier(supplier.key(), created.id());
     }
 
     private void createItem(DemoPlan.Item item) {
-        CompanyItemDetailResponse created = actors.as(item.createdBy(), () -> {
+        CompanyItemDetailResponse created = timeline.at(next(), () -> actors.as(item.createdBy(), () -> {
             CompanyItemDetailResponse response = companyItemService.createCompanyItem(new CreateCompanyItemRequest(
                     item.code(), item.name(), item.baseUnit(), refs.supplier(item.preferredSupplier())
             ));
@@ -93,67 +104,83 @@ public class MasterDataSeeder {
                 );
             }
             return companyItemService.submitCompanyItem(response.id(), new VersionRequest(response.version()));
-        });
-        actors.approve(item.approvedBy(), ApprovalTargetType.COMPANY_ITEM, created.id());
+        }));
+        timeline.run(next(), () -> actors.approve(item.approvedBy(), ApprovalTargetType.COMPANY_ITEM, created.id()));
         refs.putItem(item.code(), created.id());
 
-        actors.as(item.policyBy(), () -> {
+        timeline.at(next(), () -> actors.as(item.policyBy(), () -> {
             Long version = inventoryPolicyService.findInventoryPolicy(created.id()).version();
             return inventoryPolicyService.updateInventoryPolicy(created.id(), new UpdateInventoryPolicyRequest(
                     item.safetyStock(), "約一週的出貨量", version
             ));
-        });
+        }));
     }
 
     //建立價格時就會送審
     private void createStandardPrice(DemoPlan.StandardPrice price) {
-        Long priceId = actors.as(price.createdBy(), () -> standardPriceService.createPrice(
+        Long priceId = timeline.at(next(), () -> actors.as(price.createdBy(), () -> standardPriceService.createPrice(
                 new CreateStandardPriceRequest(refs.item(price.item()), price.unit(), price.price(), null, null)
-        ).id());
-        actors.approve(price.approvedBy(), ApprovalTargetType.STANDARD_PRICE, priceId);
+        ).id()));
+        timeline.run(next(), () -> actors.approve(price.approvedBy(), ApprovalTargetType.STANDARD_PRICE, priceId));
     }
 
     private void createCustomer(DemoPlan.Customer customer) {
-        CustomerResponse created = actors.as(customer.createdBy(), () -> {
+        CustomerResponse created = timeline.at(next(), () -> actors.as(customer.createdBy(), () -> {
             CustomerResponse response = customerService.createCustomer(new CreateCustomerRequest(
                     customer.name(), null, customer.contactName(),
                     customer.phone(), customer.email(), customer.address()
             ));
             return customerService.submitCustomer(response.id(), new VersionRequest(response.version()));
-        });
-        actors.approve(customer.approvedBy(), ApprovalTargetType.CUSTOMER, created.id());
+        }));
+        timeline.run(next(), () -> actors.approve(customer.approvedBy(), ApprovalTargetType.CUSTOMER, created.id()));
         refs.putCustomer(customer.key(), created.id());
 
         //新客戶預設現結，其他付款條件由財務主管設定
         if (customer.paymentTerm() != PaymentTerm.DUE_0) {
-            actors.as(customer.paymentTermBy(), () -> {
+            timeline.at(next(), () -> actors.as(customer.paymentTermBy(), () -> {
                 Long version = customerService.findCustomer(created.id()).version();
                 return customerService.changePaymentTerm(created.id(), new ChangeCustomerPaymentTermRequest(
                         customer.paymentTerm(), "依合約約定的付款條件", version
                 ));
-            });
+            }));
         }
     }
 
     private void createMapping(DemoPlan.Mapping mapping) {
-        CustomerItemMappingResponse created = actors.as(mapping.createdBy(), () -> {
+        CustomerItemMappingResponse created = timeline.at(next(), () -> actors.as(mapping.createdBy(), () -> {
             CustomerItemMappingResponse response = mappingService.createMapping(new CreateCustomerItemMappingRequest(
                     refs.customer(mapping.customer()), mapping.customerItemCode(), refs.item(mapping.item())
             ));
             return mappingService.submitMapping(response.id(), new VersionRequest(response.version()));
-        });
-        actors.approve(mapping.approvedBy(), ApprovalTargetType.CUSTOMER_ITEM_MAPPING, created.id());
+        }));
+        timeline.run(next(), () -> actors.approve(
+                mapping.approvedBy(), ApprovalTargetType.CUSTOMER_ITEM_MAPPING, created.id()
+        ));
         refs.putMapping(mapping.customer(), mapping.customerItemCode(), created.id());
 
         for (DemoPlan.Price price : mapping.prices()) {
-            Long priceId = actors.as(mapping.createdBy(), () -> customerPriceService.createPrice(
-                    new CreateCustomerPriceRequest(created.id(), price.unit(), price.price(), null, null)
-            ).id());
-            actors.approve(mapping.approvedBy(), ApprovalTargetType.CUSTOMER_PRICE, priceId);
+            Long priceId = timeline.at(next(), () -> actors.as(mapping.createdBy(), () ->
+                    customerPriceService.createPrice(
+                            new CreateCustomerPriceRequest(created.id(), price.unit(), price.price(), null, null)
+                    ).id()
+            ));
+            timeline.run(next(), () -> actors.approve(
+                    mapping.approvedBy(), ApprovalTargetType.CUSTOMER_PRICE, priceId
+            ));
         }
     }
 
-    //API 只能建今天以後生效的價格，6 月的訂單要找得到有效價格，所以改成年初生效
+    //下一步的時間：每步隔 2 分鐘，過了下班時間就接到隔天早上
+    private LocalDateTime next() {
+        LocalDateTime time = cursor;
+        cursor = cursor.plusMinutes(2);
+        if (cursor.toLocalTime().isAfter(CLOSE)) {
+            cursor = cursor.toLocalDate().plusDays(1).atTime(OPEN);
+        }
+        return time;
+    }
+
+    //API 只能建今天以後生效的價格；改成計畫的生效日（上線前），6 月的訂單才找得到有效價格
     private void backdatePrices(DemoPlan plan) {
         int standard = jdbcTemplate.update(
                 "UPDATE standard_price SET effective_from = ?", plan.meta().priceEffectiveFrom()
