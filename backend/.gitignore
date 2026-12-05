@@ -40,5 +40,8 @@ build/
 ### Document storage ###
 /storage/
 
+### demo 資料快照：含密碼雜湊，只留在本機 ###
+/demo-snapshot/
+
 ### AI 手動驗收報告：留在本機比較各版提示詞，不進版控 ###
 /ai-eval-reports/
