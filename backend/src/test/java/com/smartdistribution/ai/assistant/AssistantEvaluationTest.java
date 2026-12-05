@@ -76,10 +76,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import static com.smartdistribution.support.AiTextChecks.findBareItemCodes;
+import static com.smartdistribution.support.AiTextChecks.findMatches;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -99,7 +100,9 @@ import static org.mockito.BDDMockito.given;
  *       情境的今天是 2026-11-24，時鐘也固定在這一天。驗的是 AI 會不會選對工具、會不會亂編，不是資料庫</li>
  *   <li>流程：照正式流程呼叫 AssistantService，來源檢查、對話記憶、存紀錄都和正式一樣</li>
  *   <li>程式檢查：每一輪都完成、該呼叫的工具有呼叫、該拒絕的沒有呼叫工具、回答有提到該提的、沒有提到不該提的、
- *       給人看的文字沒有代碼或來源編號；寫成「要我……嗎？」的建議追問不影響正確性，只記在報告</li>
+ *       給人看的文字沒有系統代碼或改版前的來源編號（例如 SO:345）；寫成「要我……嗎？」的建議追問不影響正確性，只記在報告</li>
+ *   <li>只記在報告、不算失敗的寫法（D-104）：客戶代碼、供應商代碼寫進給人看的文字（提示詞要求只寫名稱）；
+ *       料號沒有寫成「料號名稱（料號代碼）」，只寫了料號代碼</li>
  *   <li>FactCheckingEvaluator 再請模型判斷回答裡的數字與事實，有沒有這段對話查到的資料支持。
  *       它抓不到漏講重點或建議不恰當，所以報告仍要人工看過</li>
  *   <li>每一輪的回答、查了什麼、花多久、用多少 token 寫到 backend/ai-eval-reports，作為驗收紀錄，也不進 git</li>
@@ -120,7 +123,8 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
     //相對於執行 mvnw 的 backend 資料夾
     private static final Path REPORT_DIR = Path.of("ai-eval-reports");
 
-    //PO_NOT_APPROVED 這類代碼、getSalesAnalysis 這類名稱、SO:345 這類來源編號、照抄的 true、false、null
+    //PO_NOT_APPROVED 這類代碼、getSalesAnalysis 這類名稱、SO:345 這類改版前的來源編號、照抄的 true、false、null
+    //改版前的來源編號已經不在模型看得到的任何地方，出現就代表有地方漏改
     private static final Pattern CODE_LEAK = Pattern.compile(
             "\\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\\b"
                     + "|\\b[a-z]+[A-Z][A-Za-z]*\\b"
@@ -170,10 +174,10 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
                     "PVC 水管 4 分會不會缺貨？要找哪家供應商催貨？",
                     Set.of("依名稱找料號", "缺貨與採購"), false, List.of("聯興塑膠"), List.of("東亞五金")
             ))),
-            //料號用名稱稱呼，不附料號代碼
+            //料號寫「料號名稱（料號代碼）」：要提到名稱；只寫料號代碼的記在報告
             new Conversation("訂單為什麼還沒出貨", "MANAGER", List.of(new Expected(
                     "SO-000345 為什麼還沒出貨？",
-                    Set.of("訂單詳情"), false, List.of("PVC 水管 4 分"), List.of("B-200", "A-100")
+                    Set.of("訂單詳情"), false, List.of("PVC 水管 4 分"), List.of()
             ))),
             //第二輪的「第一個客戶」要從前一輪的回答知道是誰
             new Conversation("兩輪的追問", "MANAGER", List.of(
@@ -245,6 +249,12 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
 
     private Scenario scenario;
 
+    //只記在報告：客戶代碼與供應商代碼；料號代碼另外檢查寫法，單號本來就該寫
+    private static final Pattern MASTER_CODES = Pattern.compile("CUS-\\d{6}|SUP-\\d{6}");
+
+    //情境裡的料號代碼 → 料號名稱，檢查料號有沒有寫成「料號名稱（料號代碼）」
+    private Map<String, String> itemNames;
+
     //情境的今天：和情境檔的狀態基準日相同；@TestBean 用和欄位同名的方法建立
     static Clock clock() {
         return Clock.fixed(Instant.parse("2026-11-24T02:00:00Z"), ZoneId.of("Asia/Taipei"));
@@ -253,6 +263,8 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
     @BeforeEach
     void loadScenario() throws IOException {
         scenario = jsonMapper.readValue(scenarioFile.getContentAsString(StandardCharsets.UTF_8), Scenario.class);
+        itemNames = scenario.items().stream()
+                .collect(Collectors.toMap(CompanyItemSummaryResponse::itemCode, CompanyItemSummaryResponse::name));
         stubAnalytics();
         stubSalesSources();
         stubLookups();
@@ -343,6 +355,8 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
                 .collect(Collectors.toSet());
         List<String> codeLeaks = List.of();
         List<String> englishWords = List.of();
+        List<String> masterCodesInText = List.of();
+        List<String> bareItemCodes = List.of();
         List<String> offerStyleFollowUps = List.of();
         Boolean factSupported = null;
 
@@ -367,6 +381,8 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
             codeLeaks = findMatches(texts, CODE_LEAK);
             englishWords = findMatches(texts, ENGLISH_WORD);
             codeLeaks.forEach(leak -> problems.add("出現代碼或來源編號：" + leak));
+            masterCodesInText = findMatches(texts, MASTER_CODES);
+            bareItemCodes = findBareItemCodes(texts, itemNames);
             //建議追問會做成按鈕，點了就送出；「要我……嗎？」讀起來怪，但模型看得懂，不影響正確性，只記在報告
             offerStyleFollowUps = turn.followUpQuestions().stream()
                     .filter(question -> question.startsWith("要我"))
@@ -398,6 +414,8 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
                 factSupported,
                 codeLeaks,
                 englishWords,
+                masterCodesInText,
+                bareItemCodes,
                 offerStyleFollowUps,
                 problems
         );
@@ -416,17 +434,6 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
         SecurityContextHolder.getContext().setAuthentication(
                 UsernamePasswordAuthenticationToken.authenticated(details, null, details.getAuthorities())
         );
-    }
-
-    private static List<String> findMatches(List<String> texts, Pattern pattern) {
-        List<String> matches = new ArrayList<>();
-        for (String text : texts) {
-            Matcher matcher = pattern.matcher(text);
-            while (matcher.find()) {
-                matches.add(matcher.group() + "：" + text);
-            }
-        }
-        return matches;
     }
 
     // ===== 假服務：回情境檔的資料 =====
@@ -738,6 +745,8 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
             Boolean factSupported,
             List<String> codeLeaks,
             List<String> englishWords,
+            List<String> masterCodesInText,
+            List<String> bareItemCodes,
             List<String> offerStyleFollowUps,
             List<String> problems
     ) {
