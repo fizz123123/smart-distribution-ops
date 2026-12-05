@@ -5,7 +5,6 @@ import com.smartdistribution.ai.common.call.AiCallResult;
 import com.smartdistribution.ai.common.call.AiFailureReason;
 import com.smartdistribution.ai.common.source.SourceCatalog;
 import com.smartdistribution.ai.summary.entity.OperationalSummary;
-import com.smartdistribution.ai.summary.input.OperationalSummaryInput;
 import com.smartdistribution.ai.summary.output.OperationalSummaryOutput;
 import com.smartdistribution.ai.summary.repository.OperationalSummaryRepository;
 import lombok.RequiredArgsConstructor;
@@ -78,9 +77,9 @@ public class OperationalSummaryWorker {
             throw new AiCallException(AiFailureReason.AI_OUTPUT_INVALID);
         }
 
-        //AI 只能引用這次輸入的來源清單裡有的編號，引用到清單外的編號就整份不採用
-        OperationalSummaryInput input = jsonMapper.readValue(summary.getInputJson(), OperationalSummaryInput.class);
-        Set<String> unknownRefIds = SourceCatalog.of(input.sources()).unknownRefIds(output.citedRefIds());
+        //AI 只能引用這次來源清單裡有的代號，引用到清單外的就整份不採用
+        SourceCatalog catalog = SourceCatalog.fromJson(summary.getSourceReferencesJson(), jsonMapper);
+        Set<String> unknownRefIds = catalog.unknownRefIds(output.citedRefIds());
         if (!unknownRefIds.isEmpty()) {
             throw new AiCallException(AiFailureReason.AI_SOURCE_INVALID, String.join("、", unknownRefIds));
         }

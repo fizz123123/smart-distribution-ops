@@ -6,7 +6,6 @@ import com.smartdistribution.ai.assistant.tool.ToolResults.ReceivableResult;
 import com.smartdistribution.ai.assistant.tool.ToolResults.SalesResult;
 import com.smartdistribution.ai.assistant.tool.ToolResults.ShortageResult;
 import com.smartdistribution.ai.common.input.AnalyticsInputMapper;
-import com.smartdistribution.ai.common.source.SourceType;
 import com.smartdistribution.analytics.cooling.dto.response.CoolingAnalysisResponse;
 import com.smartdistribution.analytics.cooling.service.CoolingAnalyticsService;
 import com.smartdistribution.analytics.receivable.dto.response.ReceivableAnalysisResponse;
@@ -34,6 +33,7 @@ public class AnalyticsTools {
     private final CoolingAnalyticsService coolingAnalyticsService;
     private final ReceivableAnalyticsService receivableAnalyticsService;
     private final AnalyticsInputMapper analyticsInputMapper;
+    private final SourceCodeResolver sourceCodeResolver;
 
     @Tool(description = """
             接單與營收分析：本期和前期的營收、接單、取消等指標比較、準時交貨率、\
@@ -42,16 +42,16 @@ public class AnalyticsTools {
     public SalesResult getSalesAnalysis(
             @ToolParam(description = ToolParams.FROM, required = false) String from,
             @ToolParam(description = ToolParams.TO, required = false) String to,
-            @ToolParam(description = ToolParams.CUSTOMER, required = false) String customerRefId,
-            @ToolParam(description = ToolParams.ITEM, required = false) String itemRefId,
+            @ToolParam(description = ToolParams.CUSTOMER, required = false) String customerCode,
+            @ToolParam(description = ToolParams.ITEM, required = false) String itemCode,
             ToolContext toolContext
     ) {
         AssistantTurnContext turn = AssistantTurnContext.of(toolContext);
         SalesAnalysisResponse analysis = salesAnalyticsService.findSalesAnalysis(
                 ToolParams.dateOf(from),
                 ToolParams.dateOf(to),
-                ToolParams.idOf(customerRefId, SourceType.CUSTOMER),
-                ToolParams.idOf(itemRefId, SourceType.ITEM),
+                sourceCodeResolver.customerIdOf(customerCode, turn.catalog()),
+                sourceCodeResolver.itemIdOf(itemCode, turn.catalog()),
                 null
         );
 
@@ -61,7 +61,7 @@ public class AnalyticsTools {
         );
         turn.record(
                 "接單與營收",
-                ToolParams.arguments("起日", from, "迄日", to, "客戶", customerRefId, "料號", itemRefId),
+                ToolParams.arguments("起日", from, "迄日", to, "客戶", customerCode, "料號", itemCode),
                 result
         );
         return result;
@@ -72,19 +72,19 @@ public class AnalyticsTools {
             以今天為準，不受期間影響。料號由哪家供應商供應，只看這個料號的採購單
             """)
     public ShortageResult getShortageAnalysis(
-            @ToolParam(description = ToolParams.ITEM, required = false) String itemRefId,
+            @ToolParam(description = ToolParams.ITEM, required = false) String itemCode,
             ToolContext toolContext
     ) {
         AssistantTurnContext turn = AssistantTurnContext.of(toolContext);
         ShortageAnalysisResponse analysis = shortageAnalyticsService.findShortageAnalysis(
-                ToolParams.idOf(itemRefId, SourceType.ITEM)
+                sourceCodeResolver.itemIdOf(itemCode, turn.catalog())
         );
 
         ShortageResult result = new ShortageResult(
                 analysis.asOf(),
                 analyticsInputMapper.toShortage(analysis, turn.catalog())
         );
-        turn.record("缺貨與採購", ToolParams.arguments("料號", itemRefId), result);
+        turn.record("缺貨與採購", ToolParams.arguments("料號", itemCode), result);
         return result;
     }
 
@@ -93,7 +93,7 @@ public class AnalyticsTools {
             以今天為準。客戶沒有出現在結果裡，代表它沒有交易降溫
             """)
     public CoolingResult getCustomerCooling(
-            @ToolParam(description = ToolParams.CUSTOMER, required = false) String customerRefId,
+            @ToolParam(description = ToolParams.CUSTOMER, required = false) String customerCode,
             ToolContext toolContext
     ) {
         AssistantTurnContext turn = AssistantTurnContext.of(toolContext);
@@ -102,7 +102,7 @@ public class AnalyticsTools {
                 null,
                 null,
                 null,
-                ToolParams.idOf(customerRefId, SourceType.CUSTOMER),
+                sourceCodeResolver.customerIdOf(customerCode, turn.catalog()),
                 null
         );
 
@@ -110,7 +110,7 @@ public class AnalyticsTools {
                 analysis.asOf(),
                 analyticsInputMapper.toCooling(analysis, turn.catalog())
         );
-        turn.record("交易降溫", ToolParams.arguments("客戶", customerRefId), result);
+        turn.record("交易降溫", ToolParams.arguments("客戶", customerCode), result);
         return result;
     }
 
@@ -118,12 +118,12 @@ public class AnalyticsTools {
             應收與逾期：應收總額、未收金額、7 天內到期、逾期金額、帳齡，以及逾期金額最高的應收。以今天為準
             """)
     public ReceivableResult getReceivableAnalysis(
-            @ToolParam(description = ToolParams.CUSTOMER, required = false) String customerRefId,
+            @ToolParam(description = ToolParams.CUSTOMER, required = false) String customerCode,
             ToolContext toolContext
     ) {
         AssistantTurnContext turn = AssistantTurnContext.of(toolContext);
         ReceivableAnalysisResponse analysis = receivableAnalyticsService.findReceivableAnalysis(
-                ToolParams.idOf(customerRefId, SourceType.CUSTOMER),
+                sourceCodeResolver.customerIdOf(customerCode, turn.catalog()),
                 null
         );
 
@@ -131,7 +131,7 @@ public class AnalyticsTools {
                 analysis.asOf(),
                 analyticsInputMapper.toReceivable(analysis, turn.catalog())
         );
-        turn.record("應收與逾期", ToolParams.arguments("客戶", customerRefId), result);
+        turn.record("應收與逾期", ToolParams.arguments("客戶", customerCode), result);
         return result;
     }
 }

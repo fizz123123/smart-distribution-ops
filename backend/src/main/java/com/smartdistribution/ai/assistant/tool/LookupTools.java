@@ -10,6 +10,7 @@ import com.smartdistribution.ai.assistant.tool.ToolResults.SalesOrderResult;
 import com.smartdistribution.ai.assistant.tool.ToolResults.Supply;
 import com.smartdistribution.ai.common.input.InputLabels;
 import com.smartdistribution.ai.common.source.SourceCatalog;
+import com.smartdistribution.ai.common.source.SourceReference;
 import com.smartdistribution.ai.common.source.SourceType;
 import com.smartdistribution.analytics.common.service.PurchaseStatusRules;
 import com.smartdistribution.masterdata.common.MasterDataStatus;
@@ -31,7 +32,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 /**
- * 營運助理的查詢工具：依名稱找客戶與料號，拿到來源編號後才能用其他工具；以及查一張訂單的詳情
+ * 營運助理的查詢工具：依名稱找客戶與料號，拿到代碼後才能用其他工具；以及查一張訂單的詳情
  * 主檔查詢只帶出代碼與名稱，聯絡資料不帶；訂單詳情不帶單價、聯絡人、地址與業務姓名
  */
 @Component
@@ -46,7 +47,7 @@ public class LookupTools {
     private final SalesOrderService salesOrderService;
 
     @Tool(description = """
-            依名稱或代碼找客戶，拿到客戶的來源編號；問到具體的客戶時先用這個，再用來源編號查其他資料。\
+            依名稱或代碼找客戶，拿到客戶代碼；問到具體的客戶時先用這個，再用客戶代碼查其他資料。\
             只找啟用中的客戶，最多列 5 位
             """)
     public FoundCustomers findCustomers(
@@ -69,11 +70,11 @@ public class LookupTools {
     }
 
     @Tool(description = """
-            依名稱或料號找料號，拿到料號的來源編號；問到具體的料號時先用這個，再用來源編號查其他資料。\
+            依名稱或料號代碼找料號，拿到料號代碼；問到具體的料號時先用這個，再用料號代碼查其他資料。\
             只找啟用中的料號，最多列 5 個
             """)
     public FoundItems findItems(
-            @ToolParam(description = "料號名稱或料號的一部分，例如「PU 管墊」") String keyword,
+            @ToolParam(description = "料號名稱或料號代碼的一部分，例如「PU 管墊」") String keyword,
             ToolContext toolContext
     ) {
         AssistantTurnContext turn = AssistantTurnContext.of(toolContext);
@@ -96,25 +97,26 @@ public class LookupTools {
             問某張訂單為什麼還沒出貨、還缺多少時用
             """)
     public SalesOrderResult getSalesOrder(
-            @ToolParam(description = "訂單單號（例如 SO-000345）或來源編號（例如 SO:345）") String salesOrder,
+            @ToolParam(description = "訂單單號，例如 SO-000345") String salesOrder,
             ToolContext toolContext
     ) {
         AssistantTurnContext turn = AssistantTurnContext.of(toolContext);
-        SalesOrderDetailResponse detail = salesOrderService.findSalesOrder(salesOrderIdOf(salesOrder));
+        SalesOrderDetailResponse detail = salesOrderService.findSalesOrder(salesOrderIdOf(salesOrder, turn.catalog()));
 
         SalesOrderResult result = toSalesOrder(detail, turn.catalog());
         turn.record("訂單詳情", ToolParams.arguments("訂單", salesOrder), result);
         return result;
     }
 
-    //來源編號（SO:345）直接轉成 ID；單號（SO-000345）用訂單清單的關鍵字搜尋，取單號完全相同的那一張
-    private Long salesOrderIdOf(String salesOrder) {
+    //先查這一輪的來源清單；清單裡沒有時，用訂單清單的關鍵字搜尋，取單號完全相同的那一張
+    private Long salesOrderIdOf(String salesOrder, SourceCatalog catalog) {
         String value = salesOrder == null ? "" : salesOrder.strip();
-        boolean isRefId = value.contains(":");
-        if (isRefId) {
-            return SourceType.SALES_ORDER.idOf(value);
-        }
+        return catalog.find(value, SourceType.SALES_ORDER)
+                .map(SourceReference::id)
+                .orElseGet(() -> searchSalesOrder(value, salesOrder));
+    }
 
+    private Long searchSalesOrder(String value, String salesOrder) {
         return salesOrderService.findSalesOrders(value, null, null, FIRST_5_MATCHES).content().stream()
                 .filter(order -> value.equalsIgnoreCase(order.soNumber()))
                 .map(SalesOrderSummaryResponse::id)
@@ -125,7 +127,6 @@ public class LookupTools {
     private static FoundCustomer toFoundCustomer(CustomerResponse customer, SourceCatalog catalog) {
         return new FoundCustomer(
                 catalog.register(SourceType.CUSTOMER, customer.id(), customer.customerCode(), customer.name()),
-                customer.customerCode(),
                 customer.name()
         );
     }
@@ -133,7 +134,6 @@ public class LookupTools {
     private static FoundItem toFoundItem(CompanyItemSummaryResponse item, SourceCatalog catalog) {
         return new FoundItem(
                 catalog.register(SourceType.ITEM, item.id(), item.itemCode(), item.name()),
-                item.itemCode(),
                 item.name(),
                 item.baseUnit().getDisplayName()
         );
@@ -144,7 +144,6 @@ public class LookupTools {
 
         return new SalesOrderResult(
                 catalog.register(SourceType.SALES_ORDER, order.id(), order.soNumber(), null),
-                order.soNumber(),
                 InputLabels.of(order.status()),
                 catalog.register(SourceType.CUSTOMER, customer.id(), customer.customerCode(), customer.name()),
                 customer.name(),
@@ -159,7 +158,6 @@ public class LookupTools {
         return new SalesOrderLine(
                 line.lineNo(),
                 catalog.register(SourceType.ITEM, line.companyItemId(), line.itemCode(), line.itemName()),
-                line.itemCode(),
                 line.itemName(),
                 line.baseUnit().getDisplayName(),
                 line.baseQty(),
@@ -182,7 +180,6 @@ public class LookupTools {
                         .filter(po -> PurchaseStatusRules.isOpen(po.status(), po.lineStatus()))
                         .map(po -> new LinkedPurchaseOrder(
                                 catalog.register(SourceType.PURCHASE_ORDER, po.purchaseOrderId(), po.poNumber(), null),
-                                po.poNumber(),
                                 InputLabels.purchaseOrderStatus(po.status()),
                                 po.expectedArrivalDate(),
                                 po.baseQty().subtract(po.receivedQty())

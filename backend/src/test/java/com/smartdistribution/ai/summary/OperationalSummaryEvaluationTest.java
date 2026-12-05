@@ -4,6 +4,8 @@ import com.smartdistribution.ai.common.call.AiCallResult;
 import com.smartdistribution.ai.common.output.Finding;
 import com.smartdistribution.ai.common.output.RecommendedAction;
 import com.smartdistribution.ai.common.source.SourceCatalog;
+import com.smartdistribution.ai.common.source.SourceReference;
+import com.smartdistribution.ai.common.source.SourceType;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput;
 import com.smartdistribution.ai.summary.output.OperationalSummaryOutput;
 import com.smartdistribution.ai.summary.worker.OperationalSummaryGenerator;
@@ -29,10 +31,14 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Matcher;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static com.smartdistribution.support.AiTextChecks.findBareItemCodes;
+import static com.smartdistribution.support.AiTextChecks.findMatches;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -46,9 +52,11 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>做法：
  * <ul>
  *   <li>輸入是固定的展示情境 resources/ai-eval/operational-summary-input.json，不讀資料庫，每次結果可以比較</li>
- *   <li>程式檢查和正式流程相同：必填欄位、來源編號都在來源清單裡；另外要求資料限制不能是空的</li>
- *   <li>給人看的文字不能出現英文代碼、欄位名稱或 refId：用正規表示式檢查，不靠模型判斷；
+ *   <li>程式檢查和正式流程相同：必填欄位、引用的代號都在來源清單裡；另外要求資料限制不能是空的</li>
+ *   <li>給人看的文字不能出現英文代碼、欄位名稱或改版前的來源編號（例如 SO:345）：用正規表示式檢查，不靠模型判斷；
  *       backlog 這類一般英文詞只記在報告，不算失敗，因為不影響判讀，模型偶爾仍會寫</li>
+ *   <li>只記在報告、不算失敗的寫法（D-104）：客戶代碼、供應商代碼寫進給人看的文字（提示詞要求只寫名稱）；
+ *       料號沒有寫成「料號名稱（料號代碼）」，只寫了料號代碼。單號本來就該寫，不算</li>
  *   <li>FactCheckingEvaluator 再請模型逐項判斷 evidence 是否有輸入支持；只檢查 evidence，因為數字都寫在這裡。
  *       它只看數字有沒有根據，抓不到自己加總或編造關係這類違規，所以報告仍要人工看過</li>
  *   <li>產生的摘要與檢查結果寫到 backend/ai-eval-reports，作為驗收紀錄；不放 target，mvn clean 才不會清掉，
@@ -69,7 +77,8 @@ class OperationalSummaryEvaluationTest {
     //相對於執行 mvnw 的 backend 資料夾
     private static final Path REPORT_DIR = Path.of("ai-eval-reports");
 
-    //給人看的文字不能出現的寫法：PO_NOT_APPROVED 這類代碼、availableQty 這類欄位名稱、SO:345 這類 refId
+    //給人看的文字不能出現的寫法：PO_NOT_APPROVED 這類代碼、availableQty 這類欄位名稱、SO:345 這類改版前的來源編號
+    //改版前的來源編號已經不在模型看得到的任何地方，出現就代表有地方漏改
     private static final Pattern CODE_LEAK = Pattern.compile(
             "\\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\\b"
                     + "|\\b[a-z]+[A-Z][A-Za-z]*\\b"
@@ -104,6 +113,10 @@ class OperationalSummaryEvaluationTest {
     @Value("classpath:ai-eval/operational-summary-input.json")
     private Resource scenario;
 
+    //這份輸入的來源清單；正式流程存在摘要紀錄，不放進輸入
+    @Value("classpath:ai-eval/operational-summary-sources.json")
+    private Resource scenarioSources;
+
     @Test
     void summaryCitesOnlyGivenSourcesAndEvidenceIsSupportedByInput() throws IOException {
         //先轉成 record 再轉回 JSON：確認情境檔符合目前的輸入格式，送出的內容也和正式流程一樣
@@ -119,13 +132,22 @@ class OperationalSummaryEvaluationTest {
         long generationMillis = Duration.ofNanos(System.nanoTime() - startedAt).toMillis();
         OperationalSummaryOutput output = result.output();
 
+        SourceCatalog catalog = SourceCatalog.fromJson(
+                scenarioSources.getContentAsString(StandardCharsets.UTF_8),
+                jsonMapper
+        );
         List<EvidenceCheck> checks = checkEvidences(inputJson, output);
-        List<String> codeLeaks = findMatches(output, CODE_LEAK);
-        List<String> englishWords = findMatches(output, ENGLISH_WORD);
-        Path report = writeReport(result, generationMillis, checks, codeLeaks, englishWords);
+        List<String> texts = textsOf(output);
+        List<String> codeLeaks = findMatches(texts, CODE_LEAK);
+        List<String> englishWords = findMatches(texts, ENGLISH_WORD);
+        List<String> masterCodesInText = findMatches(texts, masterCodesOf(catalog));
+        List<String> bareItemCodes = findBareItemCodes(texts, itemNamesOf(catalog));
+        Path report = writeReport(
+                result, generationMillis, checks, codeLeaks, englishWords, masterCodesInText, bareItemCodes
+        );
 
         assertThat(output.hasRequiredFields()).isTrue();
-        assertThat(SourceCatalog.of(input.sources()).unknownRefIds(output.citedRefIds())).isEmpty();
+        assertThat(catalog.unknownRefIds(output.citedRefIds())).isEmpty();
         //情境的本期還沒結束，核准取消額的前期是 0，所以一定要有資料限制
         assertThat(output.dataLimitations()).isNotEmpty();
         assertThat(codeLeaks).as("給人看的文字出現代碼或欄位名稱，詳見 %s", report).isEmpty();
@@ -157,8 +179,26 @@ class OperationalSummaryEvaluationTest {
                 .toList();
     }
 
-    //每一段給人看的文字都檢查；sourceReferenceIds 本來就是 refId，不檢查
-    private static List<String> findMatches(OperationalSummaryOutput output, Pattern pattern) {
+    //只記在報告：來源清單裡客戶與供應商的代碼；料號代碼另外檢查寫法，單據的單號本來就該寫
+    private static Pattern masterCodesOf(SourceCatalog catalog) {
+        Set<SourceType> masterTypes = Set.of(SourceType.CUSTOMER, SourceType.SUPPLIER);
+        String codes = catalog.references().stream()
+                .filter(reference -> masterTypes.contains(reference.type()))
+                .map(reference -> Pattern.quote(reference.code()))
+                .collect(Collectors.joining("|"));
+
+        //清單裡沒有主檔時，用永遠比對不到的寫法
+        return Pattern.compile(codes.isEmpty() ? "(?!)" : codes);
+    }
+
+    private static Map<String, String> itemNamesOf(SourceCatalog catalog) {
+        return catalog.references().stream()
+                .filter(reference -> reference.type() == SourceType.ITEM)
+                .collect(Collectors.toMap(SourceReference::code, SourceReference::name));
+    }
+
+    //每一段給人看的文字都檢查；sourceReferenceIds 本來就是代號，不檢查
+    private static List<String> textsOf(OperationalSummaryOutput output) {
         List<String> texts = new ArrayList<>();
         texts.add(output.executiveSummary());
         texts.addAll(output.dataLimitations());
@@ -167,15 +207,7 @@ class OperationalSummaryEvaluationTest {
                 .forEach(finding -> texts.addAll(List.of(finding.title(), finding.description(), finding.evidence())));
         output.recommendedActions()
                 .forEach(action -> texts.addAll(List.of(action.title(), action.description(), action.evidence())));
-
-        List<String> leaks = new ArrayList<>();
-        for (String text : texts) {
-            Matcher matcher = pattern.matcher(text);
-            while (matcher.find()) {
-                leaks.add(matcher.group() + "：" + text);
-            }
-        }
-        return leaks;
+        return texts;
     }
 
     private static void addFindings(List<EvidenceCheck> checks, String section, List<Finding> findings) {
@@ -190,7 +222,9 @@ class OperationalSummaryEvaluationTest {
             long generationMillis,
             List<EvidenceCheck> checks,
             List<String> codeLeaks,
-            List<String> englishWords
+            List<String> englishWords,
+            List<String> masterCodesInText,
+            List<String> bareItemCodes
     ) throws IOException {
         Files.createDirectories(REPORT_DIR);
         String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"));
@@ -205,7 +239,9 @@ class OperationalSummaryEvaluationTest {
                 result.output(),
                 checks,
                 codeLeaks,
-                englishWords
+                englishWords,
+                masterCodesInText,
+                bareItemCodes
         );
         Files.writeString(report, jsonMapper.writer().withDefaultPrettyPrinter().writeValueAsString(content));
 
@@ -233,7 +269,9 @@ class OperationalSummaryEvaluationTest {
             OperationalSummaryOutput output,
             List<EvidenceCheck> evidenceChecks,
             List<String> codeLeaks,
-            List<String> englishWords
+            List<String> englishWords,
+            List<String> masterCodesInText,
+            List<String> bareItemCodes
     ) {
     }
 }

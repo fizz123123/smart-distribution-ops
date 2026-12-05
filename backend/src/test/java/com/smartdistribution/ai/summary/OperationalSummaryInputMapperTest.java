@@ -2,11 +2,14 @@ package com.smartdistribution.ai.summary;
 
 import com.smartdistribution.ai.common.input.AnalyticsInput;
 import com.smartdistribution.ai.common.input.AnalyticsInputMapper;
+import com.smartdistribution.ai.common.source.SourceCatalog;
 import com.smartdistribution.ai.common.source.SourceReference;
-import com.smartdistribution.ai.summary.dto.request.GenerateOperationalSummaryRequest;
 import com.smartdistribution.ai.summary.entity.SummarySection;
 import com.smartdistribution.ai.summary.input.OperationalSummaryInput;
+import com.smartdistribution.ai.summary.input.OperationalSummaryInput.Filters;
 import com.smartdistribution.ai.summary.mapper.OperationalSummaryInputMapper;
+import com.smartdistribution.ai.summary.mapper.OperationalSummaryInputMapper.FilterTarget;
+import com.smartdistribution.ai.summary.mapper.OperationalSummaryInputMapper.SummaryFilters;
 import com.smartdistribution.analytics.common.dto.response.AnalyticsPeriodResponse;
 import com.smartdistribution.analytics.common.dto.response.MetricComparison;
 import com.smartdistribution.analytics.common.service.AnalyticsNote;
@@ -21,14 +24,15 @@ import com.smartdistribution.analytics.shortage.service.ShortageRisk;
 import com.smartdistribution.masterdata.common.UnitOfMeasure;
 import com.smartdistribution.receivable.service.DueStatus;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.tuple;
 
 /**
  * 分析結果整理成 AI 輸入：數字原樣搬過去、清單截斷並附總數、來源清單不重複
@@ -37,15 +41,20 @@ class OperationalSummaryInputMapperTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 30);
     private static final AnalyticsPeriod PERIOD = AnalyticsPeriod.resolve(null, null, TODAY);
-    private static final GenerateOperationalSummaryRequest ALL =
-            new GenerateOperationalSummaryRequest(null, null, null, null, null);
+    //改版前的來源編號格式，例如 CUSTOMER:12
+    private static final Pattern OLD_REF_ID = Pattern.compile("[A-Z_]+:\\d+");
+    //英文欄位名稱，例如來源清單的 "id":、"type":；模型看得到的輸入只有中文欄位
+    private static final Pattern ENGLISH_KEY = Pattern.compile("\"[A-Za-z]+\"\\s*:");
 
     private final OperationalSummaryInputMapper mapper = new OperationalSummaryInputMapper(new AnalyticsInputMapper());
+    private final JsonMapper jsonMapper = JsonMapper.builder().build();
+    //JUnit 每個測試方法都建新的測試物件，每個測試各有一份來源清單
+    private final SourceCatalog catalog = new SourceCatalog();
 
     @Test
     void salesMetricsKeepNotesAndContributionsBecomeSources() {
         OperationalSummaryInput input = mapper.toInput(
-                PERIOD, TODAY, ALL, List.of(SummarySection.SALES), sales(), null, null, null
+                PERIOD, TODAY, SummaryFilters.NONE, List.of(SummarySection.SALES), sales(), null, null, null, catalog
         );
 
         //前期為 0 的說明要帶給 AI，AI 才會寫進資料限制
@@ -56,11 +65,12 @@ class OperationalSummaryInputMapperTest {
         //代碼已經換成中文，模型沒有代碼可以照抄
         assertThat(revenue.note()).isEqualTo("前期是 0，沒有變化率");
 
-        assertThat(input.sales().customerIncreases().getFirst().refId()).isEqualTo("CUSTOMER:1");
-        assertThat(input.sales().itemDecreases().getFirst().refId()).isEqualTo("ITEM:7");
-        assertThat(input.sources())
+        //AI 用代碼引用來源，不另外編來源編號
+        assertThat(input.sales().customerIncreases().getFirst().code()).isEqualTo("C1");
+        assertThat(input.sales().itemDecreases().getFirst().code()).isEqualTo("ITEM-7");
+        assertThat(catalog.references())
                 .extracting(SourceReference::refId)
-                .containsExactly("CUSTOMER:1", "ITEM:7");
+                .containsExactly("C1", "ITEM-7");
 
         //沒有包含的區塊是 null，也不列在 includedSections
         assertThat(input.includedSections()).containsExactly("接單與營收");
@@ -79,8 +89,8 @@ class OperationalSummaryInputMapperTest {
                 .toList();
 
         OperationalSummaryInput input = mapper.toInput(
-                PERIOD, TODAY, ALL, List.of(SummarySection.SHORTAGE),
-                null, new ShortageAnalysisResponse(TODAY, items, suppliers), null, null
+                PERIOD, TODAY, SummaryFilters.NONE, List.of(SummarySection.SHORTAGE),
+                null, new ShortageAnalysisResponse(TODAY, items, suppliers), null, null, catalog
         );
 
         assertThat(input.shortage().totalItemCount()).isEqualTo(12);
@@ -94,13 +104,9 @@ class OperationalSummaryInputMapperTest {
         assertThat(first.unit()).isEqualTo("個");
         assertThat(first.affectedLineCount()).isEqualTo(5);
         assertThat(first.affectedSalesOrders())
-                .extracting(AnalyticsInput.AffectedSalesOrder::refId, AnalyticsInput.AffectedSalesOrder::soNumber)
-                .containsExactly(
-                        tuple("SO:101", "SO-1"),
-                        tuple("SO:102", "SO-2"),
-                        tuple("SO:103", "SO-3")
-                );
-        assertThat(input.sources()).extracting(SourceReference::refId).doesNotContain("SO:104", "ITEM:11");
+                .extracting(AnalyticsInput.AffectedSalesOrder::soNumber)
+                .containsExactly("SO-1", "SO-2", "SO-3");
+        assertThat(catalog.references()).extracting(SourceReference::refId).doesNotContain("SO-4", "ITEM-11");
     }
 
     @Test
@@ -113,22 +119,22 @@ class OperationalSummaryInputMapperTest {
         ));
 
         OperationalSummaryInput input = mapper.toInput(
-                PERIOD, TODAY, ALL, List.of(SummarySection.SHORTAGE),
-                null, new ShortageAnalysisResponse(TODAY, List.of(item), List.of()), null, null
+                PERIOD, TODAY, SummaryFilters.NONE, List.of(SummarySection.SHORTAGE),
+                null, new ShortageAnalysisResponse(TODAY, List.of(item), List.of()), null, null, catalog
         );
 
         List<AnalyticsInput.RelatedPurchaseOrder> purchaseOrders =
                 input.shortage().items().getFirst().purchaseOrders();
-        assertThat(purchaseOrders).extracting(AnalyticsInput.RelatedPurchaseOrder::refId)
-                .containsExactly("PO:88", "PO:91");
+        assertThat(purchaseOrders).extracting(AnalyticsInput.RelatedPurchaseOrder::poNumber)
+                .containsExactly("PO-88", "PO-91");
         assertThat(purchaseOrders.getFirst().openQty()).isEqualByComparingTo("5");
         assertThat(purchaseOrders.getFirst().status()).isEqualTo("已核准");
         assertThat(purchaseOrders.getLast().status()).isEqualTo("尚未核准");
 
         //料號與供應商的對應有根據，供應商也成為可以引用的來源
-        assertThat(purchaseOrders.getFirst().supplierRefId()).isEqualTo("SUPPLIER:3");
-        assertThat(input.sources())
-                .filteredOn(source -> source.refId().equals("SUPPLIER:3"))
+        assertThat(purchaseOrders.getFirst().supplierCode()).isEqualTo("S3");
+        assertThat(catalog.references())
+                .filteredOn(source -> source.refId().equals("S3"))
                 .singleElement()
                 .satisfies(source -> assertThat(source.name()).isEqualTo("供應商 3"));
     }
@@ -147,20 +153,20 @@ class OperationalSummaryInputMapperTest {
         ));
 
         OperationalSummaryInput input = mapper.toInput(
-                PERIOD, TODAY, ALL, List.of(SummarySection.CUSTOMER_COOLING, SummarySection.RECEIVABLE),
-                null, null, cooling, receivable
+                PERIOD, TODAY, SummaryFilters.NONE, List.of(SummarySection.CUSTOMER_COOLING, SummarySection.RECEIVABLE),
+                null, null, cooling, receivable, catalog
         );
 
         assertThat(input.includedSections()).containsExactly("交易降溫", "應收與逾期");
         assertThat(input.customerCooling().totalCount()).isEqualTo(2);
         assertThat(input.customerCooling().customers())
-                .extracting(AnalyticsInput.CoolingCustomer::refId)
-                .containsExactly("CUSTOMER:1", "CUSTOMER:2");
+                .extracting(AnalyticsInput.CoolingCustomer::code)
+                .containsExactly("C1", "C2");
 
         //還沒逾期的不列；逾期的依未收金額由高到低
         assertThat(input.receivable().topOverdue())
-                .extracting(AnalyticsInput.OverdueReceivable::refId)
-                .containsExactly("RECEIVABLE:13", "RECEIVABLE:11");
+                .extracting(AnalyticsInput.OverdueReceivable::receivableNumber)
+                .containsExactly("AR-13", "AR-11");
         //附上客戶名稱，模型才不會用來源編號稱呼客戶
         assertThat(input.receivable().topOverdue().getFirst().customerName()).isEqualTo("客戶 1");
     }
@@ -175,17 +181,43 @@ class OperationalSummaryInputMapperTest {
         OperationalSummaryInput input = mapper.toInput(
                 PERIOD,
                 TODAY,
-                new GenerateOperationalSummaryRequest(null, null, 1L, null, 5L),
+                new SummaryFilters(new FilterTarget(1L, "C1", "客戶 1"), null, true),
                 List.of(SummarySection.SALES, SummarySection.CUSTOMER_COOLING),
-                sales(), null, cooling, null
+                sales(), null, cooling, null,
+                catalog
         );
 
-        assertThat(input.filters().customerRefId()).isEqualTo("CUSTOMER:1");
+        assertThat(input.filters().customer()).isEqualTo(new Filters.Target("C1", "客戶 1"));
         assertThat(input.filters().responsibleSalesFiltered()).isTrue();
-        assertThat(input.sources())
-                .filteredOn(source -> source.refId().equals("CUSTOMER:1"))
+        assertThat(catalog.references())
+                .filteredOn(source -> source.refId().equals("C1"))
                 .singleElement()
                 .satisfies(source -> assertThat(source.name()).isEqualTo("客戶 1"));
+    }
+
+    @Test
+    void eachObjectHasOneIdentifier() {
+        //同一筆資料有兩個識別碼時，模型會把用不到的那一個寫進給人看的文字：輸入裡只有代碼、料號與單號
+        ShortageAnalysisResponse.ItemRisk item = itemRisk(1, List.of(purchaseOrder(88L, 3L, "APPROVED", "3")));
+        OperationalSummaryInput input = mapper.toInput(
+                PERIOD,
+                TODAY,
+                new SummaryFilters(new FilterTarget(1L, "C1", "客戶 1"), null, false),
+                List.of(SummarySection.values()),
+                sales(),
+                new ShortageAnalysisResponse(TODAY, List.of(item), List.of(supplier(3))),
+                new CoolingAnalysisResponse(TODAY, null, List.of(coolingCustomer(1L, CoolingLevel.HIGH))),
+                receivable(List.of(dueReceivable(11L, DueStatus.OVERDUE, "300"))),
+                catalog
+        );
+
+        //來源清單有資料庫 ID 與類型，不放進輸入
+        assertThat(jsonMapper.writeValueAsString(input))
+                .doesNotContain("來源編號", "可引用的來源")
+                .doesNotContainPattern(OLD_REF_ID)
+                .doesNotContainPattern(ENGLISH_KEY);
+        assertThat(catalog.references()).extracting(SourceReference::refId)
+                .containsExactlyInAnyOrder("C1", "ITEM-7", "ITEM-1", "SO-1", "SO-2", "SO-3", "PO-88", "S3", "AR-11");
     }
 
     // ===== 測試資料 =====
@@ -211,10 +243,10 @@ class OperationalSummaryInputMapperTest {
                 ),
                 List.of(),
                 new SalesAnalysisResponse.Contributions(
-                        List.of(contribution(1L, "客戶 1")),
+                        List.of(contribution(1L, "C1", "客戶 1")),
                         List.of(),
                         List.of(),
-                        List.of(contribution(7L, "料號 7"))
+                        List.of(contribution(7L, "ITEM-7", "料號 7"))
                 ),
                 new SalesAnalysisResponse.Backlog(
                         BigDecimal.TEN, 1, BigDecimal.ZERO, 0, BigDecimal.ZERO, 0, 0,
@@ -223,9 +255,9 @@ class OperationalSummaryInputMapperTest {
         );
     }
 
-    private static SalesAnalysisResponse.Contribution contribution(Long id, String name) {
+    private static SalesAnalysisResponse.Contribution contribution(Long id, String code, String name) {
         return new SalesAnalysisResponse.Contribution(
-                id, "C" + id, name, new BigDecimal("300"), new BigDecimal("100"), new BigDecimal("200")
+                id, code, name, new BigDecimal("300"), new BigDecimal("100"), new BigDecimal("200")
         );
     }
 

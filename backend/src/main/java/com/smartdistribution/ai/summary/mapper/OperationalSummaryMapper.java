@@ -37,6 +37,7 @@ public class OperationalSummaryMapper {
     public OperationalSummaryResponse toResponse(OperationalSummary summary, String requestedByName) {
         OperationalSummaryInput input = jsonMapper.readValue(summary.getInputJson(), OperationalSummaryInput.class);
         OperationalSummaryOutput output = completedOutputOf(summary);
+        SourceCatalog catalog = SourceCatalog.fromJson(summary.getSourceReferencesJson(), jsonMapper);
 
         return new OperationalSummaryResponse(
                 summary.getId(),
@@ -53,7 +54,7 @@ public class OperationalSummaryMapper {
                 output.possibleCauses(),
                 output.recommendedActions(),
                 output.dataLimitations(),
-                SourceCatalog.of(input.sources()).referencesOf(output.citedRefIds()),
+                catalog.referencesOf(output.citedRefIds()),
                 summary.getFailureReason(),
                 summary.getErrorMessage(),
                 summary.getModel(),

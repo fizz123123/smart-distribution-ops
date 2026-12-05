@@ -138,7 +138,6 @@ public class AnalyticsInputMapper {
         return contributions.stream()
                 .map(contribution -> new Contribution(
                         catalog.register(type, contribution.id(), contribution.code(), contribution.name()),
-                        contribution.code(),
                         contribution.name(),
                         contribution.currentAmount(),
                         contribution.previousAmount(),
@@ -170,7 +169,6 @@ public class AnalyticsInputMapper {
                                 supplier.supplierCode(),
                                 supplier.supplierName()
                         ),
-                        supplier.supplierCode(),
                         supplier.supplierName(),
                         supplier.onTimeRate(),
                         InputLabels.of(supplier.onTimeNote()),
@@ -184,7 +182,7 @@ public class AnalyticsInputMapper {
     }
 
     private static ShortageItem toShortageItem(ShortageAnalysisResponse.ItemRisk item, SourceCatalog catalog) {
-        String itemRefId = catalog.register(SourceType.ITEM, item.companyItemId(), item.itemCode(), item.itemName());
+        String itemCode = catalog.register(SourceType.ITEM, item.companyItemId(), item.itemCode(), item.itemName());
 
         List<String> risks = Stream.concat(item.stockRisks().stream(), item.supplyRisks().stream())
                 .map(InputLabels::of)
@@ -201,8 +199,7 @@ public class AnalyticsInputMapper {
         List<AffectedSalesOrder> salesOrders = firstLineBySalesOrder.values().stream()
                 .limit(REFS_PER_ITEM)
                 .map(line -> new AffectedSalesOrder(
-                        catalog.register(SourceType.SALES_ORDER, line.salesOrderId(), line.soNumber(), null),
-                        line.soNumber()
+                        catalog.register(SourceType.SALES_ORDER, line.salesOrderId(), line.soNumber(), null)
                 ))
                 .toList();
         //同一張 PO 可能有好幾行是這個料號，合成一筆；分析已經依預計到貨日排序
@@ -221,8 +218,7 @@ public class AnalyticsInputMapper {
         ShortageAnalysisResponse.Replenishment replenishment = item.replenishment();
 
         return new ShortageItem(
-                itemRefId,
-                item.itemCode(),
+                itemCode,
                 item.itemName(),
                 item.baseUnit().getDisplayName(),
                 risks,
@@ -249,14 +245,13 @@ public class AnalyticsInputMapper {
             SourceCatalog catalog
     ) {
         ShortageAnalysisResponse.PurchaseOrderRef first = lines.getFirst();
-        String supplierRefId = catalog.register(
+        String supplierCode = catalog.register(
                 SourceType.SUPPLIER, first.supplierId(), first.supplierCode(), first.supplierName()
         );
 
         return new RelatedPurchaseOrder(
                 catalog.register(SourceType.PURCHASE_ORDER, first.purchaseOrderId(), first.poNumber(), null),
-                first.poNumber(),
-                supplierRefId,
+                supplierCode,
                 first.supplierName(),
                 InputLabels.purchaseOrderStatus(first.status()),
                 first.expectedArrivalDate(),
@@ -288,7 +283,6 @@ public class AnalyticsInputMapper {
                                 customer.customerCode(),
                                 customer.customerName()
                         ),
-                        customer.customerCode(),
                         customer.customerName(),
                         InputLabels.of(customer.level()),
                         customer.lastTradeDate(),
@@ -331,7 +325,6 @@ public class AnalyticsInputMapper {
                 .limit(TOP_OVERDUE_RECEIVABLES)
                 .map(due -> new OverdueReceivable(
                         catalog.register(SourceType.RECEIVABLE, due.receivableId(), due.receivableNumber(), null),
-                        due.receivableNumber(),
                         catalog.register(SourceType.CUSTOMER, due.customerId(), due.customerCode(), due.customerName()),
                         due.customerName(),
                         due.dueDate(),

@@ -24,7 +24,7 @@ public record RecommendedAction(
         String evidence,
 
         @JsonPropertyDescription("""
-                相關來源的 refId，只能用輸入「可引用的來源」裡的值；\
+                相關的客戶代碼、料號代碼、供應商代碼、單號，原樣照抄輸入裡的值；\
                 只談整體指標、沒有具體對象時可以是空陣列""")
         List<String> sourceReferenceIds,
 

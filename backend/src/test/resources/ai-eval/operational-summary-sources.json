@@ -1,0 +1,128 @@
+[
+  {
+    "refId": "CUS-000021",
+    "type": "CUSTOMER",
+    "id": 21,
+    "code": "CUS-000021",
+    "name": "大成水電"
+  },
+  {
+    "refId": "CUS-000012",
+    "type": "CUSTOMER",
+    "id": 12,
+    "code": "CUS-000012",
+    "name": "宏達五金行"
+  },
+  {
+    "refId": "CUS-000015",
+    "type": "CUSTOMER",
+    "id": 15,
+    "code": "CUS-000015",
+    "name": "永盛建材"
+  },
+  {
+    "refId": "A-100",
+    "type": "ITEM",
+    "id": 7,
+    "code": "A-100",
+    "name": "不鏽鋼螺絲 M8"
+  },
+  {
+    "refId": "B-200",
+    "type": "ITEM",
+    "id": 9,
+    "code": "B-200",
+    "name": "PVC 水管 4 分"
+  },
+  {
+    "refId": "SO-000345",
+    "type": "SALES_ORDER",
+    "id": 345,
+    "code": "SO-000345",
+    "name": null
+  },
+  {
+    "refId": "SO-000351",
+    "type": "SALES_ORDER",
+    "id": 351,
+    "code": "SO-000351",
+    "name": null
+  },
+  {
+    "refId": "SO-000360",
+    "type": "SALES_ORDER",
+    "id": 360,
+    "code": "SO-000360",
+    "name": null
+  },
+  {
+    "refId": "PO-000088",
+    "type": "PURCHASE_ORDER",
+    "id": 88,
+    "code": "PO-000088",
+    "name": null
+  },
+  {
+    "refId": "SO-000362",
+    "type": "SALES_ORDER",
+    "id": 362,
+    "code": "SO-000362",
+    "name": null
+  },
+  {
+    "refId": "SO-000365",
+    "type": "SALES_ORDER",
+    "id": 365,
+    "code": "SO-000365",
+    "name": null
+  },
+  {
+    "refId": "PO-000091",
+    "type": "PURCHASE_ORDER",
+    "id": 91,
+    "code": "PO-000091",
+    "name": null
+  },
+  {
+    "refId": "SUP-000003",
+    "type": "SUPPLIER",
+    "id": 3,
+    "code": "SUP-000003",
+    "name": "聯興塑膠"
+  },
+  {
+    "refId": "SUP-000005",
+    "type": "SUPPLIER",
+    "id": 5,
+    "code": "SUP-000005",
+    "name": "東亞五金"
+  },
+  {
+    "refId": "AR-000120",
+    "type": "RECEIVABLE",
+    "id": 120,
+    "code": "AR-000120",
+    "name": null
+  },
+  {
+    "refId": "AR-000131",
+    "type": "RECEIVABLE",
+    "id": 131,
+    "code": "AR-000131",
+    "name": null
+  },
+  {
+    "refId": "AR-000140",
+    "type": "RECEIVABLE",
+    "id": 140,
+    "code": "AR-000140",
+    "name": null
+  },
+  {
+    "refId": "AR-000142",
+    "type": "RECEIVABLE",
+    "id": 142,
+    "code": "AR-000142",
+    "name": null
+  }
+]

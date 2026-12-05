@@ -19,7 +19,7 @@ public class AiCallException extends RuntimeException {
 
     /**
      * @param reason 失敗原因
-     * @param detail 補在預設訊息後面的說明，例如不合法的來源編號
+     * @param detail 補在預設訊息後面的說明，例如不在清單裡的代號
      */
     public AiCallException(AiFailureReason reason, String detail) {
         super(reason.getMessage() + "（" + detail + "）");
@@ -33,7 +33,7 @@ public class AiCallException extends RuntimeException {
     /**
      * 寫 log 用：一行看得出底層發生什麼事
      *
-     * @return 底層例外的類別與訊息，例如 OpenAI 回的錯誤；沒有底層例外時是這個例外自己的訊息，例如不合法的來源編號
+     * @return 底層例外的類別與訊息，例如 OpenAI 回的錯誤；沒有底層例外時是這個例外自己的訊息，例如不在清單裡的代號
      */
     public String describeCause() {
         Throwable cause = getCause();

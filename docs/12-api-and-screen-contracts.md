@@ -2,7 +2,7 @@
 
 > 文件版本：v1.0  
 > 建立日期：2026-10-05  
-> 最後更新：2026-12-01  
+> 最後更新：2026-12-06  
 > 文件定位：依功能模組、角色權限、領域規則、資料模型及狀態轉換，定義前端畫面與後端 API 的責任邊界、主要操作、輸入輸出及錯誤處理。
 
 ---
@@ -982,12 +982,12 @@ request 沿用儀表板總覽的期間與篩選條件，全部可以不帶；不
   "recommendedActions": [],
   "dataLimitations": [],
   "sourceReferences": [
-    { "refId": "CUSTOMER:12", "type": "CUSTOMER", "id": 12, "code": "C0012", "name": "string" }
+    { "refId": "CUS-000012", "type": "CUSTOMER", "id": 12, "code": "CUS-000012", "name": "string" }
   ],
   "failureReason": null,
   "errorMessage": null,
   "model": "gpt-5-mini-2025-08-07",
-  "promptVersion": "v7",
+  "promptVersion": "v8",
   "requestedBy": { "id": 3, "name": "string" },
   "requestedAt": "2026-11-30T02:15:30Z",
   "finishedAt": "2026-11-30T02:16:08Z",
@@ -996,7 +996,7 @@ request 沿用儀表板總覽的期間與篩選條件，全部可以不帶；不
 ```
 
 - 各分析項目包含 `title`、`description`、`severity`（`HIGH / MEDIUM / LOW`）、`evidence` 與 `sourceReferenceIds`；`recommendedActions` 另有 `ownerRole`（`SALES / PURCHASING / WAREHOUSE / FINANCE / MANAGEMENT`）。
-- `sourceReferences` 由後端組成：先驗證每個來源識別碼都在本次提供給 AI 的來源集合，再只列出被引用的。`type` 為 `CUSTOMER / ITEM / SUPPLIER / SALES_ORDER / PURCHASE_ORDER / RECEIVABLE`，前端依 `type` 與 `id` 組成站內連結，各詳情 API 仍會檢查權限。不得直接採信 AI 產生的 URL 或資源 ID（D-093）。
+- `sourceReferences` 由後端組成：先驗證每個代號都在本次的來源集合，再只列出被引用的。`refId` 是 AI 引用用的代號，就是代碼或單號，和 `code` 相同（D-104）。`type` 為 `CUSTOMER / ITEM / SUPPLIER / SALES_ORDER / PURCHASE_ORDER / RECEIVABLE`，前端依 `type` 與 `id` 組成站內連結，各詳情 API 仍會檢查權限。不得直接採信 AI 產生的 URL 或資源 ID（D-093）。
 - `input` 是送給 AI 的輸入快照，欄位名稱是中文，格式隨提示詞調整，前端不應依賴其中的欄位。
 - `FAILED` 時分析項目與 `sourceReferences` 都是空陣列，以 `failureReason` 與可直接顯示的 `errorMessage` 說明原因。AI 失敗不影響儀表板查詢。
 
@@ -1004,7 +1004,7 @@ request 沿用儀表板總覽的期間與篩選條件，全部可以不帶；不
 | --- | --- |
 | `AI_CALL_FAILED` | 逾時、連線失敗或 OpenAI 回傳錯誤 |
 | `AI_OUTPUT_INVALID` | 回應不是 JSON、被截斷或缺少必填欄位 |
-| `AI_SOURCE_INVALID` | 引用了本次來源集合以外的識別碼 |
+| `AI_SOURCE_INVALID` | 引用了本次來源集合以外的代號 |
 | `INTERRUPTED` | 產生途中應用程式重新啟動 |
 
 AI 營運摘要錯誤碼：
@@ -1014,6 +1014,8 @@ AI 營運摘要錯誤碼：
 | `ACCESS_DENIED` | 403 | 沒有 `AI_SUMMARY_GENERATE`，或一個分析區塊都看不到 |
 | `ANALYTICS_PERIOD_INVALID` | 400 | 期間規則同儀表板 |
 | `AI_SUMMARY_IN_PROGRESS` | 409 | 自己已經有一份 `GENERATING` 的摘要 |
+| `CUSTOMER_NOT_FOUND` | 404 | 篩選的客戶不存在 |
+| `COMPANY_ITEM_NOT_FOUND` | 404 | 篩選的料號不存在 |
 | `AI_SUMMARY_NOT_FOUND` | 404 | 摘要不存在，或是別人的摘要而沒有 `AI_SUMMARY_VIEW_ALL` |
 
 ### 10.3 AI 營運助理
@@ -1046,17 +1048,17 @@ AI 營運摘要錯誤碼：
   "question": "PVC 水管 4 分會不會缺貨？",
   "answer": "string",
   "sourceReferences": [
-    { "refId": "ITEM:9", "type": "ITEM", "id": 9, "code": "B-200", "name": "PVC 水管 4 分" }
+    { "refId": "B-200", "type": "ITEM", "id": 9, "code": "B-200", "name": "PVC 水管 4 分" }
   ],
   "followUpQuestions": ["PO-000088 預計什麼時候到貨？"],
   "toolCalls": [
     { "tool": "依名稱找料號", "arguments": { "關鍵字": "PVC 水管 4 分" } },
-    { "tool": "缺貨與採購", "arguments": { "料號": "ITEM:9" } }
+    { "tool": "缺貨與採購", "arguments": { "料號": "B-200" } }
   ],
   "failureReason": null,
   "errorMessage": null,
   "model": "gpt-5-mini-2025-08-07",
-  "promptVersion": "v2",
+  "promptVersion": "v3",
   "askedAt": "2026-12-01T02:15:30Z",
   "finishedAt": "2026-12-01T02:15:41Z"
 }
@@ -1064,7 +1066,7 @@ AI 營運摘要錯誤碼：
 
 - `answer` 是純文字，先用一兩句直接回答，之後每個重點一行、以「・」開頭；不是 Markdown。
 - `followUpQuestions` 最多 3 個，畫面做成按鈕，點了就把這句話當成下一個問題送出。
-- `sourceReferences` 由後端組成，格式與前端連結方式同 10.2；來源只能是這一輪工具查到的，或這段對話前幾輪引用過的（D-098）。
+- `sourceReferences` 由後端組成，格式與前端連結方式同 10.2；來源只能是這一輪工具查到的，或這段對話前幾輪引用過的（D-098、D-104）。
 - `toolCalls` 是這一輪 AI 查了哪些資料，依呼叫順序，供畫面顯示「查了什麼」；工具名稱與參數名稱是中文，完整的查詢結果只存在資料表。
 - `FAILED` 時 `answer` 是 `null`、`sourceReferences` 與 `followUpQuestions` 是空陣列，以 `failureReason`（同 10.2 的 `AI_CALL_FAILED`、`AI_OUTPUT_INVALID`、`AI_SOURCE_INVALID`）與 `errorMessage` 說明原因；同一段對話之後還能繼續問。
 

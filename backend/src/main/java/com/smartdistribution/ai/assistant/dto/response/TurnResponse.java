@@ -31,7 +31,7 @@ public record TurnResponse(
      * 一次工具呼叫：給畫面顯示「AI 查了哪些資料」；完整的工具結果只存在資料表
      *
      * @param tool      工具的中文名稱，例如「應收與逾期」
-     * @param arguments 參數名稱 → 值，例如「客戶」→「CUSTOMER:12」
+     * @param arguments 參數名稱 → 值，例如「客戶」→「CUS-000012」
      */
     public record ToolCall(
             String tool,

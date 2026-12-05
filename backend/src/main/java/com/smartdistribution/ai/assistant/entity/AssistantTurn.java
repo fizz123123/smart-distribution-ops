@@ -151,7 +151,7 @@ public class AssistantTurn {
         requireUnfinished();
         this.status = AssistantTurnStatus.FAILED;
         this.failureReason = reason;
-        //訊息可能帶著 AI 編出來的來源編號，太長就截斷，避免存檔失敗
+        //訊息可能帶著 AI 編出來的代號，太長就截斷，避免存檔失敗
         this.errorMessage = errorMessage.length() > ERROR_MESSAGE_LENGTH
                 ? errorMessage.substring(0, ERROR_MESSAGE_LENGTH)
                 : errorMessage;

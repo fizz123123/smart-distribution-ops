@@ -53,6 +53,8 @@ class AssistantToolsIntegrationTest extends ReceivableTestSupport {
 
     //給 AI 的 JSON 不能有英文欄位名稱，例如 "unitPrice":；模型會照抄到回答裡
     private static final Pattern ENGLISH_KEY = Pattern.compile("\"[A-Za-z]+\"\\s*:");
+    //改版前的來源編號格式，例如 CUSTOMER:12；模型看得到的地方不能再出現
+    private static final Pattern OLD_REF_ID = Pattern.compile("[A-Z_]+:\\d+");
 
     @Autowired
     private AnalyticsTools analyticsTools;
@@ -89,8 +91,7 @@ class AssistantToolsIntegrationTest extends ReceivableTestSupport {
         String warehouseManager = login(createUser("wh-manager", "WAREHOUSE_MANAGER"));
         String salesManager = login(createUser("sales-manager", "SALES_MANAGER"));
         MainOrder order = createMainOrder(warehouseManager, salesManager, PaymentTerm.DUE_0);
-        String customerRefId = "CUSTOMER:" + order.customer().getId();
-        String salesOrderRefId = "SO:" + order.salesOrderId();
+        String customerCode = order.customer().getCustomerCode();
         String soNumber = jdbcTemplate.queryForObject(
                 "SELECT so_number FROM sales_order WHERE id = ?",
                 String.class,
@@ -99,14 +100,14 @@ class AssistantToolsIntegrationTest extends ReceivableTestSupport {
         askAs(createUser("manager", "MANAGER"));
 
         FoundCustomers customers = lookupTools.findCustomers(order.customer().getName(), toolContext());
-        assertThat(customers.customers()).extracting(FoundCustomer::refId).containsExactly(customerRefId);
+        //AI 用客戶代碼、單號、公司料號引用來源，不另外編來源編號
+        assertThat(customers.customers()).extracting(FoundCustomer::code).containsExactly(customerCode);
 
-        //用單號或來源編號都查得到同一張
+        //第一次用單號搜尋訂單；查過之後單號已在來源清單，第二次直接從清單取 ID
         SalesOrderResult salesOrder = lookupTools.getSalesOrder(soNumber, toolContext());
-        assertThat(lookupTools.getSalesOrder(salesOrderRefId, toolContext()).soNumber()).isEqualTo(soNumber);
-        assertThat(salesOrder.refId()).isEqualTo(salesOrderRefId);
+        assertThat(lookupTools.getSalesOrder(soNumber, toolContext()).soNumber()).isEqualTo(soNumber);
         assertThat(salesOrder.status()).isEqualTo("已核准");
-        assertThat(salesOrder.customerRefId()).isEqualTo(customerRefId);
+        assertThat(salesOrder.customerCode()).isEqualTo(customerCode);
 
         //PE 訂 10 個，庫存足夠，全數預留
         SalesOrderLine pe = salesOrder.lines().getFirst();
@@ -115,15 +116,16 @@ class AssistantToolsIntegrationTest extends ReceivableTestSupport {
         assertThat(pe.supply().reservedQuantity()).isEqualByComparingTo("10");
         assertThat(pe.supply().unplannedQuantity()).isEqualByComparingTo("0");
 
-        //只有中文欄位，沒有單價、聯絡人與業務姓名
+        //只有中文欄位，沒有單價、聯絡人與業務姓名；每個對象只有一個識別碼：代碼、料號或單號
         assertThat(jsonMapper.writeValueAsString(salesOrder))
                 .doesNotContainPattern(ENGLISH_KEY)
-                .doesNotContain("單價", "聯絡", "業務");
+                .doesNotContainPattern(OLD_REF_ID)
+                .doesNotContain("單價", "聯絡", "業務", "來源編號");
 
         //查到的對象都登記成來源；每次呼叫都有紀錄
         assertThat(turn.catalog().references())
                 .extracting(SourceReference::refId)
-                .contains(customerRefId, salesOrderRefId, "ITEM:" + order.pe().getId(), "ITEM:" + order.pu().getId());
+                .contains(customerCode, soNumber, order.pe().getItemCode(), order.pu().getItemCode());
         assertThat(turn.toolCalls())
                 .extracting(ToolCallRecord::tool)
                 .containsExactly("依名稱找客戶", "訂單詳情", "訂單詳情");
@@ -140,27 +142,29 @@ class AssistantToolsIntegrationTest extends ReceivableTestSupport {
         Long deliveryOrderId = shipAndPost(order, warehouse, "10", "5", today());
         //應收分析只算財務確認過的應收
         confirmReceivable(finance, findReceivableId(deliveryOrderId));
-        String customerRefId = "CUSTOMER:" + order.customer().getId();
+        String customerCode = order.customer().getCustomerCode();
         askAs(createUser("manager", "MANAGER"));
 
         //出貨明細：PE、PU 各一筆，單位是中文，不帶單價
-        RevenueSources revenue = salesSourceTools.getRevenueSources(null, null, customerRefId, null, toolContext());
+        //這一輪還沒查過這個客戶：用主檔搜尋找到代碼相同的客戶，並登記成來源
+        RevenueSources revenue = salesSourceTools.getRevenueSources(null, null, customerCode, null, toolContext());
         assertThat(revenue.totalCount()).isEqualTo(2);
         assertThat(revenue.lines()).extracting(RevenueLine::unit).containsOnly("個");
-        assertThat(revenue.lines()).extracting(RevenueLine::customerRefId).containsOnly(customerRefId);
+        assertThat(revenue.lines()).extracting(RevenueLine::customerCode).containsOnly(customerCode);
         assertThat(jsonMapper.writeValueAsString(revenue))
                 .doesNotContainPattern(ENGLISH_KEY)
-                .doesNotContain("單價");
+                .doesNotContainPattern(OLD_REF_ID)
+                .doesNotContain("單價", "來源編號");
         assertThat(turn.catalog().references())
                 .extracting(SourceReference::type)
                 .contains(SourceType.RECEIVABLE, SourceType.SALES_ORDER, SourceType.CUSTOMER, SourceType.ITEM);
 
         //接單與營收沿用營運摘要的格式：PE 10 × 100＋PU 5 × 200
-        SalesResult sales = analyticsTools.getSalesAnalysis(null, null, customerRefId, null, toolContext());
+        SalesResult sales = analyticsTools.getSalesAnalysis(null, null, customerCode, null, toolContext());
         assertThat(sales.sales().metrics().getFirst().name()).isEqualTo("營收");
         assertThat(sales.sales().metrics().getFirst().current()).isEqualByComparingTo("2000");
         //含稅 2,100
-        assertThat(analyticsTools.getReceivableAnalysis(customerRefId, toolContext()).receivable().totalAmount())
+        assertThat(analyticsTools.getReceivableAnalysis(customerCode, toolContext()).receivable().totalAmount())
                 .isEqualByComparingTo("2100");
     }
 
@@ -177,10 +181,10 @@ class AssistantToolsIntegrationTest extends ReceivableTestSupport {
         //看得到缺貨
         assertThat(analyticsTools.getShortageAnalysis(null, toolContext()).asOf()).isEqualTo(today());
 
-        //來源編號的類型不對、日期格式不對：訊息是中文，原樣交回模型，讓它換參數
-        Throwable wrongType = catchThrowable(() -> analyticsTools.getShortageAnalysis("CUSTOMER:1", toolContext()));
-        assertThat(wrongType).isInstanceOf(IllegalArgumentException.class);
-        assertThat(messageToModel(wrongType)).contains("ITEM:12");
+        //料號查不到（例如帶成客戶代碼）、日期格式不對：訊息是中文，原樣交回模型，讓它換參數
+        Throwable unknownItem = catchThrowable(() -> analyticsTools.getShortageAnalysis("CUS-000001", toolContext()));
+        assertThat(unknownItem).isInstanceOf(IllegalArgumentException.class);
+        assertThat(messageToModel(unknownItem)).contains("CUS-000001", "依名稱找料號");
 
         Throwable wrongDate = catchThrowable(
                 () -> salesSourceTools.getRevenueSources("2026/11/01", null, null, null, toolContext())
@@ -189,6 +193,14 @@ class AssistantToolsIntegrationTest extends ReceivableTestSupport {
 
         //沒預期到的錯誤，不把內部訊息交給模型
         assertThat(messageToModel(new IllegalStateException("內部錯誤"))).isEqualTo(ToolErrorProcessor.UNEXPECTED);
+
+        //代號重複：分不出 AI 引用的是哪一筆，不交回模型，讓這一輪失敗
+        SourceCatalog conflicting = new SourceCatalog();
+        conflicting.register(SourceType.ITEM, 1L, "SO-000001", "取名像單號的料號");
+        Throwable conflict = catchThrowable(
+                () -> conflicting.register(SourceType.SALES_ORDER, 1L, "SO-000001", null)
+        );
+        assertThatThrownBy(() -> messageToModel(conflict)).isSameAs(conflict);
     }
 
     //用這個使用者的身分呼叫工具，和他從 API 提問時一樣

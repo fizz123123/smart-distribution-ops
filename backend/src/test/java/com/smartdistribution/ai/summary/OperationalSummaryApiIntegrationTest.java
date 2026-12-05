@@ -81,8 +81,9 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
     void generatesInBackgroundWithCheckedSourcesAndInputSnapshot() throws Exception {
         String manager = login(createUser("manager", "MANAGER"));
         Customer customer = createActiveCustomer(PaymentTerm.DUE_0);
-        String customerRefId = "CUSTOMER:" + customer.getId();
-        chatModel.replyWith(output(customerRefId));
+        //AI 用客戶代碼引用客戶
+        String customerCode = customer.getCustomerCode();
+        chatModel.replyWith(output(customerCode));
 
         //POST 回 202 與產生中的摘要；營運主管包含四個區塊
         MvcResult created = generate(manager, "{\"customerId\": %d}".formatted(customer.getId()))
@@ -103,14 +104,19 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
                 .andExpect(jsonPath("$.dataLimitations[0]").value("本期還沒結束"))
                 //只列出實際引用到的來源，前端依類型與 ID 組連結
                 .andExpect(jsonPath("$.sourceReferences.length()").value(1))
-                .andExpect(jsonPath("$.sourceReferences[0].refId").value(customerRefId))
+                .andExpect(jsonPath("$.sourceReferences[0].refId").value(customerCode))
                 .andExpect(jsonPath("$.sourceReferences[0].type").value("CUSTOMER"))
+                .andExpect(jsonPath("$.sourceReferences[0].id").value(customer.getId()))
+                .andExpect(jsonPath("$.sourceReferences[0].name").value(customer.getName()))
                 .andExpect(jsonPath("$.model").value(ScriptedChatModel.MODEL_NAME))
                 .andExpect(jsonPath("$.promptVersion").value(OperationalSummaryGenerator.PROMPT_VERSION))
                 .andExpect(jsonPath("$.requestedBy.name").value("manager"))
                 .andExpect(jsonPath("$.finishedAt").isNotEmpty())
                 .andExpect(jsonPath("$.input['包含的區塊'].length()").value(4))
-                .andExpect(jsonPath("$.input['篩選條件']['只看這個客戶']").value(customerRefId))
+                .andExpect(jsonPath("$.input['篩選條件']['只看這個客戶']['代碼']").value(customerCode))
+                .andExpect(jsonPath("$.input['篩選條件']['只看這個客戶']['名稱']").value(customer.getName()))
+                //來源清單另外存，不在送給 AI 的輸入裡
+                .andExpect(jsonPath("$.input['可引用的來源']").doesNotExist())
                 .andReturn();
 
         //輸入快照的數字和同條件的儀表板相同
@@ -125,9 +131,22 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
         //系統提示詞來自提示詞檔；輸入放在使用者訊息；schema 交給模型的原生 Structured Output
         Prompt prompt = chatModel.prompts().getFirst();
         assertThat(prompt.getSystemMessage().getText()).contains("營運分析助理");
-        assertThat(prompt.getUserMessage().getText()).contains("\"包含的區塊\"", customerRefId);
+        assertThat(prompt.getUserMessage().getText()).contains("\"包含的區塊\"", customerCode);
         assertThat(((StructuredOutputChatOptions) prompt.getOptions()).getOutputSchema())
                 .contains("recommendedActions", "ownerRole");
+    }
+
+    @Test
+    void unknownFilterTargetIsRejected() throws Exception {
+        String manager = login(createUser("manager", "MANAGER"));
+
+        //篩選的客戶與料號要讀出代碼與名稱給 AI 引用，找不到就不產生
+        generate(manager, "{\"customerId\": %d}".formatted(Long.MAX_VALUE))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("CUSTOMER_NOT_FOUND"));
+        generate(manager, "{\"companyItemId\": %d}".formatted(Long.MAX_VALUE))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("COMPANY_ITEM_NOT_FOUND"));
     }
 
     @Test
@@ -135,12 +154,12 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
         String manager = login(createUser("manager", "MANAGER"));
 
         //引用了這次輸入沒有的來源：整份不採用，分析項目不回傳
-        chatModel.replyWith(output("CUSTOMER:999999999"));
+        chatModel.replyWith(output("CUS-999999999"));
         Long invalidSource = readLong(generate(manager, "{}").andReturn(), "$.id");
         getSummary(manager, invalidSource)
                 .andExpect(jsonPath("$.status").value("FAILED"))
                 .andExpect(jsonPath("$.failureReason").value("AI_SOURCE_INVALID"))
-                .andExpect(jsonPath("$.errorMessage").value(containsString("CUSTOMER:999999999")))
+                .andExpect(jsonPath("$.errorMessage").value(containsString("CUS-999999999")))
                 .andExpect(jsonPath("$.executiveSummary").doesNotExist())
                 .andExpect(jsonPath("$.risks").isEmpty())
                 .andExpect(jsonPath("$.sourceReferences").isEmpty())
@@ -303,7 +322,8 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
                 null,
                 null,
                 List.of(SummarySection.values()),
-                "{\"可引用的來源\": []}",
+                "{}",
+                "[]",
                 "v1",
                 requestedBy,
                 Instant.now()

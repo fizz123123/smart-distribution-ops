@@ -83,11 +83,11 @@ class AssistantApiIntegrationTest extends SalesOrderTestSupport {
     void answersWithToolsAndCitesOnlyWhatToolsFound() throws Exception {
         String manager = login(createUser("manager", "MANAGER"));
         Customer customer = createActiveCustomer(PaymentTerm.DUE_0);
-        String customerRefId = "CUSTOMER:" + customer.getId();
+        String customerCode = customer.getCustomerCode();
         //模型先找客戶、再查應收，最後引用找到的客戶回答
         chatModel.replyWithToolCall("findCustomers", arguments("keyword", customer.getName()));
-        chatModel.replyWithToolCall("getReceivableAnalysis", arguments("customerRefId", customerRefId));
-        chatModel.replyWith(answer("這個客戶目前沒有逾期應收。", customerRefId));
+        chatModel.replyWithToolCall("getReceivableAnalysis", arguments("customerCode", customerCode));
+        chatModel.replyWith(answer("這個客戶目前沒有逾期應收。", customerCode));
 
         MvcResult started = start(manager, "這個客戶有逾期應收嗎？")
                 .andExpect(status().isCreated())
@@ -97,14 +97,14 @@ class AssistantApiIntegrationTest extends SalesOrderTestSupport {
                 .andExpect(jsonPath("$.turns[0].answer").value("這個客戶目前沒有逾期應收。"))
                 //只列出實際引用到的來源，前端依類型與 ID 組連結
                 .andExpect(jsonPath("$.turns[0].sourceReferences.length()").value(1))
-                .andExpect(jsonPath("$.turns[0].sourceReferences[0].refId").value(customerRefId))
+                .andExpect(jsonPath("$.turns[0].sourceReferences[0].refId").value(customerCode))
                 .andExpect(jsonPath("$.turns[0].sourceReferences[0].name").value(customer.getName()))
                 .andExpect(jsonPath("$.turns[0].followUpQuestions[0]").value("最近有哪些出貨？"))
                 //這一輪查了哪些資料
                 .andExpect(jsonPath("$.turns[0].toolCalls.length()").value(2))
                 .andExpect(jsonPath("$.turns[0].toolCalls[0].tool").value("依名稱找客戶"))
                 .andExpect(jsonPath("$.turns[0].toolCalls[1].tool").value("應收與逾期"))
-                .andExpect(jsonPath("$.turns[0].toolCalls[1].arguments['客戶']").value(customerRefId))
+                .andExpect(jsonPath("$.turns[0].toolCalls[1].arguments['客戶']").value(customerCode))
                 .andExpect(jsonPath("$.turns[0].model").value(ScriptedChatModel.MODEL_NAME))
                 .andExpect(jsonPath("$.turns[0].promptVersion").value(AssistantAnswerGenerator.PROMPT_VERSION))
                 .andReturn();
@@ -127,24 +127,24 @@ class AssistantApiIntegrationTest extends SalesOrderTestSupport {
     void followUpRemembersThePreviousTurnAndCanCiteItsSources() throws Exception {
         String manager = login(createUser("manager", "MANAGER"));
         Customer customer = createActiveCustomer(PaymentTerm.DUE_0);
-        String customerRefId = "CUSTOMER:" + customer.getId();
+        String customerCode = customer.getCustomerCode();
         chatModel.replyWithToolCall("findCustomers", arguments("keyword", customer.getName()));
-        chatModel.replyWith(answer("找到這個客戶。", customerRefId));
+        chatModel.replyWith(answer("找到這個客戶。", customerCode));
         Long conversationId = readLong(start(manager, "幫我找這個客戶").andReturn(), "$.id");
 
         //追問時沒有再查工具，引用上一輪引用過的客戶也算合法
-        chatModel.replyWith(answer("他目前沒有交易降溫。", customerRefId));
+        chatModel.replyWith(answer("他目前沒有交易降溫。", customerCode));
         ask(manager, conversationId, "那他最近怎麼樣？")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("COMPLETED"))
-                .andExpect(jsonPath("$.sourceReferences[0].refId").value(customerRefId));
+                .andExpect(jsonPath("$.sourceReferences[0].refId").value(customerCode));
 
-        //前文是上一輪的問答：問題，以及 AI 輸出的 JSON 原文（含引用過的來源編號）
+        //前文是上一輪的問答：問題，以及 AI 輸出的 JSON 原文（含引用過的客戶代碼）
         Prompt followUp = chatModel.prompts().getLast();
         assertThat(userMessagesOf(followUp)).containsExactly("幫我找這個客戶", "那他最近怎麼樣？");
         assertThat(assistantMessagesOf(followUp))
                 .singleElement()
-                .satisfies(previousAnswer -> assertThat(previousAnswer).contains("找到這個客戶。", customerRefId));
+                .satisfies(previousAnswer -> assertThat(previousAnswer).contains("找到這個客戶。", customerCode));
 
         getConversation(manager, conversationId)
                 .andExpect(status().isOk())
@@ -157,12 +157,12 @@ class AssistantApiIntegrationTest extends SalesOrderTestSupport {
         String manager = login(createUser("manager", "MANAGER"));
 
         //引用了沒有查過的來源：整輪不採用，回答不回傳，AI 的回應仍記下來
-        chatModel.replyWith(answer("某個客戶有逾期。", "CUSTOMER:999999999"));
+        chatModel.replyWith(answer("某個客戶有逾期。", "CUS-999999999"));
         MvcResult started = start(manager, "誰有逾期？")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.turns[0].status").value("FAILED"))
                 .andExpect(jsonPath("$.turns[0].failureReason").value("AI_SOURCE_INVALID"))
-                .andExpect(jsonPath("$.turns[0].errorMessage").value(containsString("CUSTOMER:999999999")))
+                .andExpect(jsonPath("$.turns[0].errorMessage").value(containsString("CUS-999999999")))
                 .andExpect(jsonPath("$.turns[0].answer").doesNotExist())
                 .andExpect(jsonPath("$.turns[0].sourceReferences").isEmpty())
                 .andExpect(jsonPath("$.turns[0].model").value(ScriptedChatModel.MODEL_NAME))

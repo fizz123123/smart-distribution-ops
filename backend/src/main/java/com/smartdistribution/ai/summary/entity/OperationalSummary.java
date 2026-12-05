@@ -76,6 +76,11 @@ public class OperationalSummary {
     @Column(name = "input_json", nullable = false, columnDefinition = "json")
     private String inputJson;
 
+    //這次可以引用的來源，已經組好的 SourceReference；檢查 AI 的引用、組成回應的來源都用這份
+    //不放在輸入裡：裡面有資料庫 ID 與類型，模型不需要看到；改版前的紀錄為 null
+    @Column(name = "source_references_json", columnDefinition = "json")
+    private String sourceReferencesJson;
+
     //AI 的輸出；呼叫失敗或無法解析時為 null
     @Column(name = "output_json", columnDefinition = "json")
     private String outputJson;
@@ -122,6 +127,7 @@ public class OperationalSummary {
             Long responsibleSalesUserId,
             List<SummarySection> sections,
             String inputJson,
+            String sourceReferencesJson,
             String promptVersion,
             Long requestedBy,
             Instant requestedAt
@@ -136,6 +142,7 @@ public class OperationalSummary {
         this.responsibleSalesUserId = responsibleSalesUserId;
         this.sections = sections.stream().map(Enum::name).collect(Collectors.joining(","));
         this.inputJson = inputJson;
+        this.sourceReferencesJson = sourceReferencesJson;
         this.promptVersion = promptVersion;
         this.requestedBy = requestedBy;
         this.requestedAt = requestedAt;
@@ -192,7 +199,7 @@ public class OperationalSummary {
         requireGenerating();
         this.status = OperationalSummaryStatus.FAILED;
         this.failureReason = reason;
-        //訊息可能帶著 AI 編出來的來源編號，太長就截斷，避免存檔失敗
+        //訊息可能帶著 AI 編出來的代號，太長就截斷，避免存檔失敗
         this.errorMessage = errorMessage.length() > ERROR_MESSAGE_LENGTH
                 ? errorMessage.substring(0, ERROR_MESSAGE_LENGTH)
                 : errorMessage;

@@ -58,7 +58,7 @@ public record OperationalSummaryOutput(
     }
 
     /**
-     * @return 所有項目引用的來源編號，不重複，依出現順序
+     * @return 所有項目引用的代號，不重複，依出現順序
      */
     public Set<String> citedRefIds() {
         Stream<List<String>> findingRefs = Stream.of(importantChanges, risks, possibleCauses)

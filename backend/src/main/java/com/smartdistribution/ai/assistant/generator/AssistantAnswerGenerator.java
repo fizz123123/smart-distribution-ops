@@ -33,7 +33,7 @@ import java.util.stream.Stream;
 public class AssistantAnswerGenerator {
 
     //提示詞的版本，存進每一輪的紀錄；改了提示詞檔或輸出欄位的說明（@JsonPropertyDescription）就要改這個值
-    public static final String PROMPT_VERSION = "v2";
+    public static final String PROMPT_VERSION = "v3";
 
     //前文只放最近 10 輪：追問通常只回頭看前幾輪，太長的前文只會多花 token
     private static final int HISTORY_TURNS = 10;
@@ -102,7 +102,7 @@ public class AssistantAnswerGenerator {
     }
 
     //前文直接用存好的紀錄組成，不另外保存一份對話記憶；失敗的那幾輪使用者沒看到回答，不放進去
-    //回答放 AI 輸出的 JSON 原文：裡面有引用過的來源編號，追問「那他的應收呢？」時模型可以直接沿用
+    //回答放 AI 輸出的 JSON 原文：裡面有引用過的代號，追問「那他的應收呢？」時模型可以直接沿用
     private static List<Message> historyOf(List<AssistantTurn> previousTurns) {
         List<AssistantTurn> completed = previousTurns.stream()
                 .filter(AssistantTurn::isCompleted)
