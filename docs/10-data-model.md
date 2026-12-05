@@ -2,7 +2,7 @@
 
 > 文件版本：v1.0  
 > 建立日期：2026-10-04  
-> 最後更新：2026-12-01  
+> 最後更新：2026-12-06  
 > 文件定位：依已確認的產品需求、業務流程、領域規則與決策紀錄，定義核心資料實體、關係、責任與一致性限制。
 
 ---
@@ -315,7 +315,7 @@ PDF 檔案本身存放於檔案儲存空間，不直接存入一般關聯資料�
 | `line_binding_code` | 系統使用者、驗證碼摘要、到期時間、使用時間、狀態 | 只保存以伺服器端祕密金鑰計算的 HMAC 摘要；驗證碼只能成功使用一次，逾期即失效 |
 | `line_inbound_event` | LINE event ID、LINE user ID、事件類型、接收與處理時間、處理結果 | event ID 唯一，用於 webhook 防重及驗證嘗試計數；不保存使用者輸入的驗證碼 |
 | `line_ai_request` | 發起使用者、LINE event、原始文字、AI 解析結果、後端比對結果、缺漏與警示、狀態、確認期限與時間、提示詞與 schema 版本、建立的 SO | 每則訊息是獨立請求；狀態為 `PARSED / CONFIRMED / EXPIRED / FAILED`；多品項可保存於結構化 JSON，未經原發起者確認不得建立 SO 草稿 |
-| `ai_operational_summary` | 產生者、本期與前期、篩選條件、包含的區塊、狀態、輸入快照、AI 輸出、失敗原因與訊息、實際模型、提示詞版本、輸入與輸出 token 數、要求與完成時間 | 每次按需產生均保存一筆，失敗也保存；狀態為 `GENERATING / COMPLETED / FAILED`，只從 `GENERATING` 變一次；來源識別碼由後端驗證並能回到交易明細；只存 ID，不建外鍵；索引 `(requested_by, status)`（D-090、D-093） |
+| `ai_operational_summary` | 產生者、本期與前期、篩選條件、包含的區塊、狀態、輸入快照、可引用的來源清單、AI 輸出、失敗原因與訊息、實際模型、提示詞版本、輸入與輸出 token 數、要求與完成時間 | 每次按需產生均保存一筆，失敗也保存；狀態為 `GENERATING / COMPLETED / FAILED`，只從 `GENERATING` 變一次；來源清單（`source_references_json`）含類型、ID、代碼與名稱，不放進送給 AI 的輸入，AI 引用的代號由後端依它驗證並能回到交易明細，改版前的紀錄為空；只存 ID，不建外鍵；索引 `(requested_by, status)`（D-090、D-093、D-104） |
 | `ai_assistant_conversation` | 建立者、標題（第一個問題的前 50 字）、建立時間、最後提問時間 | 一段對話；只有建立者看得到；最後提問時間供清單排序；索引 `(user_id, last_asked_at)`（D-097、D-099） |
 | `ai_assistant_turn` | 對話、狀態、問題、AI 回答、引用的來源、工具呼叫與結果、失敗原因與訊息、實際模型、提示詞版本、輸入與輸出 token 數、提問與完成時間 | 每一輪一筆，失敗也保存；狀態為 `COMPLETED / FAILED`；工具呼叫與結果存成 JSON，失敗時也保留已經查過的部分；前幾輪的問答與引用過的來源從這裡讀回，當成追問時的前文與可引用的來源；只存 ID，不建外鍵；索引 `(conversation_id, id)`（D-097、D-098、D-102） |
 
