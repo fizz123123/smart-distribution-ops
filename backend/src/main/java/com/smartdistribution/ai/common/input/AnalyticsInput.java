@@ -107,8 +107,8 @@ public final class AnalyticsInput {
     }
 
     public record ShortageItem(
-            @JsonProperty("料號") String code,
-            @JsonProperty("名稱") String name,
+            @JsonProperty("料號代碼") String code,
+            @JsonProperty("料號名稱") String name,
             @JsonProperty("單位") String unit,
             @JsonProperty("風險") List<String> risks,
             @JsonProperty("最早交期") LocalDate earliestDeliveryDate,

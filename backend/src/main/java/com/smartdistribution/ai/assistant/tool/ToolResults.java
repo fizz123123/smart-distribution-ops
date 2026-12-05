@@ -60,8 +60,8 @@ public final class ToolResults {
     }
 
     public record FoundItem(
-            @JsonProperty("料號") String code,
-            @JsonProperty("名稱") String name,
+            @JsonProperty("料號代碼") String code,
+            @JsonProperty("料號名稱") String name,
             @JsonProperty("單位") String unit
     ) {
     }
@@ -108,7 +108,7 @@ public final class ToolResults {
             @JsonProperty("訂單單號") String soNumber,
             @JsonProperty("客戶代碼") String customerCode,
             @JsonProperty("客戶") String customerName,
-            @JsonProperty("料號") String itemCode,
+            @JsonProperty("料號代碼") String itemCode,
             @JsonProperty("料號名稱") String itemName,
             @JsonProperty("數量") BigDecimal quantity,
             @JsonProperty("單位") String unit,
@@ -145,7 +145,7 @@ public final class ToolResults {
             @JsonProperty("訂單單號") String soNumber,
             @JsonProperty("客戶代碼") String customerCode,
             @JsonProperty("客戶") String customerName,
-            @JsonProperty("料號") String itemCode,
+            @JsonProperty("料號代碼") String itemCode,
             @JsonProperty("料號名稱") String itemName,
             @JsonProperty("數量") BigDecimal quantity,
             @JsonProperty("單位") String unit,
@@ -164,7 +164,7 @@ public final class ToolResults {
             @JsonProperty("訂單單號") String soNumber,
             @JsonProperty("客戶代碼") String customerCode,
             @JsonProperty("客戶") String customerName,
-            @JsonProperty("料號") String itemCode,
+            @JsonProperty("料號代碼") String itemCode,
             @JsonProperty("料號名稱") String itemName,
             @JsonProperty("交期") LocalDate deliveryDate,
             @JsonProperty("未出貨數量") BigDecimal remainingQuantity,
@@ -191,7 +191,7 @@ public final class ToolResults {
 
     public record SalesOrderLine(
             @JsonProperty("項次") Integer lineNo,
-            @JsonProperty("料號") String itemCode,
+            @JsonProperty("料號代碼") String itemCode,
             @JsonProperty("料號名稱") String itemName,
             @JsonProperty("單位（這一行的數量都以這個單位計）") String unit,
             @JsonProperty("訂購數量") BigDecimal orderedQuantity,

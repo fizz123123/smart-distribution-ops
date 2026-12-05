@@ -13,7 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
 
 /**
- * 模型帶來的客戶代碼、公司料號 → 服務要的 ID
+ * 模型帶來的客戶代碼、料號代碼 → 服務要的 ID
  * 先查這一輪的來源清單：正常流程是先用找客戶、找料號的工具拿到代碼，或沿用前幾輪引用過的；
  * 清單裡沒有時（例如使用者直接打代碼），用主檔的搜尋找代碼完全相同的那一筆，找到就登記成可以引用的來源
  * 找不到時丟 IllegalArgumentException，訊息由 ToolErrorProcessor 交回模型，讓它改用名稱找
@@ -45,7 +45,7 @@ class SourceCodeResolver {
     }
 
     /**
-     * @param code 公司料號，例如 PUS-34；沒帶就是不篩選
+     * @param code 料號代碼，例如 PUS-34；沒帶就是不篩選
      * @param catalog 這一輪的來源清單
      * @return 料號的 ID；沒帶時是 null
      */
@@ -76,7 +76,7 @@ class SourceCodeResolver {
                 .stream()
                 .filter(found -> code.equalsIgnoreCase(found.itemCode()))
                 .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("找不到料號「" + code + "」，請先依名稱找料號"));
+                .orElseThrow(() -> new IllegalArgumentException("找不到料號代碼「" + code + "」，請先依名稱找料號"));
 
         catalog.register(SourceType.ITEM, item.id(), item.itemCode(), item.name());
         return item.id();

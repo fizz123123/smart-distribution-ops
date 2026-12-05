@@ -70,11 +70,11 @@ public class LookupTools {
     }
 
     @Tool(description = """
-            依名稱或料號找料號，拿到公司料號；問到具體的料號時先用這個，再用料號查其他資料。\
+            依名稱或料號代碼找料號，拿到料號代碼；問到具體的料號時先用這個，再用料號代碼查其他資料。\
             只找啟用中的料號，最多列 5 個
             """)
     public FoundItems findItems(
-            @ToolParam(description = "料號名稱或料號的一部分，例如「PU 管墊」") String keyword,
+            @ToolParam(description = "料號名稱或料號代碼的一部分，例如「PU 管墊」") String keyword,
             ToolContext toolContext
     ) {
         AssistantTurnContext turn = AssistantTurnContext.of(toolContext);

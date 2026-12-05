@@ -6,7 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * 工具參數的說明，以及模型帶來的參數 → 服務要的型別；客戶代碼與公司料號換成 ID 由 SourceCodeResolver 負責
+ * 工具參數的說明，以及模型帶來的參數 → 服務要的型別；客戶代碼與料號代碼換成 ID 由 SourceCodeResolver 負責
  * 參數不合法時丟 IllegalArgumentException，訊息由 ToolErrorProcessor 原樣交回模型，讓它換參數重查
  */
 final class ToolParams {
@@ -15,7 +15,7 @@ final class ToolParams {
     static final String FROM = "本期起日，格式 yyyy-MM-dd；起訖日都不帶就是本月至今";
     static final String TO = "本期迄日，格式 yyyy-MM-dd；要和起日一起帶";
     static final String CUSTOMER = "只看這個客戶：客戶代碼，例如 CUS-000012；不帶就是全部客戶";
-    static final String ITEM = "只看這個料號：公司料號，例如 PUS-34；不帶就是全部料號";
+    static final String ITEM = "只看這個料號：料號代碼，例如 PUS-34；不帶就是全部料號";
 
     private ToolParams() {
     }
