@@ -104,6 +104,10 @@ class OperationalSummaryEvaluationTest {
     @Value("classpath:ai-eval/operational-summary-input.json")
     private Resource scenario;
 
+    //這份輸入的來源清單；正式流程存在摘要紀錄，不放進輸入
+    @Value("classpath:ai-eval/operational-summary-sources.json")
+    private Resource scenarioSources;
+
     @Test
     void summaryCitesOnlyGivenSourcesAndEvidenceIsSupportedByInput() throws IOException {
         //先轉成 record 再轉回 JSON：確認情境檔符合目前的輸入格式，送出的內容也和正式流程一樣
@@ -125,7 +129,11 @@ class OperationalSummaryEvaluationTest {
         Path report = writeReport(result, generationMillis, checks, codeLeaks, englishWords);
 
         assertThat(output.hasRequiredFields()).isTrue();
-        assertThat(SourceCatalog.of(input.sources()).unknownRefIds(output.citedRefIds())).isEmpty();
+        SourceCatalog catalog = SourceCatalog.fromJson(
+                scenarioSources.getContentAsString(StandardCharsets.UTF_8),
+                jsonMapper
+        );
+        assertThat(catalog.unknownRefIds(output.citedRefIds())).isEmpty();
         //情境的本期還沒結束，核准取消額的前期是 0，所以一定要有資料限制
         assertThat(output.dataLimitations()).isNotEmpty();
         assertThat(codeLeaks).as("給人看的文字出現代碼或欄位名稱，詳見 %s", report).isEmpty();

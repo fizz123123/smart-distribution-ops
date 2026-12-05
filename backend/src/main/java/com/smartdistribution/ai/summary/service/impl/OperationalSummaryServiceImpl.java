@@ -1,5 +1,6 @@
 package com.smartdistribution.ai.summary.service.impl;
 
+import com.smartdistribution.ai.common.source.SourceCatalog;
 import com.smartdistribution.ai.summary.dto.request.GenerateOperationalSummaryRequest;
 import com.smartdistribution.ai.summary.dto.response.OperationalSummaryListItemResponse;
 import com.smartdistribution.ai.summary.dto.response.OperationalSummaryResponse;
@@ -87,7 +88,8 @@ public class OperationalSummaryServiceImpl implements OperationalSummaryService 
             throw new BusinessException(ErrorCode.AI_SUMMARY_IN_PROGRESS);
         }
 
-        OperationalSummaryInput input = buildInput(request, sections, period, today);
+        SourceCatalog catalog = new SourceCatalog();
+        OperationalSummaryInput input = buildInput(request, sections, period, today, catalog);
         OperationalSummary summary = operationalSummaryRepository.save(new OperationalSummary(
                 period.from(),
                 period.to(),
@@ -98,6 +100,7 @@ public class OperationalSummaryServiceImpl implements OperationalSummaryService 
                 request.responsibleSalesUserId(),
                 sections,
                 jsonMapper.writeValueAsString(input),
+                jsonMapper.writeValueAsString(catalog.references()),
                 OperationalSummaryGenerator.PROMPT_VERSION,
                 user.getUserId(),
                 clock.instant()
@@ -154,7 +157,8 @@ public class OperationalSummaryServiceImpl implements OperationalSummaryService 
             GenerateOperationalSummaryRequest request,
             List<SummarySection> sections,
             AnalyticsPeriod period,
-            LocalDate today
+            LocalDate today,
+            SourceCatalog catalog
     ) {
         //先讀篩選的客戶與料號：找不到就不必查分析
         SummaryFilters filters = new SummaryFilters(
@@ -196,7 +200,7 @@ public class OperationalSummaryServiceImpl implements OperationalSummaryService 
                 : null;
 
         return operationalSummaryInputMapper.toInput(
-                period, today, filters, sections, sales, shortage, cooling, receivable
+                period, today, filters, sections, sales, shortage, cooling, receivable, catalog
         );
     }
 }

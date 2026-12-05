@@ -2,15 +2,16 @@ package com.smartdistribution.ai.summary.input;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.smartdistribution.ai.common.input.AnalyticsInput;
-import com.smartdistribution.ai.common.source.SourceReference;
 
 import java.time.LocalDate;
 import java.util.List;
 
 /**
  * 營運摘要送給 AI 的輸入，轉成 JSON 放在使用者訊息裡，也原樣存進摘要紀錄
- * 四個分析區塊的格式和營運助理共用（AnalyticsInput）；這裡只多了期間、篩選條件與這次可以引用的來源清單
+ * 四個分析區塊的格式和營運助理共用（AnalyticsInput）；這裡只多了期間與篩選條件
  * 沒有包含的區塊為 null
+ * 不放來源清單：清單有資料庫 ID 與類型，模型看不到才不會寫進文字；每個對象已經帶著自己的代碼或單號，
+ * 完整的來源清單另外存在摘要紀錄（OperationalSummary#getSourceReferencesJson）
  */
 public record OperationalSummaryInput(
         @JsonProperty("期間") Period period,
@@ -19,9 +20,7 @@ public record OperationalSummaryInput(
         @JsonProperty("接單與營收") AnalyticsInput.Sales sales,
         @JsonProperty("缺貨與採購") AnalyticsInput.Shortage shortage,
         @JsonProperty("交易降溫") AnalyticsInput.CustomerCooling customerCooling,
-        @JsonProperty("應收與逾期") AnalyticsInput.Receivable receivable,
-        //SourceReference 也是前端的來源格式，內層欄位維持英文
-        @JsonProperty("可引用的來源") List<SourceReference> sources
+        @JsonProperty("應收與逾期") AnalyticsInput.Receivable receivable
 ) {
 
     public record Period(

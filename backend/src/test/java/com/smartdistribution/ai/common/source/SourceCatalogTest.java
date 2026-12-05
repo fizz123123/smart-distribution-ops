@@ -1,6 +1,7 @@
 package com.smartdistribution.ai.common.source;
 
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 
@@ -73,5 +74,18 @@ class SourceCatalogTest {
         assertThat(catalog.unknownRefIds(List.of("CUSTOMER:12", "CUS-000012", "CUS-000099")))
                 .containsExactly("CUS-000099");
         assertThat(SourceCatalog.of(null).references()).isEmpty();
+    }
+
+    @Test
+    void savedJsonIsReadBack() {
+        JsonMapper jsonMapper = JsonMapper.builder().build();
+        SourceCatalog catalog = new SourceCatalog();
+        catalog.register(SourceType.RECEIVABLE, 106L, "AR-000106", null);
+
+        String json = jsonMapper.writeValueAsString(catalog.references());
+
+        assertThat(SourceCatalog.fromJson(json, jsonMapper).references()).isEqualTo(catalog.references());
+        //改版前的摘要紀錄沒有存來源清單
+        assertThat(SourceCatalog.fromJson(null, jsonMapper).references()).isEmpty();
     }
 }

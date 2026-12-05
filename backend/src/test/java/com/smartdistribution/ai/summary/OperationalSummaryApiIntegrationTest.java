@@ -115,6 +115,8 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
                 .andExpect(jsonPath("$.input['包含的區塊'].length()").value(4))
                 .andExpect(jsonPath("$.input['篩選條件']['只看這個客戶']['代碼']").value(customerCode))
                 .andExpect(jsonPath("$.input['篩選條件']['只看這個客戶']['名稱']").value(customer.getName()))
+                //來源清單另外存，不在送給 AI 的輸入裡
+                .andExpect(jsonPath("$.input['可引用的來源']").doesNotExist())
                 .andReturn();
 
         //輸入快照的數字和同條件的儀表板相同
@@ -320,7 +322,8 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
                 null,
                 null,
                 List.of(SummarySection.values()),
-                "{\"可引用的來源\": []}",
+                "{}",
+                "[]",
                 "v1",
                 requestedBy,
                 Instant.now()

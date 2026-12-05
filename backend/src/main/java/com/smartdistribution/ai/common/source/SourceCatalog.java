@@ -1,5 +1,8 @@
 package com.smartdistribution.ai.common.source;
 
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -36,6 +39,22 @@ public class SourceCatalog {
         references.forEach(reference -> catalog.references.putIfAbsent(reference.refId(), reference));
 
         return catalog;
+    }
+
+    /**
+     * 用存成 JSON 的來源清單重建
+     *
+     * @param json 來源清單的 JSON；null 視為沒有來源，例如改版前存的紀錄
+     * @param jsonMapper 轉換用的 JsonMapper
+     * @return 內容相同的來源清單
+     */
+    public static SourceCatalog fromJson(String json, JsonMapper jsonMapper) {
+        if (json == null) {
+            return new SourceCatalog();
+        }
+
+        return of(jsonMapper.readValue(json, new TypeReference<List<SourceReference>>() {
+        }));
     }
 
     /**

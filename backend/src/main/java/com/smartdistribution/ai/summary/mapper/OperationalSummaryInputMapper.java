@@ -40,7 +40,8 @@ public class OperationalSummaryInputMapper {
      * @param shortage 缺貨與採購分析
      * @param cooling 交易降溫分析
      * @param receivable 應收與逾期分析
-     * @return 給 AI 的輸入，含這次可以引用的來源清單
+     * @param catalog 這次的來源清單，放進輸入的客戶、料號、供應商、單據都會登記
+     * @return 給 AI 的輸入
      */
     public OperationalSummaryInput toInput(
             AnalyticsPeriod period,
@@ -50,9 +51,9 @@ public class OperationalSummaryInputMapper {
             SalesAnalysisResponse sales,
             ShortageAnalysisResponse shortage,
             CoolingAnalysisResponse cooling,
-            ReceivableAnalysisResponse receivable
+            ReceivableAnalysisResponse receivable,
+            SourceCatalog catalog
     ) {
-        SourceCatalog catalog = new SourceCatalog();
 
         AnalyticsInput.Sales salesInput = sales == null
                 ? null
@@ -82,8 +83,7 @@ public class OperationalSummaryInputMapper {
                 salesInput,
                 shortageInput,
                 coolingInput,
-                receivableInput,
-                catalog.references()
+                receivableInput
         );
     }
 
