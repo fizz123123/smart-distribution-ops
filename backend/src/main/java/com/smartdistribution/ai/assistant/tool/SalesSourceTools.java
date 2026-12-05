@@ -190,10 +190,8 @@ public class SalesSourceTools {
         return new RevenueLine(
                 source.shipmentDate(),
                 catalog.register(SourceType.RECEIVABLE, source.receivableId(), source.receivableNumber(), null),
-                source.receivableNumber(),
                 source.doNumber(),
                 catalog.register(SourceType.SALES_ORDER, source.salesOrderId(), source.soNumber(), null),
-                source.soNumber(),
                 catalog.register(
                         SourceType.CUSTOMER, source.customerId(), source.customerCode(), source.customerName()
                 ),
@@ -210,7 +208,6 @@ public class SalesSourceTools {
         return new NewOrderLine(
                 source.approvedDate(),
                 catalog.register(SourceType.SALES_ORDER, source.salesOrderId(), source.soNumber(), null),
-                source.soNumber(),
                 catalog.register(
                         SourceType.CUSTOMER, source.customerId(), source.customerCode(), source.customerName()
                 ),
@@ -224,7 +221,6 @@ public class SalesSourceTools {
                 source.approvedDate(),
                 source.cancellationNumber(),
                 catalog.register(SourceType.SALES_ORDER, source.salesOrderId(), source.soNumber(), null),
-                source.soNumber(),
                 catalog.register(
                         SourceType.CUSTOMER, source.customerId(), source.customerCode(), source.customerName()
                 ),
@@ -240,7 +236,6 @@ public class SalesSourceTools {
     private static BacklogLine toBacklogLine(BacklogSourceResponse source, SourceCatalog catalog) {
         return new BacklogLine(
                 catalog.register(SourceType.SALES_ORDER, source.salesOrderId(), source.soNumber(), null),
-                source.soNumber(),
                 catalog.register(
                         SourceType.CUSTOMER, source.customerId(), source.customerCode(), source.customerName()
                 ),

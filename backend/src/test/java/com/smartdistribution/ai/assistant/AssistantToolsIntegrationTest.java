@@ -53,6 +53,8 @@ class AssistantToolsIntegrationTest extends ReceivableTestSupport {
 
     //給 AI 的 JSON 不能有英文欄位名稱，例如 "unitPrice":；模型會照抄到回答裡
     private static final Pattern ENGLISH_KEY = Pattern.compile("\"[A-Za-z]+\"\\s*:");
+    //改版前的來源編號格式，例如 CUSTOMER:12；模型看得到的地方不能再出現
+    private static final Pattern OLD_REF_ID = Pattern.compile("[A-Z_]+:\\d+");
 
     @Autowired
     private AnalyticsTools analyticsTools;
@@ -99,14 +101,13 @@ class AssistantToolsIntegrationTest extends ReceivableTestSupport {
 
         FoundCustomers customers = lookupTools.findCustomers(order.customer().getName(), toolContext());
         //AI 用客戶代碼、單號、公司料號引用來源，不另外編來源編號
-        assertThat(customers.customers()).extracting(FoundCustomer::refId).containsExactly(customerCode);
+        assertThat(customers.customers()).extracting(FoundCustomer::code).containsExactly(customerCode);
 
         //第一次用單號搜尋訂單；查過之後單號已在來源清單，第二次直接從清單取 ID
         SalesOrderResult salesOrder = lookupTools.getSalesOrder(soNumber, toolContext());
         assertThat(lookupTools.getSalesOrder(soNumber, toolContext()).soNumber()).isEqualTo(soNumber);
-        assertThat(salesOrder.refId()).isEqualTo(soNumber);
         assertThat(salesOrder.status()).isEqualTo("已核准");
-        assertThat(salesOrder.customerRefId()).isEqualTo(customerCode);
+        assertThat(salesOrder.customerCode()).isEqualTo(customerCode);
 
         //PE 訂 10 個，庫存足夠，全數預留
         SalesOrderLine pe = salesOrder.lines().getFirst();
@@ -115,10 +116,11 @@ class AssistantToolsIntegrationTest extends ReceivableTestSupport {
         assertThat(pe.supply().reservedQuantity()).isEqualByComparingTo("10");
         assertThat(pe.supply().unplannedQuantity()).isEqualByComparingTo("0");
 
-        //只有中文欄位，沒有單價、聯絡人與業務姓名
+        //只有中文欄位，沒有單價、聯絡人與業務姓名；每個對象只有一個識別碼：代碼、料號或單號
         assertThat(jsonMapper.writeValueAsString(salesOrder))
                 .doesNotContainPattern(ENGLISH_KEY)
-                .doesNotContain("單價", "聯絡", "業務");
+                .doesNotContainPattern(OLD_REF_ID)
+                .doesNotContain("單價", "聯絡", "業務", "來源編號");
 
         //查到的對象都登記成來源；每次呼叫都有紀錄
         assertThat(turn.catalog().references())
@@ -148,10 +150,11 @@ class AssistantToolsIntegrationTest extends ReceivableTestSupport {
         RevenueSources revenue = salesSourceTools.getRevenueSources(null, null, customerCode, null, toolContext());
         assertThat(revenue.totalCount()).isEqualTo(2);
         assertThat(revenue.lines()).extracting(RevenueLine::unit).containsOnly("個");
-        assertThat(revenue.lines()).extracting(RevenueLine::customerRefId).containsOnly(customerCode);
+        assertThat(revenue.lines()).extracting(RevenueLine::customerCode).containsOnly(customerCode);
         assertThat(jsonMapper.writeValueAsString(revenue))
                 .doesNotContainPattern(ENGLISH_KEY)
-                .doesNotContain("單價");
+                .doesNotContainPattern(OLD_REF_ID)
+                .doesNotContain("單價", "來源編號");
         assertThat(turn.catalog().references())
                 .extracting(SourceReference::type)
                 .contains(SourceType.RECEIVABLE, SourceType.SALES_ORDER, SourceType.CUSTOMER, SourceType.ITEM);

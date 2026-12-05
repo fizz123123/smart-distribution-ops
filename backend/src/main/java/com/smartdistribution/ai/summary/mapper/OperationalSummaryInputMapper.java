@@ -96,8 +96,13 @@ public class OperationalSummaryInputMapper {
         );
     }
 
-    private static String registerTarget(SourceType type, FilterTarget target, SourceCatalog catalog) {
-        return target == null ? null : catalog.register(type, target.id(), target.code(), target.name());
+    private static Filters.Target registerTarget(SourceType type, FilterTarget target, SourceCatalog catalog) {
+        if (target == null) {
+            return null;
+        }
+
+        String code = catalog.register(type, target.id(), target.code(), target.name());
+        return new Filters.Target(code, target.name());
     }
 
     //給 AI 看的區塊名稱，和儀表板的分頁名稱相同

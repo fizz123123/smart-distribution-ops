@@ -11,12 +11,12 @@ import java.util.List;
 public record AssistantAnswer(
         @JsonPropertyDescription("""
                 回答使用者的問題：先用一兩句直接回答，再列 2～5 個重點，每個重點一行、以「・」開頭；\
-                拒絕或沒有權限時一兩句就好。只用中文名稱，不寫英文、代碼、來源編號
+                拒絕或沒有權限時一兩句就好。只用中文名稱，不寫英文或代碼
                 """)
         String answer,
 
         @JsonPropertyDescription("""
-                回答用到的來源編號，只能用工具結果裡的來源編號，或這段對話前面的回答引用過的；\
+                回答談到的客戶代碼、料號、單號，原樣照抄工具結果裡的值，或這段對話前面的回答引用過的；\
                 沒有具體對象時可以是空陣列
                 """)
         List<String> sourceReferenceIds,

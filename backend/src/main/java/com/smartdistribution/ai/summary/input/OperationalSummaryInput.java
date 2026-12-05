@@ -36,10 +36,17 @@ public record OperationalSummaryInput(
     }
 
     public record Filters(
-            @JsonProperty("只看這個客戶") String customerRefId,
-            @JsonProperty("只看這個料號") String itemRefId,
+            @JsonProperty("只看這個客戶") Target customer,
+            @JsonProperty("只看這個料號") Target item,
             //不送業務姓名
             @JsonProperty("只看某位業務負責的訂單") boolean responsibleSalesFiltered
     ) {
+
+        //代碼是 AI 引用來源用的代號；附上名稱，模型才不會用代碼稱呼
+        public record Target(
+                @JsonProperty("代碼") String code,
+                @JsonProperty("名稱") String name
+        ) {
+        }
     }
 }

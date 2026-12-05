@@ -9,7 +9,8 @@ import java.util.List;
 /**
  * 儀表板四組分析的結果給 AI 看的格式；營運摘要的輸入與營運助理的工具結果共用這一套
  * 數字全部來自分析服務，AI 不需要也不能自己算；清單只取前幾筆並附總筆數
- * 每個可以點回系統的客戶、料號、供應商、單據都帶來源編號，對應這次 SourceCatalog 登記的 refId
+ * 每個可以點回系統的客戶、料號、供應商、單據只帶一個識別碼：代碼、料號或單號，也就是 AI 引用來源用的代號（D-104）；
+ * 同一筆資料有兩個識別碼時，模型會把用不到的那一個寫進給人看的文字
  *
  * <p>JSON 欄位名稱用中文（@JsonProperty），而且名稱裡寫明範圍，例如「已接單未出貨合計（不分料號）」：
  * 模型只看得到 JSON，看不到 Java 註解；英文欄位名稱會被照抄到給人看的文字裡，
@@ -66,7 +67,6 @@ public final class AnalyticsInput {
     }
 
     public record Contribution(
-            @JsonProperty("來源編號") String refId,
             @JsonProperty("代碼") String code,
             @JsonProperty("名稱") String name,
             @JsonProperty("本期營收") BigDecimal currentRevenue,
@@ -107,7 +107,6 @@ public final class AnalyticsInput {
     }
 
     public record ShortageItem(
-            @JsonProperty("來源編號") String refId,
             @JsonProperty("料號") String code,
             @JsonProperty("名稱") String name,
             @JsonProperty("單位") String unit,
@@ -129,18 +128,15 @@ public final class AnalyticsInput {
     ) {
     }
 
-    //附上單號：只有來源編號時，模型會把 SO:345 寫進給人看的文字
     public record AffectedSalesOrder(
-            @JsonProperty("來源編號") String refId,
             @JsonProperty("單號") String soNumber
     ) {
     }
 
     //料號與供應商的對應只有這裡有
     public record RelatedPurchaseOrder(
-            @JsonProperty("來源編號") String refId,
             @JsonProperty("單號") String poNumber,
-            @JsonProperty("供應商來源編號") String supplierRefId,
+            @JsonProperty("供應商代碼") String supplierCode,
             @JsonProperty("供應商") String supplierName,
             @JsonProperty("狀態") String status,
             @JsonProperty("預計到貨日") LocalDate expectedArrivalDate,
@@ -149,7 +145,6 @@ public final class AnalyticsInput {
     }
 
     public record SupplierPerformance(
-            @JsonProperty("來源編號") String refId,
             @JsonProperty("代碼") String code,
             @JsonProperty("名稱") String name,
             @JsonProperty("準時到貨率") BigDecimal onTimeRate,
@@ -170,7 +165,6 @@ public final class AnalyticsInput {
     }
 
     public record CoolingCustomer(
-            @JsonProperty("來源編號") String refId,
             @JsonProperty("代碼") String code,
             @JsonProperty("名稱") String name,
             @JsonProperty("等級") String level,
@@ -210,10 +204,9 @@ public final class AnalyticsInput {
     }
 
     public record OverdueReceivable(
-            @JsonProperty("來源編號") String refId,
             @JsonProperty("單號") String receivableNumber,
-            @JsonProperty("客戶來源編號") String customerRefId,
-            //只給來源編號時，模型會用編號稱呼客戶，例如「（CUSTOMER:12）」
+            @JsonProperty("客戶代碼") String customerCode,
+            //只給代碼時，模型會用代碼稱呼客戶
             @JsonProperty("客戶") String customerName,
             @JsonProperty("到期日") LocalDate dueDate,
             @JsonProperty("逾期天數") long daysPastDue,

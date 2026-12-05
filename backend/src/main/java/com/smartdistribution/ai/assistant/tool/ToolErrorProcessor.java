@@ -35,7 +35,7 @@ public class ToolErrorProcessor implements ToolExecutionExceptionProcessor {
         if (cause instanceof AccessDeniedException) {
             return ACCESS_DENIED;
         }
-        //這兩種的訊息本來就是中文，例如期間不合法、找不到訂單、來源編號格式不對
+        //這兩種的訊息本來就是中文，例如期間不合法、找不到訂單或客戶代碼
         if (cause instanceof BusinessException || cause instanceof IllegalArgumentException) {
             return cause.getMessage();
         }

@@ -102,7 +102,7 @@ public class AssistantAnswerGenerator {
     }
 
     //前文直接用存好的紀錄組成，不另外保存一份對話記憶；失敗的那幾輪使用者沒看到回答，不放進去
-    //回答放 AI 輸出的 JSON 原文：裡面有引用過的來源編號，追問「那他的應收呢？」時模型可以直接沿用
+    //回答放 AI 輸出的 JSON 原文：裡面有引用過的代號，追問「那他的應收呢？」時模型可以直接沿用
     private static List<Message> historyOf(List<AssistantTurn> previousTurns) {
         List<AssistantTurn> completed = previousTurns.stream()
                 .filter(AssistantTurn::isCompleted)

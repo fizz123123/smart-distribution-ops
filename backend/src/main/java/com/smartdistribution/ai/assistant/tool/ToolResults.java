@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * 工具回傳給 AI 的格式，Spring AI 轉成 JSON 當成工具結果送給模型
- * 和營運摘要的輸入同一套原則：JSON 欄位用中文並寫明範圍、代碼翻成中文、每個對象帶來源編號；
+ * 和營運摘要的輸入同一套原則：JSON 欄位用中文並寫明範圍、狀態代碼翻成中文、每個對象只帶一個識別碼（代碼、料號或單號）；
  * 四組分析直接沿用 AnalyticsInput。不放聯絡資料、單價與員工姓名
  */
 public final class ToolResults {
@@ -48,7 +48,6 @@ public final class ToolResults {
     }
 
     public record FoundCustomer(
-            @JsonProperty("來源編號") String refId,
             @JsonProperty("代碼") String code,
             @JsonProperty("名稱") String name
     ) {
@@ -61,7 +60,6 @@ public final class ToolResults {
     }
 
     public record FoundItem(
-            @JsonProperty("來源編號") String refId,
             @JsonProperty("料號") String code,
             @JsonProperty("名稱") String name,
             @JsonProperty("單位") String unit
@@ -105,14 +103,12 @@ public final class ToolResults {
 
     public record RevenueLine(
             @JsonProperty("出貨日") LocalDate shipmentDate,
-            @JsonProperty("應收來源編號") String receivableRefId,
             @JsonProperty("應收單號") String receivableNumber,
             @JsonProperty("出貨單號") String doNumber,
-            @JsonProperty("訂單來源編號") String salesOrderRefId,
             @JsonProperty("訂單單號") String soNumber,
-            @JsonProperty("客戶來源編號") String customerRefId,
+            @JsonProperty("客戶代碼") String customerCode,
             @JsonProperty("客戶") String customerName,
-            @JsonProperty("料號來源編號") String itemRefId,
+            @JsonProperty("料號") String itemCode,
             @JsonProperty("料號名稱") String itemName,
             @JsonProperty("數量") BigDecimal quantity,
             @JsonProperty("單位") String unit,
@@ -129,9 +125,8 @@ public final class ToolResults {
 
     public record NewOrderLine(
             @JsonProperty("核准日") LocalDate approvedDate,
-            @JsonProperty("訂單來源編號") String salesOrderRefId,
             @JsonProperty("訂單單號") String soNumber,
-            @JsonProperty("客戶來源編號") String customerRefId,
+            @JsonProperty("客戶代碼") String customerCode,
             @JsonProperty("客戶") String customerName,
             @JsonProperty("未稅金額") BigDecimal amount
     ) {
@@ -147,11 +142,10 @@ public final class ToolResults {
     public record CancellationLine(
             @JsonProperty("核准日") LocalDate approvedDate,
             @JsonProperty("取消單號") String cancellationNumber,
-            @JsonProperty("訂單來源編號") String salesOrderRefId,
             @JsonProperty("訂單單號") String soNumber,
-            @JsonProperty("客戶來源編號") String customerRefId,
+            @JsonProperty("客戶代碼") String customerCode,
             @JsonProperty("客戶") String customerName,
-            @JsonProperty("料號來源編號") String itemRefId,
+            @JsonProperty("料號") String itemCode,
             @JsonProperty("料號名稱") String itemName,
             @JsonProperty("數量") BigDecimal quantity,
             @JsonProperty("單位") String unit,
@@ -167,11 +161,10 @@ public final class ToolResults {
     }
 
     public record BacklogLine(
-            @JsonProperty("訂單來源編號") String salesOrderRefId,
             @JsonProperty("訂單單號") String soNumber,
-            @JsonProperty("客戶來源編號") String customerRefId,
+            @JsonProperty("客戶代碼") String customerCode,
             @JsonProperty("客戶") String customerName,
-            @JsonProperty("料號來源編號") String itemRefId,
+            @JsonProperty("料號") String itemCode,
             @JsonProperty("料號名稱") String itemName,
             @JsonProperty("交期") LocalDate deliveryDate,
             @JsonProperty("未出貨數量") BigDecimal remainingQuantity,
@@ -185,10 +178,9 @@ public final class ToolResults {
     // ===== 訂單詳情 =====
 
     public record SalesOrderResult(
-            @JsonProperty("訂單來源編號") String refId,
             @JsonProperty("訂單單號") String soNumber,
             @JsonProperty("狀態") String status,
-            @JsonProperty("客戶來源編號") String customerRefId,
+            @JsonProperty("客戶代碼") String customerCode,
             @JsonProperty("客戶") String customerName,
             @JsonProperty("訂單日期") LocalDate orderDate,
             //送審後才有值
@@ -199,7 +191,6 @@ public final class ToolResults {
 
     public record SalesOrderLine(
             @JsonProperty("項次") Integer lineNo,
-            @JsonProperty("料號來源編號") String itemRefId,
             @JsonProperty("料號") String itemCode,
             @JsonProperty("料號名稱") String itemName,
             @JsonProperty("單位（這一行的數量都以這個單位計）") String unit,
@@ -224,7 +215,6 @@ public final class ToolResults {
     }
 
     public record LinkedPurchaseOrder(
-            @JsonProperty("來源編號") String refId,
             @JsonProperty("單號") String poNumber,
             @JsonProperty("狀態") String status,
             @JsonProperty("預計到貨日") LocalDate expectedArrivalDate,
