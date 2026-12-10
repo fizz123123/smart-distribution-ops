@@ -197,6 +197,9 @@ onBeforeUnmount(() => {
 }
 
 .item {
+  transition:
+    background-color 0.12s ease-out,
+    color 0.12s ease-out;
   display: flex;
   align-items: center;
   gap: 14px;

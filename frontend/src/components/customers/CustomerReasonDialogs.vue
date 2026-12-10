@@ -23,7 +23,7 @@ const setOpen = (name, open) => (openDialog.value = open ? name : '')
   <ReasonDialog
     :open="isOpen('deactivate')"
     title="停用客戶"
-    :description="`停用後，新訂單不能選用「${customer?.name ?? ''}」，舊訂單與歷史資料都會保留。之後可以重新啟用。`"
+    :description="`停用後，新訂單將無法選用「${customer?.name ?? ''}」；既有訂單與歷史資料均會保留，日後可重新啟用。`"
     confirm-label="確認停用"
     danger
     :is-submitting="isSubmitting"
@@ -35,7 +35,7 @@ const setOpen = (name, open) => (openDialog.value = open ? name : '')
   <ReasonDialog
     :open="isOpen('activate')"
     title="重新啟用客戶"
-    description="系統會重新檢查資料是否重複；啟用後新訂單就能選用這位客戶。"
+    description="系統將重新檢查資料是否重複；啟用後，新訂單即可選用此客戶。"
     confirm-label="確認啟用"
     :is-submitting="isSubmitting"
     :error="error"
@@ -46,7 +46,7 @@ const setOpen = (name, open) => (openDialog.value = open ? name : '')
   <ReasonDialog
     :open="isOpen('paymentTerm')"
     title="修改付款條件"
-    description="修改前後的值與原因會寫入異動紀錄；已送審的訂單不受影響。"
+    description="修改前後的內容與原因將記錄於異動紀錄；已送審的訂單不受影響。"
     confirm-label="儲存付款條件"
     :is-submitting="isSubmitting"
     :error="error"

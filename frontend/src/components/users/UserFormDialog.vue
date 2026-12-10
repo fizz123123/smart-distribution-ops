@@ -34,7 +34,7 @@ const rules = computed(() => ({
   name: [{ required: true, message: '請輸入姓名', trigger: 'blur' }],
   roleCodes: isEdit.value
     ? []
-    : [{ type: 'array', required: true, message: '至少要選一個角色', trigger: 'change' }],
+    : [{ type: 'array', required: true, message: '請至少選擇一個角色', trigger: 'change' }],
 }))
 
 function openCreate() {
@@ -118,14 +118,14 @@ defineExpose({ openCreate, openEdit })
         <div v-if="!isEdit" class="help">啟用連結將寄至此電子信箱，請確認信箱地址正確。</div>
       </el-form-item>
       <el-form-item label="姓名" prop="name" for="user-name" :error="fieldError('name')">
-        <el-input id="user-name" v-model="form.name" maxlength="100" placeholder="例如 王小明" />
+        <el-input id="user-name" v-model="form.name" maxlength="100" placeholder="例如：王小明" />
       </el-form-item>
       <el-form-item v-if="!isEdit" label="角色" prop="roleCodes">
         <RoleCheckboxes v-model="form.roleCodes" :roles="roles" />
       </el-form-item>
     </el-form>
     <p v-if="!isEdit" class="note">
-      建立後系統會寄送啟用連結，點擊信件中連結設定密碼後即可登入，連結 24 小時內有效。
+      建立後系統將寄送啟用連結；使用者點選信中連結並設定密碼後即可登入。連結於 24 小時內有效。
     </p>
     <p v-if="error && !error.fieldErrors?.length" class="error" role="alert">{{ error.message }}</p>
     <template #footer>
@@ -141,7 +141,7 @@ defineExpose({ openCreate, openEdit })
 .help {
   width: 100%;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 

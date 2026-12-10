@@ -33,7 +33,7 @@ async function loadSalesOrders(params) {
   return { ...page, content: page.content.map(toSalesOrderRow) }
 }
 
-// 新增對話框的選項：只能選已啟用的客戶
+// 新增對話框的選項：僅能選擇已啟用的客戶
 const { data: customerPage } = useAsync(() =>
   fetchCustomers({ status: 'ACTIVE', page: 0, size: 100 }),
 )
@@ -83,11 +83,11 @@ function confirmCancel() {
 // 新增成功後直接進入詳情頁
 function handleSaved(saved, { submitted, submitFailure }) {
   if (submitFailure) {
-    notify.error(`${saved.soNumber} 已存成草稿，但送審失敗：${submitFailure.message}`)
+    notify.error(`${saved.soNumber} 已儲存為草稿，但送審失敗：${submitFailure.message}`)
   } else if (submitted) {
     notify.success(`${saved.soNumber} 已建立並送審`)
   } else {
-    notify.success(`${saved.soNumber} 已存成草稿`)
+    notify.success(`${saved.soNumber} 已儲存為草稿`)
   }
   router.push({ name: 'salesOrderDetail', params: { id: saved.id } })
 }
@@ -110,7 +110,7 @@ function handleSaved(saved, { submitted, submitFailure }) {
   <ConfirmDialog
     :open="openDialog === 'cancel'"
     title="放棄草稿"
-    :description="`放棄後「${target?.soNumber ?? ''}」會變成已放棄，不能再修改或送審；資料會保留在「已放棄」分頁。`"
+    :description="`放棄後「${target?.soNumber ?? ''}」將改為已放棄，無法再修改或送審；資料將保留於「已放棄」分頁。`"
     confirm-label="確認放棄"
     :is-submitting="isSubmitting"
     :error="commandError"

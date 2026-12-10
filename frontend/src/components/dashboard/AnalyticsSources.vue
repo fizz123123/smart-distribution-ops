@@ -134,7 +134,7 @@ const columns = computed(() => {
       <p class="drawer-lead">
         {{
           isBacklog
-            ? `目前還沒出貨的需求・截至 ${dateText(asOf)}・依交期排序，不受所選期間影響`
+            ? `目前尚未出貨的需求・截至 ${dateText(asOf)}・依交期排序，不受所選期間影響`
             : `期間 ${rangeText(selectedPeriod)}`
         }}
       </p>
@@ -156,7 +156,7 @@ const columns = computed(() => {
         </el-select>
       </div>
 
-      <div v-if="loading" class="ana-state" role="status">載入中…</div>
+      <div v-if="loading" class="ana-state loading-hint" role="status">載入中…</div>
       <div v-else-if="error" class="ana-state ana-error" role="alert">
         <p>{{ error }}</p>
         <button type="button" class="btn" @click="load">重新載入</button>

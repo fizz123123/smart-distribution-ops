@@ -20,7 +20,7 @@ export function useLogin({ onSuccess } = {}) {
       { required: true, message: '請輸入 Email', trigger: 'blur' },
       {
         type: 'email',
-        message: 'Email 格式不正確，例如 name@company.com',
+        message: 'Email 格式不正確，例如：name@company.com',
         trigger: 'blur',
         // 先轉半形、去掉前後空白再檢查
         transform: normalizeEmail,

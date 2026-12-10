@@ -30,10 +30,10 @@ const rules = {
   currentPassword: [{ required: true, message: '請輸入目前密碼', trigger: 'blur' }],
   newPassword: [
     { required: true, message: '請輸入新密碼', trigger: 'blur' },
-    { min: 8, max: 20, message: '密碼長度要 8～20 個字元', trigger: ['blur', 'change'] },
+    { min: 8, max: 20, message: '密碼長度須為 8～20 個字元', trigger: ['blur', 'change'] },
   ],
   confirmPassword: [
-    { required: true, message: '請再輸入一次新密碼', trigger: 'blur' },
+    { required: true, message: '請再次輸入新密碼', trigger: 'blur' },
     {
       validator: (_rule, value, callback) =>
         value && value !== form.newPassword
@@ -114,7 +114,7 @@ async function save() {
           autocomplete="new-password"
           show-password
           maxlength="20"
-          placeholder="再輸入一次新密碼"
+          placeholder="請再次輸入新密碼"
         />
       </el-form-item>
     </el-form>

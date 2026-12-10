@@ -51,9 +51,9 @@ function confirm() {
     :close-on-click-modal="!isSubmitting"
     append-to-body
   >
-    <p class="desc">角色決定使用者能用哪些功能。勾選的結果會<b>整組取代</b>目前的角色。</p>
+    <p class="desc">角色決定使用者可使用的功能。勾選結果將<b>整組取代</b>目前的角色。</p>
     <RoleCheckboxes v-model="selected" :roles="roles" />
-    <p v-if="touched && !selected.length" class="field-error">至少要選一個角色</p>
+    <p v-if="touched && !selected.length" class="field-error">請至少選擇一個角色</p>
     <el-form label-position="top" @submit.prevent="confirm">
       <el-form-item label="原因" required for="roles-reason">
         <el-input
@@ -62,7 +62,7 @@ function confirm() {
           type="textarea"
           :rows="2"
           maxlength="500"
-          placeholder="例如 新進採購人員"
+          placeholder="例如：新進採購人員"
         />
       </el-form-item>
     </el-form>
@@ -85,7 +85,7 @@ function confirm() {
 
 .field-error {
   margin: 6px 0 10px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--danger);
 }
 

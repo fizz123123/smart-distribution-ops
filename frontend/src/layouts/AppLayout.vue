@@ -13,7 +13,7 @@ const { isCollapsed } = useSidebar()
     <i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i>
   </div>
 
-  <a class="skip" href="#main">跳到主要內容</a>
+  <a class="skip" href="#main">跳至主要內容</a>
 
   <!-- 兩區版面：左側（Logo＋選單＋狀態），右側（工作區）。
        右上角工具不再是一整條頂部列，而是疊在工作區右上角，和頁面標題同一排。 -->
@@ -28,6 +28,7 @@ const { isCollapsed } = useSidebar()
 </template>
 
 <style scoped>
+/* 背景光暈：濃度調淡（約原本的一半），只留隱約的藍綠色調，不和內容搶注意力 */
 .blobs i {
   position: fixed;
   border-radius: 50%;
@@ -42,7 +43,7 @@ const { isCollapsed } = useSidebar()
   left: -240px;
   top: -260px;
   background: var(--brand-teal);
-  opacity: 0.38;
+  opacity: 0.18;
 }
 
 .b2 {
@@ -51,7 +52,7 @@ const { isCollapsed } = useSidebar()
   right: -260px;
   top: 180px;
   background: var(--brand-ocean);
-  opacity: 0.26;
+  opacity: 0.12;
 }
 
 .b3 {
@@ -60,7 +61,7 @@ const { isCollapsed } = useSidebar()
   left: 40%;
   bottom: -320px;
   background: var(--brand-cyan);
-  opacity: 0.22;
+  opacity: 0.1;
 }
 
 .b4 {
@@ -69,7 +70,7 @@ const { isCollapsed } = useSidebar()
   left: 28%;
   top: -120px;
   background: var(--brand-sage);
-  opacity: 0.28;
+  opacity: 0.12;
 }
 
 .skip {

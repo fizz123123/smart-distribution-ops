@@ -14,12 +14,12 @@ import { formatDate } from '@/utils/format'
 // 父元件用 ref 呼叫 open({ type, id, number, lineNo })：type 是 salesOrder 或 goodsReceipt，
 // lineNo 是採購來源的銷售單行號（會在明細裡標出「來源」那一行）。
 // 資料用原本的詳情 API（GET /sales-orders/{id}、GET /goods-receipts/{id}），權限也照原本的；
-// 抽屜下方可以開啟完整的單據頁。
+// 抽屜下即可以開啟完整的單據頁。
 defineProps({ units: { type: Array, default: () => [] } })
 
 const documentTypes = {
   salesOrder: {
-    label: '銷售單',
+    label: '銷售訂單',
     permission: 'SO_VIEW',
     route: 'salesOrderDetail',
     fetch: fetchSalesOrder,
@@ -61,8 +61,8 @@ const documentNumber = computed(
   () => document.value?.soNumber ?? document.value?.receiptNumber ?? target.value?.number,
 )
 const errorTitle = computed(() => {
-  if (error.value?.status === 403) return '無權限檢視此單據'
-  if (error.value?.status === 404) return '找不到此單據，或你沒有查看權限'
+  if (error.value?.status === 403) return '無權限查看此單據'
+  if (error.value?.status === 404) return '找不到此單據，或您沒有查看權限'
   return '暫時無法載入單據'
 })
 const canRetry = computed(() => canView.value && ![401, 403, 404].includes(error.value?.status))
@@ -172,11 +172,11 @@ defineExpose({ open })
         />
       </div>
 
-      <div v-if="loading" class="preview-state" role="status">正在載入單據…</div>
+      <div v-if="loading" class="preview-state loading-hint" role="status">正在載入單據…</div>
       <div v-else-if="error" class="preview-state" role="alert">
         <AppIcon :name="error.status === 403 ? 'info' : 'alert'" :size="24" />
         <strong>{{ errorTitle }}</strong>
-        <p v-if="error.status === 403">請聯絡系統管理員確認檢視權限。</p>
+        <p v-if="error.status === 403">請聯絡系統管理員確認查看權限。</p>
         <p v-else-if="canRetry">{{ error.message || '請稍後重新載入。' }}</p>
         <el-button v-if="canRetry" @click="loadDocument">重新載入</el-button>
       </div>
@@ -305,8 +305,8 @@ defineExpose({ open })
                   <th scope="col">單位</th>
                   <th scope="col" class="quantity">實收</th>
                   <th scope="col" class="quantity">合格</th>
-                  <th scope="col" class="quantity">破損</th>
-                  <th scope="col" class="quantity">不符規格</th>
+                  <th scope="col" class="quantity">損壞</th>
+                  <th scope="col" class="quantity">規格不符</th>
                 </tr>
               </thead>
               <tbody>
@@ -337,7 +337,7 @@ defineExpose({ open })
               </tbody>
             </table>
           </div>
-          <p v-else class="empty-lines">這張單據目前沒有明細。</p>
+          <p v-else class="empty-lines">此單據目前沒有明細。</p>
           <p v-if="!isSalesOrder && lines.length" class="quantity-note">
             <AppIcon name="info" :size="15" />數量以採購單位顯示，僅合格數量入庫。
           </p>

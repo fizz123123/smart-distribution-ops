@@ -87,7 +87,7 @@ async function loadMappings(params) {
   }
 }
 
-// 新增對話框的選項：只能選已啟用的客戶與公司料號
+// 新增對話框的選項：僅能選擇已啟用的客戶與公司料號
 const { data: customerPage } = useAsync(() =>
   fetchCustomers({ status: 'ACTIVE', page: 0, size: 100 }),
 )
@@ -153,11 +153,11 @@ function handleSaved(saved, { created, submitted, submitFailure }) {
     return
   }
   if (submitFailure) {
-    notify.error(`${saved.customerItemCode} 已存成草稿，但送審失敗：${submitFailure.message}`)
+    notify.error(`${saved.customerItemCode} 已儲存為草稿，但送審失敗：${submitFailure.message}`)
   } else if (submitted) {
     notify.success(`${saved.customerItemCode} 已建立並送審`)
   } else {
-    notify.success(`${saved.customerItemCode} 已存成草稿`)
+    notify.success(`${saved.customerItemCode} 已儲存為草稿`)
   }
   router.push({ name: 'customerItemMappingDetail', params: { id: saved.id } })
 }

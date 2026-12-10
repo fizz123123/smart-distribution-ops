@@ -155,11 +155,11 @@ const dialogProps = (name) => ({
     :title="`${returnWord}申請`"
     :description="
       isRejectOnly(targetType)
-        ? '駁回後這筆價格作廢，業務需要重新新增價格。'
-        : `退回後「${targetLabel}」會回到建立者手上修改，修改後可以重新送審。`
+        ? '駁回後此價格即作廢，業務須重新新增價格。'
+        : `退回後「${targetLabel}」將交由建立者修改，修改後可重新送審。`
     "
     :confirm-label="`確認${returnWord}`"
-    :placeholder="isRejectOnly(targetType) ? '請說明駁回原因' : '請說明需要修改的地方'"
+    :placeholder="isRejectOnly(targetType) ? '請說明駁回原因' : '請說明需要修改的內容'"
     danger
     :is-submitting="isSubmitting"
     :error="commandError"

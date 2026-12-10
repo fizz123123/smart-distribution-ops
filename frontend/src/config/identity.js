@@ -1,5 +1,4 @@
 // 帳號與權限的顯示設定：角色、權限的中文名稱與使用者清單設定。
-import { by } from '@/utils/filters'
 
 // 角色代碼 → 中文（後端 IdentityDataInitializer 的角色清單）
 export const ROLE_LABELS = {
@@ -39,10 +38,20 @@ export const RESOURCE_LABELS = {
   DO_DOCUMENT: '出貨單 PDF',
   RECEIVABLE: '應收',
   PAYMENT: '收款',
+  STANDARD_PRICE: '標準售價',
+  // 分析與 AI：名稱同選單與頁面
+  DASHBOARD: '營運分析', // DASHBOARD_VIEW_ALL：營運分析全部分頁，含營運總覽
+  ANALYTICS_SALES: '業績分析',
+  ANALYTICS_SHORTAGE: '缺貨分析',
+  ANALYTICS_RECEIVABLE: '應收分析',
+  AI_SUMMARY: '營運摘要',
+  AI_ASSISTANT: '營運助理',
 }
 
 export const ACTION_LABELS = {
   VIEW: '查看',
+  // 查看全部：業績分析看全部業務（沒有時只看自己負責的）、營運摘要看所有人產生的
+  VIEW_ALL: '查看全部',
   CREATE: '建立',
   UPDATE: '修改',
   SUBMIT: '送審',
@@ -57,6 +66,8 @@ export const ACTION_LABELS = {
   VOID: '作廢',
   CONFIRM: '確認',
   INVOICE_CORRECT: '更正發票',
+  GENERATE: '產生', // AI_SUMMARY_GENERATE
+  USE: '使用', // AI_ASSISTANT_USE
 }
 
 // 有效權限表的欄標題較窄，只在這裡用短名稱；權限名稱（清單、送出視窗）仍用完整名稱
@@ -79,24 +90,20 @@ export const toUserRow = (u) => ({
 
 export const usersList = {
   title: '使用者與權限',
-  description: '管理帳號、角色與個別額外授權；任何人都不能修改自己的帳號與授權。',
-  searchPlaceholder: '姓名、Email 或角色',
   primaryAction: '新增使用者',
   statusMap: 'user',
+  // 後端分頁：GET /users 只能翻頁與排序，沒有搜尋和狀態篩選，所以不放搜尋框和分頁籤
+  paged: true,
+  noSearch: true,
   // 新版面（ListPage 的 config.modern）：底線分頁籤、表格在卡片裡捲動
   modern: true,
   keepPaginationVisible: true,
   minTableWidth: '900px',
-  tabs: [
-    { label: '全部' },
-    { label: '啟用', filter: by('status', 'ACTIVE') },
-    { label: '待啟用', filter: by('status', 'PENDING') },
-    { label: '停用', filter: by('status', 'DISABLED') },
-  ],
+  tabs: [],
   columns: [
     { key: 'name', label: '姓名', type: 'doc', sub: 'email', width: '40%' },
     { key: 'roleText', label: '角色', type: 'text' },
-    { key: 'status', label: '狀態', type: 'status' },
+    { key: 'status', label: '狀態', type: 'status', width: '110px' },
   ],
   rowLink: (row) => ({ name: 'userDetail', params: { id: row.id } }),
 }
@@ -117,7 +124,7 @@ export function grantStatus(grant, now = new Date()) {
   return GRANT_STATUS.ACTIVE
 }
 
-// 角色本來就有的權限＝有效權限扣掉目前生效中的個別授權
+// 角色既有權限的權限＝有效權限扣掉目前生效中的個別授權
 export function roleOwnedCodes(user) {
   const granted = new Set(
     user.permissionGrants
@@ -128,7 +135,7 @@ export function roleOwnedCodes(user) {
 }
 
 // 有效權限表：列＝資料（資源），欄＝動作。每一格是一個權限，種類：
-//   role：角色本來就有（深藍勾，不能改）
+//   role：角色既有權限（深藍勾，不能改）
 //   grant：個別額外授權，生效中（綠勾）
 //   open：可以個別授權、目前沒有
 //   locked：系統有這個權限，但不能個別授權（帳號管理權限），也沒有擁有

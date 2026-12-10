@@ -15,8 +15,6 @@ export const toDeliveryOrderRow = (deliveryOrder) => ({
 // 排序交給後端；不能依 SO 編號或客戶排（出貨單只存銷售單 id）
 export const deliveryOrdersList = {
   title: '出貨單',
-  description:
-    '業務從已核准的銷售單通知出貨；倉管揀貨、產生三聯出貨單，交給司機時出貨過帳。不含價格。',
   searchPlaceholder: 'DO 編號',
   statusMap: 'do',
   paged: true,
@@ -31,18 +29,21 @@ export const deliveryOrdersList = {
     { label: '已出貨', status: 'POSTED', groupStart: true },
     { label: '已作廢', status: 'VOIDED' },
   ],
+  // 點欄位標題排序，交給後端
+  sortPlacement: 'header',
   sortFields: [
-    { label: '預計出貨日', key: 'plannedShipmentDate', asc: '早→晚', desc: '晚→早' },
-    { label: 'DO 編號', key: 'doNumber', asc: '舊→新', desc: '新→舊' },
-    { label: '實際出貨日', key: 'actualShipmentDate', asc: '早→晚', desc: '晚→早' },
+    { key: 'doNumber', label: 'DO 編號' },
+    { key: 'plannedText', label: '預計出貨日', apiKey: 'plannedShipmentDate' },
+    { key: 'actualText', label: '實際出貨日', apiKey: 'actualShipmentDate' },
   ],
-  defaultSort: { key: 'plannedShipmentDate', direction: 'asc' }, // 最急的排最前面
+  defaultSort: { key: 'plannedText', direction: 'asc' }, // 最急的排最前面
   columns: [
     { key: 'doNumber', label: 'DO 編號', type: 'doc', width: '160px' },
     { key: 'soNumber', label: 'SO 編號', type: 'mono', width: '150px' },
+    // 除了兩個編號，其他欄平均分配剩下的寬度，客戶稍寬一點，避免某一欄特別空
     { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '24%' },
-    { key: 'plannedText', label: '預計出貨日', type: 'mono', width: '130px' },
-    { key: 'actualText', label: '實際出貨日', type: 'mono', width: '130px' },
+    { key: 'plannedText', label: '預計出貨日', type: 'mono' },
+    { key: 'actualText', label: '實際出貨日', type: 'mono' },
     { key: 'creatorText', label: '通知人', type: 'text' },
     { key: 'status', label: '狀態', type: 'status', width: '110px' },
   ],
@@ -86,7 +87,7 @@ export function deliveryOrderSteps(deliveryOrder) {
         ? { label: '已作廢', state: 'bad', time: deliveryOrder.voidance?.at }
         : { state: 'off' }
       : status === 'READY'
-        ? { state: 'current', note: '貨交給司機時過帳' }
+        ? { state: 'current', note: '貨物交付司機時過帳' }
         : { state: 'todo' }
   return [
     { key: 'create', label: '通知出貨', state: 'done', time: deliveryOrder.createdAt },

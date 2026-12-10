@@ -11,12 +11,12 @@
         <span class="logo-mark mono">TR</span>
         <span>THERMAL<em>ROLL</em></span>
       </div>
-      <p class="headline">保溫與防蝕材料<br />經銷營運系統</p>
-      <p class="lead">客戶、訂單、採購、庫存、出貨與應收，<br />在同一套系統裡追蹤到底。</p>
+      <p class="headline">智慧營運系統</p>
+      <p class="lead">整合客戶、訂單、採購、庫存、出貨與應收，<br />營運資訊一目了然。</p>
       <ul class="points">
-        <li><span class="dot" aria-hidden="true"></span>主管核准後才預留庫存</li>
-        <li><span class="dot" aria-hidden="true"></span>缺料自動標示，一鍵轉採購</li>
-        <li><span class="dot" aria-hidden="true"></span>出貨過帳即建立應收</li>
+        <li><span class="dot" aria-hidden="true"></span>客戶料號與價格集中記錄，接單更有依據</li>
+        <li><span class="dot" aria-hidden="true"></span>訂單核准後自動預留庫存，缺料即時掌握</li>
+        <li><span class="dot" aria-hidden="true"></span>出貨過帳後自動建立應收，帳款不遺漏</li>
       </ul>
     </section>
 

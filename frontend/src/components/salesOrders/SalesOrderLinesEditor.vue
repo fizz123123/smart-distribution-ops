@@ -41,7 +41,7 @@ const pricePlaceholder = (row) => {
   const result = props.priceOf(row)
   if (!result) return '—'
   if (result.status === 'loading') return '查詢中…'
-  return result.status === 'error' ? '查不到' : '無價格'
+  return result.status === 'error' ? '查詢失敗' : '無價格'
 }
 // 小計只是填單時的參考，實際金額以後端存檔後回傳的為準
 const lineAmount = (row) => {
@@ -147,10 +147,10 @@ const remove = (index) => rows.value.splice(index, 1)
           v-model="row.requestedDeliveryDate"
           type="date"
           value-format="YYYY-MM-DD"
-          :placeholder="headerDeliveryDate || '沿用表頭'"
+          :placeholder="headerDeliveryDate || '沿用訂單交期'"
           class="fill date-input"
           :disabled="disabled"
-          :aria-label="`第 ${index + 1} 行交期，不填就沿用表頭的要求交期`"
+          :aria-label="`第 ${index + 1} 行交期，未填寫時沿用訂單的要求交期`"
         />
         <span class="num mono">{{
           lineAmount(row) == null ? '—' : formatMoney(lineAmount(row))
@@ -168,19 +168,19 @@ const remove = (index) => rows.value.splice(index, 1)
       <!-- 每一行下面說明這個單價是哪一種價格、能不能改 -->
       <template v-if="priceOf(row)">
         <p v-if="priceOf(row).status === 'error'" class="row-hint" role="alert">
-          查不到價格：{{ priceOf(row).error.message }}
+          查無價格：{{ priceOf(row).error.message }}
         </p>
         <p
           v-else-if="priceOf(row).status === 'ready' && !currentOf(row)"
           class="row-hint"
           role="alert"
         >
-          訂單日期當天沒有有效價格，可以先存草稿；送審前請先到「客戶料號與價格」新增價格並經主管覆核。
+          訂單日期當天沒有有效價格，可先儲存為草稿；送審前請至「客戶料號與價格」新增價格並經主管覆核。
         </p>
         <p v-else-if="currentOf(row)" class="row-note">
           {{ PRICE_SOURCE_LABELS[currentOf(row).source] ?? currentOf(row).source }}
           <span class="mono">{{ formatMoney(listPriceOf(row)) }}</span
-          >・{{ canEditPrice(row) ? '可以往上調整，不能低於這個價格' : '不能修改' }}
+          >・{{ canEditPrice(row) ? '可向上調整，不得低於此價格' : '無法修改' }}
         </p>
       </template>
     </div>
@@ -220,14 +220,14 @@ const remove = (index) => rows.value.splice(index, 1)
 
 .row-hint {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--danger);
 }
 
 .row-note {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -242,10 +242,12 @@ const remove = (index) => rows.value.splice(index, 1)
   text-align: right;
 }
 
+/* 明細欄位標題：字級與粗細同表格標題列 */
 .row.head {
   margin-bottom: 4px;
-  font-size: 12px;
-  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
 }
 
 .num {
@@ -274,7 +276,7 @@ const remove = (index) => rows.value.splice(index, 1)
   padding: 0 6px;
   border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--success) 12%, transparent);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   line-height: 18px;
   color: var(--success);

@@ -137,7 +137,9 @@ async function confirmVoid(reason) {
 
         <p class="head-note">
           {{
-            isVoided ? '收款單已作廢，以下沖銷已失效，應收的未收餘額已恢復' : '這張收款單沖銷的應收'
+            isVoided
+              ? '收款單已作廢，以下沖銷已失效，應收帳款的未收餘額已恢復'
+              : '此收款單沖銷的應收帳款'
           }}
         </p>
         <div class="sheet-wrap">
@@ -178,15 +180,17 @@ async function confirmVoid(reason) {
       </section>
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 
   <ReasonDialog
     v-model:open="isVoidOpen"
     :title="`作廢 ${payment?.paymentNumber ?? ''}`"
-    :description="`作廢後，這張收款單沖銷的 ${receivableNumbers} 會恢復未收餘額，不能復原。`"
+    :description="`作廢後，此收款單沖銷的 ${receivableNumbers} 將恢復未收餘額，且無法復原。`"
     confirm-label="確認作廢"
-    placeholder="請說明為什麼要作廢，例如金額登錄錯誤"
+    placeholder="請說明作廢原因，例如：金額登錄錯誤"
     danger
     :is-submitting="isSubmitting"
     :error="commandError"
@@ -198,7 +202,7 @@ async function confirmVoid(reason) {
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 

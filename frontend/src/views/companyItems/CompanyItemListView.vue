@@ -89,13 +89,13 @@ function handleConfirm(name, reason) {
 // 新增成功後直接進入詳情頁
 function handleSaved(saved, { submitted, conversionFailure, submitFailure }) {
   if (conversionFailure) {
-    notify.error('商品已建立，但單位換算沒有存成功，請再設定一次')
+    notify.error('商品已建立，但單位換算未能儲存，請重新設定')
   } else if (submitFailure) {
-    notify.error(`${saved.itemCode} 已存成草稿，但送審失敗：${submitFailure.message}`)
+    notify.error(`${saved.itemCode} 已儲存為草稿，但送審失敗：${submitFailure.message}`)
   } else if (submitted) {
     notify.success(`${saved.itemCode} 已建立並送審`)
   } else {
-    notify.success(`${saved.itemCode} 已存成草稿`)
+    notify.success(`${saved.itemCode} 已儲存為草稿`)
   }
   router.push({ name: 'companyItemDetail', params: { id: saved.id } })
 }

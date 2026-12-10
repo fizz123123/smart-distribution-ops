@@ -221,7 +221,7 @@ const amountOf = (r, key) => (r.money ? formatMoney(r[key]) : formatNumber(r[key
           />
         </div>
         <p class="ana-footnote">
-          準時率用最近六個月結束的採購明細計算，短收結案算不準時。平均採購週期只算收齊的明細。
+          準時率用最近六個月結束的採購明細計算，短收結案視為未準時；平均採購週期僅計算已收齊的明細。
         </p>
         <RouterLink
           v-if="authStore.hasPermission('SUPPLIER_VIEW')"
@@ -272,13 +272,13 @@ const amountOf = (r, key) => (r.money ? formatMoney(r[key]) : formatNumber(r[key
           </div>
         </dl>
         <section class="ana-following-section">
-          <h3>近期交易證據</h3>
+          <h3>近期交易紀錄</h3>
           <p class="ana-footnote period-note">
             本期 {{ rangeText(period) }}／前期 {{ dateText(period?.previousFrom) }}～{{
               dateText(period?.previousTo)
             }}
           </p>
-          <AnalyticsTable :rows="evidence" :columns="EVIDENCE_COLUMNS" label="近期交易證據">
+          <AnalyticsTable :rows="evidence" :columns="EVIDENCE_COLUMNS" label="近期交易紀錄">
             <template #current="{ row: r }"
               ><span class="mono">{{ amountOf(r, 'current') }}</span></template
             >
@@ -290,7 +290,7 @@ const amountOf = (r, key) => (r.money ? formatMoney(r[key]) : formatNumber(r[key
           <p class="ana-footnote">
             目前缺料明細 {{ row.evidence.shortageLineCount }} 筆・本期核准取消
             {{ row.evidence.cancellationCount }} 張・本期延遲出貨
-            {{ row.evidence.lateShipmentLineCount }} 筆。這些只是參考，不會改變風險等級。
+            {{ row.evidence.lateShipmentLineCount }} 筆。以上僅供參考，不影響風險等級。
           </p>
           <button
             type="button"

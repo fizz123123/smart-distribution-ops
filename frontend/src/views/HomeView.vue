@@ -1,91 +1,104 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import AppIcon from '@/components/AppIcon.vue'
-import WorkbenchCalendar from '@/components/workbench/WorkbenchCalendar.vue'
 import WorkbenchRow from '@/components/workbench/WorkbenchRow.vue'
-import { addDays, buildWorkbench, dateLabel, workbenchSources } from '@/config/workbench'
+import { buildWorkbench, dateLabel, workbenchPanels, workbenchSources } from '@/config/workbench'
 import { useAuthStore } from '@/stores/auth'
 import { todayDate } from '@/utils/format'
 
 // 我的工作台（HOME-01）：所有人登入後的第一頁。
-// 左邊是依權限組出的工作區塊（待核准、待辦、追蹤、收貨、出貨、應收），右邊是月曆、當日與未來 7 天的事件。
-// 資料來源與每一列怎麼顯示見 config/workbench.js；每個來源只查第一頁，完整資料從區塊底部連到清單。
+// 左邊是「待辦事項」：還沒完成的事都在這裡，用狀態標籤分開（待核准、待修正、草稿、送審中……），
+// 右邊是「追蹤事項」：近期事項（未來一週的交貨、到貨、出貨、收款期限，天數見 UPCOMING_DAYS）與依角色的清單
+// （業務：訂單進度；採購：近期收貨）。各角色看到什麼見 config/workbench.js。
 const authStore = useAuthStore()
 
 const today = ref(todayDate())
-const selected = ref(today.value)
-const month = ref(today.value.slice(0, 7))
-const mobileView = ref('work') // 窄螢幕：工作清單或日曆與事件
+const mobileView = ref('work') // 窄螢幕：待辦事項或追蹤事項
 
 const sources = computed(() => workbenchSources(authStore.hasPermission, authStore.canApprove))
+const panels = computed(() => workbenchPanels(authStore.hasPermission))
 const results = ref({})
 const errors = ref([])
 const isLoading = ref(true)
 
-const work = computed(() => buildWorkbench(sources.value, results.value, today.value))
-const selectedEvents = computed(() => work.value.events.filter((e) => e.date === selected.value))
-const upcoming = computed(() =>
-  work.value.events.filter((e) => e.date > today.value && e.date <= addDays(today.value, 7)),
+const work = computed(() => buildWorkbench(sources.value, panels.value, results.value, today.value))
+// 右邊追蹤事項：多張清單時用標籤切換，預設第一張
+// 有日期事件的角色才有「近期事項」（營運主管只有待核准，就沒有）
+const DATED_TABS = [
+  'delivery',
+  'arrival',
+  'receiving',
+  'picking',
+  'shipping',
+  'confirming',
+  'collection',
+]
+const hasUpcoming = computed(() => sources.value.some((s) => DATED_TABS.includes(s.tab)))
+// 近期事項：依日期分組，每組一個日期標題
+const upcomingPanel = computed(() => {
+  const groups = new Map()
+  for (const e of work.value.upcoming) {
+    if (!groups.has(e.date)) groups.set(e.date, [])
+    groups.get(e.date).push(e)
+  }
+  return {
+    key: 'upcoming',
+    title: '近期事項',
+    note: '未來一週的交貨、到貨、出貨及收款事項',
+    upcoming: true,
+    rows: work.value.upcoming,
+    groups: [...groups.entries()].map(([date, rows]) => ({
+      date,
+      label: `${date === today.value ? '今日・' : ''}${dateLabel(date)}`,
+      rows,
+    })),
+  }
+})
+const sidePanels = computed(() => [
+  ...(hasUpcoming.value ? [upcomingPanel.value] : []),
+  ...work.value.panels,
+])
+const activePanel = ref('')
+const currentPanel = computed(
+  () => sidePanels.value.find((p) => p.key === activePanel.value) ?? sidePanels.value[0],
 )
-const upcomingDays = computed(() => [...new Set(upcoming.value.map((e) => e.date))])
+
+// 標籤：預設「全部」；重新載入後選中的標籤沒資料了，就回到全部
+// 只有一種狀態時（例如營運主管只有待核准），「全部」和那個標籤內容一樣，不顯示「全部」
+const activeTab = ref('all')
+const hasAllTab = computed(() => work.value.tabs.length > 1)
+const currentTab = computed(() => (hasAllTab.value ? activeTab.value : work.value.tabs[0]?.id))
+const allRows = computed(() => work.value.tabs.flatMap((tab) => tab.rows))
+const visibleRows = computed(() =>
+  currentTab.value === 'all'
+    ? allRows.value
+    : (work.value.tabs.find((tab) => tab.id === currentTab.value)?.rows ?? []),
+)
 
 // 各來源一起查；有的失敗時其他照常顯示，失敗的列在上方
 async function load() {
   isLoading.value = true
   errors.value = []
-  const outcomes = await Promise.allSettled(sources.value.map((s) => s.load()))
+  // 近期清單裡有自己查資料的（load）才一起查；用待辦資料組成的不用另外查
+  const all = [...sources.value, ...panels.value.filter((p) => p.load)]
+  const outcomes = await Promise.allSettled(all.map((s) => s.load()))
   const next = {}
   outcomes.forEach((outcome, i) => {
-    const source = sources.value[i]
+    const source = all[i]
     if (outcome.status === 'fulfilled') next[source.key] = outcome.value
     else
-      errors.value.push({ key: source.key, label: source.label, message: outcome.reason?.message })
+      errors.value.push({
+        key: source.key,
+        label: source.label ?? source.title,
+        message: outcome.reason?.message,
+      })
   })
   results.value = next
-  isLoading.value = false
-  await nextTick()
-  updateActive()
-}
-
-function selectDate(date) {
-  selected.value = date
-  month.value = date.slice(0, 7)
-}
-
-function selectMonth(value) {
-  month.value = value
-  selected.value = `${value}-01`
-}
-
-// ---- 區塊跳轉：捲動時標出目前看到哪一塊 ----
-const workPane = ref(null)
-const activeSection = ref('')
-
-function updateActive() {
-  const pane = workPane.value
-  if (!pane) return
-  const nodes = [...pane.querySelectorAll('[data-section]')]
-  const top = pane.getBoundingClientRect().top
-  let chosen = nodes[0]
-  for (const node of nodes) if (node.getBoundingClientRect().top <= top + 40) chosen = node
-  const scrollable = pane.scrollHeight > pane.clientHeight + 3
-  if (scrollable && pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 3) {
-    chosen = nodes.at(-1)
+  if (activeTab.value !== 'all' && !work.value.tabs.some((t) => t.id === activeTab.value)) {
+    activeTab.value = 'all'
   }
-  activeSection.value = chosen?.dataset.section ?? ''
-}
-
-async function jump(id) {
-  mobileView.value = 'work'
-  await nextTick()
-  const pane = workPane.value
-  const section = pane?.querySelector(`[data-section="${id}"]`)
-  if (!section) return
-  pane.scrollTop += section.getBoundingClientRect().top - pane.getBoundingClientRect().top - 16
-  section.querySelector('h2')?.focus({ preventScroll: true })
-  activeSection.value = id
+  isLoading.value = false
 }
 
 // 頁面一直開著時，跨過午夜要換成新的今天
@@ -106,7 +119,7 @@ onBeforeUnmount(() => clearInterval(timer))
 
     <section v-if="errors.length" class="load-error" role="alert">
       <div>
-        <strong>部分資料沒有載入，工作與事件可能不完整。</strong>
+        <strong>部分資料未能載入，待辦與追蹤事項可能不完整。</strong>
         <p v-for="e in errors" :key="e.key">{{ e.label }}：{{ e.message }}</p>
       </div>
       <button type="button" class="btn" @click="load">重新載入</button>
@@ -114,123 +127,135 @@ onBeforeUnmount(() => clearInterval(timer))
 
     <div class="mobile-tabs" role="group" aria-label="工作台檢視">
       <button type="button" :aria-pressed="mobileView === 'work'" @click="mobileView = 'work'">
-        工作清單
+        待辦事項
       </button>
       <button
+        v-if="sidePanels.length"
         type="button"
-        :aria-pressed="mobileView === 'calendar'"
-        @click="mobileView = 'calendar'"
+        :aria-pressed="mobileView === 'tracking'"
+        @click="mobileView = 'tracking'"
       >
-        日曆與事件
+        追蹤事項
       </button>
     </div>
 
-    <div class="body" :data-view="mobileView" :aria-busy="isLoading">
-      <div class="center">
-        <nav class="section-nav" aria-label="工作區塊跳轉">
-          <button
-            v-for="section in work.sections"
-            :key="section.id"
-            type="button"
-            :aria-current="activeSection === section.id ? 'true' : undefined"
-            @click="jump(section.id)"
-          >
-            {{ section.title }} <span class="mono">{{ section.total }}</span>
-          </button>
-        </nav>
-        <div
-          ref="workPane"
-          class="work-scroll"
-          tabindex="0"
-          role="region"
-          aria-label="工作清單，可上下捲動"
-          @scroll.passive="updateActive"
-        >
-          <p v-if="isLoading" class="empty" role="status">正在載入工作與事件…</p>
-          <div v-else-if="!work.sections.length" class="empty">
-            <h2>{{ errors.length ? '資料沒有完整載入' : '目前沒有待處理的工作' }}</h2>
-            <p>
-              {{
-                errors.length
-                  ? '請重新載入查看工作清單。'
-                  : sources.length
-                    ? '有新的待辦或排定事件時，會顯示在這裡。'
-                    : '目前帳號沒有可以查看的營運工作。'
-              }}
+    <div
+      class="body"
+      :class="{ 'no-side': !sidePanels.length }"
+      :data-view="mobileView"
+      :aria-busy="isLoading"
+    >
+      <!-- 白底卡片固定填滿左欄高度，不會因為筆數多寡忽長忽短；清單在卡片裡捲動 -->
+      <div class="work-column">
+        <div v-if="!isLoading && !sources.length" class="card empty">
+          <h2>此帳號目前沒有待辦工作</h2>
+          <p>此帳號沒有待處理的單據。</p>
+        </div>
+        <!-- 標題同右邊的追蹤事項：圖示＋標題，下面接狀態標籤 -->
+        <section v-else class="card section" aria-labelledby="workbench-todo-title">
+          <header>
+            <AppIcon name="check" :size="19" />
+            <h2 id="workbench-todo-title">待辦事項</h2>
+          </header>
+          <!-- 標籤樣式同清單頁（ListPage 的 modern）：底線分頁籤，後面的筆數用小方塊 -->
+          <nav v-if="work.tabs.length" class="tabs" aria-label="依狀態篩選待辦事項">
+            <button
+              v-if="hasAllTab"
+              type="button"
+              class="tab all"
+              :aria-pressed="currentTab === 'all'"
+              @click="activeTab = 'all'"
+            >
+              全部<span class="tab-count">{{ allRows.length }}</span>
+            </button>
+            <button
+              v-for="tab in work.tabs"
+              :key="tab.id"
+              type="button"
+              class="tab"
+              :class="tab.id"
+              :aria-pressed="currentTab === tab.id"
+              @click="activeTab = tab.id"
+            >
+              {{ tab.label }}<span class="tab-count">{{ tab.rows.length }}</span>
+            </button>
+          </nav>
+          <div class="list-scroll" tabindex="0" role="region" aria-label="待辦事項，可上下捲動">
+            <p v-if="isLoading" class="section-empty loading-hint" role="status">
+              正在載入待辦與追蹤事項…
             </p>
-          </div>
-          <section
-            v-for="section in work.sections"
-            :key="section.id"
-            class="card section"
-            :data-section="section.id"
-            :aria-labelledby="`wb-${section.id}`"
-          >
-            <header>
-              <AppIcon :name="section.icon" :size="20" />
-              <h2 :id="`wb-${section.id}`" tabindex="-1">{{ section.title }}</h2>
-              <span class="count mono">{{ section.total }}</span>
-            </header>
-            <ul class="list">
-              <li v-for="item in section.rows" :key="item.key">
+            <ul v-else-if="visibleRows.length" class="list">
+              <li v-for="item in visibleRows" :key="item.key">
                 <WorkbenchRow :item="item" />
               </li>
             </ul>
-            <footer>
-              <span>顯示 {{ section.rows.length }} 筆，共 {{ section.total }} 筆</span>
-              <RouterLink v-if="section.to" :to="section.to" class="all-link">
-                查看全部<AppIcon name="chevronRight" :size="14" />
-              </RouterLink>
-            </footer>
-          </section>
-        </div>
+            <p v-else class="section-empty">
+              {{ errors.length ? '資料未完整載入，請重新載入。' : '目前沒有待辦事項。' }}
+            </p>
+          </div>
+          <!-- 底部一列同清單頁的分頁列：灰線＋筆數；沒有分頁，清單在上面往下捲 -->
+          <footer v-if="!isLoading" class="list-foot">共 {{ visibleRows.length }} 筆</footer>
+        </section>
       </div>
 
-      <aside class="agenda" aria-label="日曆與事件">
-        <WorkbenchCalendar
-          :month="month"
-          :selected="selected"
-          :today="today"
-          :events="work.events"
-          @select="selectDate"
-          @month="selectMonth"
-        />
-        <section class="card agenda-section" aria-labelledby="wb-selected-title">
+      <!-- 追蹤事項：一張卡撐滿右欄；近期事項＋角色的清單（訂單進度、近期收貨），
+           只有一張時不顯示標籤，有好幾張時用標籤切換 -->
+      <aside v-if="sidePanels.length" class="agenda" aria-labelledby="workbench-tracking-title">
+        <section v-if="currentPanel" class="card agenda-section">
           <header>
             <AppIcon name="list" :size="19" />
-            <h2 id="wb-selected-title">當日事件</h2>
-            <span v-if="!isLoading" class="count mono">{{ selectedEvents.length }}</span>
+            <h2 id="workbench-tracking-title">追蹤事項</h2>
+            <span v-if="!isLoading && sidePanels.length === 1" class="count mono">{{
+              currentPanel.rows.length
+            }}</span>
           </header>
-          <p class="period">{{ selected === today ? '今天・' : '' }}{{ dateLabel(selected) }}</p>
-          <p v-if="isLoading" class="agenda-empty">載入中…</p>
-          <ul v-else-if="selectedEvents.length" class="event-list">
-            <li v-for="item in selectedEvents" :key="item.key">
-              <WorkbenchRow :item="item" event />
-            </li>
-          </ul>
-          <p v-else class="agenda-empty">這一天沒有排定的事件。</p>
+          <nav v-if="sidePanels.length > 1" class="panel-tabs" aria-label="切換追蹤事項">
+            <button
+              v-for="panel in sidePanels"
+              :key="panel.key"
+              type="button"
+              class="panel-tab"
+              :aria-pressed="currentPanel.key === panel.key"
+              @click="activePanel = panel.key"
+            >
+              {{ panel.title
+              }}<span v-if="!isLoading" class="tab-count">{{ panel.rows.length }}</span>
+            </button>
+          </nav>
+          <p class="period">{{ currentPanel.note }}</p>
+          <div class="agenda-scroll" tabindex="0" role="region" aria-label="追蹤事項，可上下捲動">
+            <p v-if="isLoading" class="agenda-empty loading-hint">載入中…</p>
+            <!-- 近期事項：依日期分組 -->
+            <template v-else-if="currentPanel.upcoming && currentPanel.rows.length">
+              <div v-for="group in currentPanel.groups" :key="group.date" class="day-group">
+                <h3 class="day-head">
+                  {{ group.label }}<span class="tab-count">{{ group.rows.length }}</span>
+                </h3>
+                <ul class="event-list">
+                  <li v-for="item in group.rows" :key="item.key">
+                    <WorkbenchRow :item="item" event />
+                  </li>
+                </ul>
+              </div>
+            </template>
+            <ul v-else-if="currentPanel.rows.length" class="event-list">
+              <li v-for="item in currentPanel.rows" :key="item.key">
+                <WorkbenchRow
+                  :item="item"
+                  :compact="!currentPanel.orders"
+                  :order="currentPanel.orders"
+                />
+              </li>
+            </ul>
+            <p v-else class="agenda-empty">
+              {{
+                currentPanel.upcoming
+                  ? '未來一週無排定事項；逾期事項請至待辦事項查看。'
+                  : '目前無資料。'
+              }}
+            </p>
+          </div>
         </section>
-        <section class="card agenda-section" aria-labelledby="wb-upcoming-title">
-          <header>
-            <AppIcon name="clock" :size="19" />
-            <h2 id="wb-upcoming-title">即將到來</h2>
-            <span v-if="!isLoading" class="count mono">{{ upcoming.length }}</span>
-          </header>
-          <p class="period">明天起 7 天</p>
-          <p v-if="isLoading" class="agenda-empty">載入中…</p>
-          <template v-else>
-            <div v-for="day in upcomingDays" :key="day" class="upcoming-day">
-              <h3>{{ dateLabel(day) }}</h3>
-              <ul class="event-list">
-                <li v-for="item in upcoming.filter((e) => e.date === day)" :key="item.key">
-                  <WorkbenchRow :item="item" event />
-                </li>
-              </ul>
-            </div>
-            <p v-if="!upcoming.length" class="agenda-empty">接下來 7 天沒有排定的事件。</p>
-          </template>
-        </section>
-        <p class="note">日曆只列各區塊目前顯示的單據；完整資料請看各清單。</p>
       </aside>
     </div>
   </div>
@@ -255,13 +280,15 @@ onBeforeUnmount(() => clearInterval(timer))
   flex-wrap: wrap;
   gap: 6px 16px;
   min-height: var(--bar-h);
-  margin-bottom: 14px;
+  margin-bottom: var(--gap);
   padding: 4px var(--tools-w) 0 4px;
 }
 
+/* 大標：同清單頁（ListPage）的大小與粗細 */
 .page-head h1 {
-  font-size: 22px;
-  font-weight: 600;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
   line-height: 1.5;
   color: var(--accent-strong);
 }
@@ -299,61 +326,55 @@ onBeforeUnmount(() => clearInterval(timer))
 .body {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) 350px;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: var(--gap);
   min-height: 0;
 }
 
-.center {
+/* 沒有角色清單（例如營運主管）：中間撐滿 */
+.body.no-side {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.work-column {
   display: flex;
   flex-direction: column;
+  gap: 14px;
   min-width: 0;
   min-height: 0;
+  /* 卡片底部切齊側邊選單的底部，不另外留白 */
+  overflow-y: auto;
 }
 
-.section-nav {
+/* 卡片撐滿左欄，標題與標籤固定，清單在裡面捲動 */
+.section {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 320px;
+}
+
+.section > header,
+.tabs {
+  flex: none;
+}
+
+.list-foot {
   display: flex;
   flex: none;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0 2px 10px;
-  overflow: auto;
-  border-bottom: 1px solid var(--line);
-  white-space: nowrap;
-}
-
-.section-nav button {
-  flex: none;
-  padding: 8px 11px;
-  border: 0;
-  border-radius: var(--r-xs);
-  background: transparent;
+  align-items: center;
+  min-height: 57px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
   font-size: 13px;
-  font-weight: 500;
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 
-.section-nav button[aria-current='true'] {
-  background: var(--accent-soft);
-  font-weight: 600;
-  color: var(--accent-strong);
-}
-
-.section-nav button span {
-  margin-left: 4px;
-  font-size: 12px;
-}
-
-.work-scroll {
+.list-scroll {
   flex: 1;
   min-height: 0;
-  padding: 18px 8px 18px 0;
   overflow: auto;
   overscroll-behavior: contain;
-}
-
-.section + .section {
-  margin-top: 20px;
 }
 
 .section > header,
@@ -364,21 +385,16 @@ onBeforeUnmount(() => clearInterval(timer))
   color: var(--accent-strong);
 }
 
+/* 待辦事項的標題：和右邊追蹤事項的標題對齊，下面直接接標籤列 */
 .section > header {
-  min-height: 64px;
-  padding: 16px 18px;
-  border-bottom: 1px solid var(--line-soft);
+  padding: 16px 20px 0;
 }
 
 .section h2,
 .agenda-section h2 {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1.5;
-}
-
-.agenda-section h2 {
-  font-size: 17px;
 }
 
 .count {
@@ -392,39 +408,95 @@ onBeforeUnmount(() => clearInterval(timer))
   color: var(--due);
 }
 
+/* 底線分頁籤，同清單頁 */
+.tabs {
+  display: flex;
+  gap: 26px;
+  min-width: 0;
+  padding: 0 20px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.tab {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 0 11px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+
+.tab:hover {
+  color: var(--accent-strong);
+}
+
+.tab[aria-pressed='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--accent-strong);
+}
+
+/* 筆數小方塊；待核准、送審中用橘色，待修正用紅色，同清單頁的狀態色 */
+.tab-count {
+  min-width: 24px;
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  background: var(--accent-soft);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+/* 「全部」與狀態類的分頁籤：顏色同清單頁、同狀態標籤（全部灰、待核准與送審中琥珀、待修正紅、草稿草稿藍）；
+   職務類的分頁籤（待交貨、待採購…）之後另外定職務色 */
+.tab.all .tab-count {
+  background: #eef1f3;
+  color: #5f7482;
+}
+
+.tab:is(.approvals, .submitted) .tab-count {
+  background: var(--warning-soft);
+  color: var(--warning);
+}
+
+.tab.draft .tab-count {
+  background: #e8eff7;
+  color: #3b6a9a;
+}
+
+.tab.returned .tab-count {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
 .list {
   margin: 0;
   padding: 0 12px;
   list-style: none;
 }
 
-.list > li + li,
+/* 每一列下面都有灰線，只有一筆時也一樣（同清單頁） */
+.list > li {
+  border-bottom: 1px solid var(--line-soft);
+}
+
 .event-list > li + li {
   border-top: 1px solid var(--line-soft);
 }
 
-.section > footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 18px;
-  border-top: 1px solid var(--line-soft);
-  font-size: 12px;
+.section-empty {
+  padding: 18px 20px;
+  font-size: 13px;
   color: var(--ink-3);
-}
-
-.all-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-weight: 600;
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.all-link:hover {
-  text-decoration: underline;
 }
 
 .empty {
@@ -440,24 +512,86 @@ onBeforeUnmount(() => clearInterval(timer))
   color: var(--ink);
 }
 
+/* 右欄的追蹤事項和左邊的待辦卡片等高：標題、標籤固定，清單在卡片裡捲動 */
 .agenda {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
-  margin-top: 43px;
-  padding-right: 4px;
+}
+
+.agenda-section {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 16px 16px 8px;
+}
+
+.agenda-scroll {
+  flex: 1;
+  min-height: 0;
+  margin-right: -8px;
+  padding-right: 8px;
   overflow: auto;
   overscroll-behavior: contain;
 }
 
-.agenda-section {
-  margin-top: 16px;
-  padding: 16px;
-}
-
 .period {
-  margin: 4px 0 12px;
-  font-size: 12px;
+  flex: none;
+  margin: 6px 0 10px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--ink-3);
+}
+
+/* 追蹤事項有好幾張清單時的標籤，樣式同待辦事項的底線標籤；放不下時橫向捲動 */
+.panel-tabs {
+  display: flex;
+  flex: none;
+  gap: 20px;
+  margin: 8px 0 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line-soft);
+  scrollbar-width: none;
+}
+
+/* 近期事項的日期標題 */
+.day-group + .day-group {
+  margin-top: 14px;
+}
+
+.day-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-strong);
+}
+
+.panel-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  padding: 8px 0 9px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--ink-2);
+}
+
+.panel-tab:hover {
+  color: var(--accent-strong);
+}
+
+.panel-tab[aria-pressed='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--accent-strong);
 }
 
 .event-list {
@@ -470,54 +604,36 @@ onBeforeUnmount(() => clearInterval(timer))
 .agenda-empty {
   padding: 12px 0 4px;
   border-top: 1px solid var(--line-soft);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.8;
   color: var(--ink-3);
 }
 
-.upcoming-day + .upcoming-day {
-  margin-top: 16px;
-}
-
-.upcoming-day h3 {
-  margin-bottom: 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--ink-2);
-}
-
-.note {
-  margin: 12px 4px 4px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--ink-3);
-}
-
 /* 捲軸平常隱藏，滑鼠移到那一塊或鍵盤停在裡面時才淡淡出現 */
-.work-scroll,
-.agenda {
+.list-scroll,
+.agenda-scroll {
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
 }
 
-.work-scroll:is(:hover, :focus-within),
-.agenda:is(:hover, :focus-within) {
+.list-scroll:is(:hover, :focus-within),
+.agenda-scroll:is(:hover, :focus-within) {
   scrollbar-color: var(--control-line) transparent;
 }
 
-.work-scroll::-webkit-scrollbar,
-.agenda::-webkit-scrollbar {
+.list-scroll::-webkit-scrollbar,
+.agenda-scroll::-webkit-scrollbar {
   width: 6px;
 }
 
-.work-scroll::-webkit-scrollbar-thumb,
-.agenda::-webkit-scrollbar-thumb {
+.list-scroll::-webkit-scrollbar-thumb,
+.agenda-scroll::-webkit-scrollbar-thumb {
   border-radius: 3px;
   background: transparent;
 }
 
-.work-scroll:is(:hover, :focus-within)::-webkit-scrollbar-thumb,
-.agenda:is(:hover, :focus-within)::-webkit-scrollbar-thumb {
+.list-scroll:is(:hover, :focus-within)::-webkit-scrollbar-thumb,
+.agenda-scroll:is(:hover, :focus-within)::-webkit-scrollbar-thumb {
   background: var(--control-line);
 }
 
@@ -528,14 +644,14 @@ onBeforeUnmount(() => clearInterval(timer))
 
 @media (min-width: 1700px) {
   .body {
-    grid-template-columns: minmax(0, 1fr) 380px;
+    grid-template-columns: minmax(0, 1fr) 440px;
   }
 }
 
 @media (max-width: 1250px) {
   .body {
     grid-template-columns: minmax(0, 1fr) 320px;
-    gap: 18px;
+    gap: var(--gap);
   }
 
   .list {
@@ -543,7 +659,7 @@ onBeforeUnmount(() => clearInterval(timer))
   }
 }
 
-/* 窄螢幕：工作清單與日曆切換顯示，整頁正常往下捲 */
+/* 窄螢幕：待辦事項與追蹤事項切換顯示，整頁正常往下捲 */
 @media (max-width: 1100px) {
   .workbench {
     height: auto;
@@ -579,16 +695,17 @@ onBeforeUnmount(() => clearInterval(timer))
   }
 
   .body[data-view='work'] .agenda,
-  .body[data-view='calendar'] .center {
+  .body[data-view='tracking'] .work-column {
     display: none;
   }
 
-  .work-scroll,
-  .agenda {
+  .list-scroll,
+  .agenda-scroll {
     overflow: visible;
   }
 
   .agenda {
+    display: block;
     max-width: 600px;
     margin: 0 auto;
   }
@@ -596,12 +713,7 @@ onBeforeUnmount(() => clearInterval(timer))
 
 @media (max-width: 700px) {
   .section > header {
-    min-height: 60px;
-    padding: 14px;
-  }
-
-  .section h2 {
-    font-size: 17px;
+    padding-inline: 14px;
   }
 }
 </style>

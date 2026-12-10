@@ -37,11 +37,11 @@ const formDialog = ref(null)
 const statusNotice = computed(() => {
   switch (supplier.value?.status) {
     case 'DRAFT':
-      return '這是草稿，資料確認後請送審。'
+      return '此為草稿，確認資料後請送審。'
     case 'PENDING_APPROVAL':
-      return '等待採購主管核准。核准前不能修改，核准後才能在採購單中選用。'
+      return '等待採購主管核准。核准前無法修改，核准後即可在採購單中選用。'
     case 'INACTIVE':
-      return '已停用：新採購單不能選用這位供應商，舊採購單與歷史資料都保留。'
+      return '已停用：新採購單無法選用此供應商，既有採購單與歷史資料均保留。'
     default:
       return ''
   }
@@ -255,7 +255,9 @@ function handleSaved(saved) {
       </section>
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 
   <SupplierFormDialog ref="formDialog" @saved="handleSaved" />
@@ -273,7 +275,7 @@ function handleSaved(saved) {
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 

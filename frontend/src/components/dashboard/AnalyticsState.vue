@@ -6,11 +6,13 @@ defineEmits(['retry'])
 </script>
 
 <template>
-  <div v-if="state.loading && !state.data" class="ana-state" role="status">載入中…</div>
+  <div v-if="state.loading && !state.data" class="ana-state loading-hint" role="status">
+    載入中…
+  </div>
   <div v-else-if="state.error" class="ana-state ana-error" role="alert">
     <p>{{ state.error }}</p>
     <button type="button" class="btn" @click="$emit('retry')">重新載入</button>
   </div>
   <slot v-else-if="state.data" />
-  <div v-else class="ana-state">還沒有分析資料</div>
+  <div v-else class="ana-state">尚無分析資料</div>
 </template>

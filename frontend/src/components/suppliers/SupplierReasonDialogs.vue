@@ -21,7 +21,7 @@ const setOpen = (name, open) => (openDialog.value = open ? name : '')
   <ReasonDialog
     :open="isOpen('deactivate')"
     title="停用供應商"
-    :description="`停用後，新採購單不能選用「${supplier?.name ?? ''}」，舊採購單與歷史資料都會保留。之後可以重新啟用。`"
+    :description="`停用後，新採購單將無法選用「${supplier?.name ?? ''}」；既有採購單與歷史資料均會保留，日後可重新啟用。`"
     confirm-label="確認停用"
     danger
     :is-submitting="isSubmitting"
@@ -33,7 +33,7 @@ const setOpen = (name, open) => (openDialog.value = open ? name : '')
   <ReasonDialog
     :open="isOpen('activate')"
     title="重新啟用供應商"
-    description="系統會重新檢查資料是否重複；啟用後新採購單就能選用這位供應商。"
+    description="系統將重新檢查資料是否重複；啟用後，新採購單即可選用此供應商。"
     confirm-label="確認啟用"
     :is-submitting="isSubmitting"
     :error="error"

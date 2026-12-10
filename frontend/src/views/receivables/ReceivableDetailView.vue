@@ -47,10 +47,10 @@ const statusNotice = computed(() =>
 const dueNotice = computed(() => {
   const r = receivable.value
   if (r?.dueStatus === 'OVERDUE') {
-    return { tone: 'danger', text: `已逾期：到期日 ${formatDate(r.dueDate)}，還有未收餘額。` }
+    return { tone: 'danger', text: `已逾期：收款期限 ${formatDate(r.dueDate)}，尚有未收餘額。` }
   }
   if (r?.dueStatus === 'DUE_SOON') {
-    return { tone: 'warning', text: `即將到期：到期日 ${formatDate(r.dueDate)}。` }
+    return { tone: 'warning', text: `即將到期：收款期限 ${formatDate(r.dueDate)}。` }
   }
   return null
 })
@@ -205,7 +205,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
               <td class="mono">{{ formatDate(receivable.deliveryOrder.actualShipmentDate) }}</td>
             </tr>
             <tr>
-              <th scope="row">銷售單</th>
+              <th scope="row">銷售訂單</th>
               <td>
                 <RouterLink
                   v-if="canViewOrders"
@@ -216,7 +216,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
                 </RouterLink>
                 <span v-else class="mono">{{ receivable.salesOrder.soNumber }}</span>
               </td>
-              <th scope="row">到期日</th>
+              <th scope="row">收款期限</th>
               <td class="mono" :class="dueNotice?.tone">{{ formatDate(receivable.dueDate) }}</td>
             </tr>
             <tr>
@@ -234,7 +234,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           </tbody>
         </table>
 
-        <p class="head-note">數量為銷售單的單位；明細金額未稅</p>
+        <p class="head-note">數量以銷售訂單單位顯示；明細金額為未稅</p>
         <div class="sheet-wrap">
           <table class="sheet">
             <caption class="sr-only">
@@ -296,7 +296,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
               <tr>
                 <th scope="col">收款編號</th>
                 <th scope="col">收款日</th>
-                <th scope="col" class="num">核銷金額</th>
+                <th scope="col" class="num">沖銷金額</th>
                 <th scope="col">狀態</th>
               </tr>
             </thead>
@@ -329,7 +329,9 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
       </section>
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 
   <ReceivableConfirmDialog ref="confirmDialog" @saved="handleConfirmed" />
@@ -340,7 +342,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 

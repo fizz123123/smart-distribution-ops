@@ -12,7 +12,6 @@ export const toCompanyItemRow = (item, units) => ({
 
 export const companyItemsList = {
   title: '商品清單',
-  description: '採購建立商品並送審，採購主管核准後才能在訂單與採購單中使用。',
   searchPlaceholder: '公司料號或品名',
   primaryAction: '新增商品',
   statusMap: 'master',
@@ -22,6 +21,10 @@ export const companyItemsList = {
   directActions: true,
   keepPaginationVisible: true,
   minTableWidth: '900px',
+  // 點欄位標題排序，由後端排；只開放編號與日期（中文名稱、狀態照代碼排，看不出規則）
+  sortPlacement: 'header',
+  sortFields: [{ key: 'itemCode', label: '公司料號' }],
+  defaultSort: { key: 'itemCode', direction: 'asc' }, // 同後端預設
   tabs: [
     { label: '全部' },
     { label: '啟用', status: 'ACTIVE', groupStart: true },
@@ -31,10 +34,12 @@ export const companyItemsList = {
     { label: '已退回', status: 'RETURNED' },
   ],
   columns: [
-    { key: 'itemCode', label: '公司料號', type: 'doc', width: '22%' },
-    { key: 'name', label: '品名', type: 'text', width: '42%' },
-    { key: 'baseUnitText', label: '庫存基準單位', type: 'text' },
-    { key: 'status', label: '狀態', type: 'status' },
+    // 單位緊接在品名後面、字靠右；多出來的寬度給最後的狀態欄（標籤靠右，位置和其他清單一樣）
+    { key: 'itemCode', label: '公司料號', type: 'doc', width: '160px' },
+    { key: 'name', label: '品名', type: 'text', width: '300px' },
+    { key: 'baseUnitText', label: '庫存基準單位', type: 'text', align: 'right', width: '120px' },
+    // width: 'auto' 蓋掉清單元件給狀態欄的預設 96px，這一欄才會拿剩下的寬度
+    { key: 'status', label: '狀態', type: 'status', width: 'auto' },
   ],
   rowLink: (row) => ({ name: 'companyItemDetail', params: { id: row.id } }),
 }
@@ -62,8 +67,8 @@ export function conversionError(rows, baseUnit) {
   const seen = new Set()
   for (const row of rows) {
     if (!row.unit) return '請選擇換算單位'
-    if (row.unit === baseUnit) return '換算單位不能和庫存基準單位相同'
-    if (seen.has(row.unit)) return '同一個單位只能設定一次'
+    if (row.unit === baseUnit) return '換算單位不可與庫存基準單位相同'
+    if (seen.has(row.unit)) return '同一個單位僅能設定一次'
     seen.add(row.unit)
     if (!(Number(row.factor) > 0)) return '換算數量必須大於 0'
     if ((String(row.factor).split('.')[1]?.length ?? 0) > 3) return '換算數量最多 3 位小數'
@@ -127,8 +132,8 @@ export const standardPriceText = (price, units) =>
 export const isValidUnitPrice = (value) =>
   Number(value) > 0 && (String(value).split('.')[1]?.length ?? 0) <= 2
 
-// 送審中價格的生效期間：生效日可能還沒決定（不填＝核准當天），例如「核准當天生效」「2026-12-01 起，至 2026-12-31」
+// 送審中價格的生效期間：生效日可能還沒決定（不填＝核准當日），例如「核准當日生效」「2026-12-01 起，至 2026-12-31」
 export const requestedPeriodText = (price) =>
-  `${price.effectiveFrom ? `${formatDate(price.effectiveFrom)} 起` : '核准當天生效'}${
+  `${price.effectiveFrom ? `${formatDate(price.effectiveFrom)} 起` : '核准當日生效'}${
     price.effectiveTo ? `，至 ${formatDate(price.effectiveTo)}` : ''
   }`

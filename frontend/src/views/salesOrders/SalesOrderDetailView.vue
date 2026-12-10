@@ -2,10 +2,16 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
+import { fetchApprovalHistory } from '@/api/approvals'
 import { fetchCustomers } from '@/api/customers'
 import { fetchDeliveryOrders } from '@/api/deliveryOrders'
 import { fetchSalesOrderCancellations } from '@/api/salesOrderCancellations'
-import { cancelSalesOrder, fetchSalesOrder, submitSalesOrder } from '@/api/salesOrders'
+import {
+  cancelSalesOrder,
+  downloadSalesOrderConfirmation,
+  fetchSalesOrder,
+  submitSalesOrder,
+} from '@/api/salesOrders'
 import { fetchUnits } from '@/api/units'
 import AppIcon from '@/components/AppIcon.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -24,7 +30,6 @@ import {
   DELIVERY_METHOD_LABELS,
   SUPPLY_COLUMNS,
   salesOrderActions,
-  amountsAfterCancellation,
   cancelledRows,
   salesOrderSteps,
 } from '@/config/salesOrders'
@@ -45,10 +50,52 @@ const historySection = ref(null)
 const { data: units } = useAsync(fetchUnits)
 
 const actions = computed(() => salesOrderActions(order.value, authStore))
+
+// 訂單確認單：後端直接回傳 PDF，用瀏覽器下載。
+// 讀不到後端檔名時用「SO 編號-confirmation.pdf」；版次由後端決定，前端不自己算
+const isDownloading = ref(false)
+async function downloadConfirmation() {
+  isDownloading.value = true
+  try {
+    const { blob, filename } = await downloadSalesOrderConfirmation(
+      orderId.value,
+      `${order.value.soNumber}-confirmation.pdf`,
+    )
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    link.click()
+    URL.revokeObjectURL(url)
+  } catch (e) {
+    notify.error(e.message)
+  } finally {
+    isDownloading.value = false
+  }
+}
 const isDraftLike = computed(() => ['DRAFT', 'RETURNED'].includes(order.value?.status))
 const hasSupply = computed(() => order.value?.lines.some((l) => l.supply))
 const isPickup = computed(() => order.value?.deliveryMethod === 'CUSTOMER_PICKUP')
-const steps = computed(() => (order.value ? salesOrderSteps(order.value) : []))
+// 已退回時，進度條的「已退回」顯示最近一次退回的時間（核准紀錄裡的退回動作）
+const returnedAt = ref(null)
+watch(
+  () => (order.value?.status === 'RETURNED' ? order.value.id : null),
+  async (id) => {
+    returnedAt.value = null
+    if (!id) return
+    try {
+      const history = await fetchApprovalHistory('SALES_ORDER', id)
+      const returns = (history.entries ?? []).filter((e) => e.actionType === 'RETURN')
+      returnedAt.value = returns.at(-1)?.createdAt ?? null
+    } catch {
+      // 查不到核准紀錄時只是不顯示時間，退回原因由上方的提示另外查
+    }
+  },
+  { immediate: true },
+)
+const steps = computed(() =>
+  order.value ? salesOrderSteps(order.value, { returnedAt: returnedAt.value }) : [],
+)
 
 // 餘量取消：核准後才可能有
 const { data: cancellations, reload: loadCancellations } = useAsync(
@@ -62,12 +109,12 @@ const canRequestCancellation = computed(
     cancellations.value &&
     !cancellations.value.some((c) => c.status === 'PENDING_APPROVAL'),
 )
-// 已核准的取消用紅字列在明細下面，合計改成扣掉取消後的金額
+// 已核准的取消用紅字列在明細下面，合計改成後端的有效金額（扣掉已核准取消，送審後才有值）
 const cancelled = computed(() =>
   order.value ? cancelledRows(order.value, cancellations.value) : [],
 )
-const afterCancel = computed(() =>
-  cancelled.value.length ? amountsAfterCancellation(order.value, cancelled.value) : null,
+const hasEffectiveAmounts = computed(
+  () => cancelled.value.length > 0 && order.value.effectiveUntaxedAmount != null,
 )
 
 // 餘量取消紀錄：每筆申請可以展開看取消了哪幾行。數量照後端回傳的訂購單位與基準數量顯示，
@@ -140,15 +187,15 @@ function openEdit() {
 const statusNotice = computed(() => {
   switch (order.value?.status) {
     case 'DRAFT':
-      return '這是草稿，資料確認後請送審。'
+      return '此為草稿，確認資料後請送審。'
     case 'PENDING_APPROVAL':
-      return '等待業務主管核准；核准後才會預留庫存。'
+      return '等待業務主管核准；核准後將預留庫存。'
     case 'APPROVED':
-      return '已核准並依可用量預留庫存；開始出貨後，未出貨的部分可以申請餘量取消。'
+      return '已核准並依可用量預留庫存；開始出貨後，未出貨的部分可申請餘量取消。'
     case 'CLOSED':
-      return '已結案：每筆明細都已出貨或取消。'
+      return '已結案：所有明細均已出貨或取消。'
     case 'CANCELLED':
-      return '已放棄，不能再修改或送審。'
+      return '已放棄，無法再修改或送審。'
     default:
       return ''
   }
@@ -191,7 +238,7 @@ async function openCancellation() {
 function handleCancellationSaved(saved, { submitFailure }) {
   const number = saved.cancellationNumber
   if (submitFailure) {
-    notify.error(`${number} 送審失敗：${submitFailure.message}。請再按一次申請。`)
+    notify.error(`${number} 送審失敗：${submitFailure.message}。請重新申請。`)
   } else {
     notify.success(`${number} 已送審，等待業務主管核准`)
   }
@@ -274,10 +321,22 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           <span aria-hidden="true">›</span>
           <span class="mono" aria-current="page">{{ order.soNumber }}</span>
         </nav>
-        <h1>
-          <span class="mono">{{ order.soNumber }}</span>
-          <StatusTag map="so" :code="order.status" />
-        </h1>
+        <div class="title-row">
+          <h1>
+            <span class="mono">{{ order.soNumber }}</span>
+            <StatusTag map="so" :code="order.status" />
+          </h1>
+          <!-- 匯出 PDF 的按鈕統一放在標題區的右下角，貼近下面的進度條 -->
+          <button
+            v-if="actions.confirmation"
+            type="button"
+            class="btn"
+            :disabled="isDownloading"
+            @click="downloadConfirmation"
+          >
+            <span class="lead"><AppIcon name="download" :size="15" />匯出訂單確認單</span>
+          </button>
+        </div>
         <!-- 狀態提示用一行彩色字，不用底色框；退回時附上核准紀錄裡最新的退回原因 -->
         <ApprovalReturnNotice
           v-if="order.status === 'RETURNED'"
@@ -311,7 +370,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           >・{{ c.reason }}
           <ul class="cancel-lines">
             <li v-for="l in c.lines" :key="l.id">
-              第 {{ l.lineNo }} 行 <span class="mono">{{ l.customerItemCode }}</span> 取消
+              <span class="mono">#{{ l.lineNo }} {{ l.customerItemCode }}</span> 取消
               <b class="mono">{{ qty(l.quantity) }}</b> {{ unitLabel(units, l.unit) }}
             </li>
           </ul>
@@ -393,7 +452,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
               </td>
             </tr>
             <tr>
-              <th scope="row">客戶訂單編號</th>
+              <th scope="row">客戶單號</th>
               <td class="mono">{{ order.customerOrderNumber || '—' }}</td>
               <th scope="row">交貨方式</th>
               <td>{{ DELIVERY_METHOD_LABELS[order.deliveryMethod] ?? '—' }}</td>
@@ -426,7 +485,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
         <!-- 明細上方：左邊是價格說明，右邊（未稅金額那一側）是查看每一行交期的按鈕 -->
         <div class="lines-head">
           <p class="head-note">
-            {{ isDraftLike ? '價格與金額依訂單日期試算' : '價格與金額為送審時的快照' }}
+            {{ isDraftLike ? '價格與金額依訂單日期試算' : '價格與金額為送審當時的紀錄' }}
           </p>
           <button type="button" class="btn-quiet" @click="isDeliveryDatesOpen = true">
             <AppIcon name="cal" :size="15" />預計交期
@@ -474,7 +533,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
                 </td>
               </tr>
               <tr v-if="!order.lines.length">
-                <td colspan="7" class="state">還沒有明細</td>
+                <td colspan="7" class="state">尚無明細</td>
               </tr>
               <tr v-for="c in cancelled" :key="c.key" class="cancelled">
                 <td class="no mono">{{ c.lineNo }}</td>
@@ -494,30 +553,26 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
                 <td class="num mono">
                   {{ c.unitPrice == null ? '—' : formatMoney(c.unitPrice) }}
                 </td>
-                <td class="num mono">{{ c.amount == null ? '—' : `−${formatMoney(c.amount)}` }}</td>
+                <td></td>
               </tr>
             </tbody>
-            <!-- 有已核准的取消時：原始 → 已取消 → 有效金額，稅額與含稅依有效金額試算 -->
-            <tfoot v-if="afterCancel">
+            <!-- 有已核准的取消時：原始未稅合計 → 後端算好的有效金額（未稅、稅額、含稅） -->
+            <tfoot v-if="hasEffectiveAmounts">
               <tr>
                 <th scope="row" colspan="6">原始未稅合計</th>
                 <td class="num mono">{{ formatMoney(order.untaxedAmount) }}</td>
               </tr>
-              <tr class="cancelled">
-                <th scope="row" colspan="6">已取消</th>
-                <td class="num mono">−{{ formatMoney(afterCancel.cancelled) }}</td>
-              </tr>
               <tr>
-                <th scope="row" colspan="6">有效未稅合計</th>
-                <td class="num mono">{{ formatMoney(afterCancel.untaxed) }}</td>
+                <th scope="row" colspan="6">扣除取消後未稅合計</th>
+                <td class="num mono">{{ formatMoney(order.effectiveUntaxedAmount) }}</td>
               </tr>
               <tr>
                 <th scope="row" colspan="6">稅額</th>
-                <td class="num mono">{{ formatMoney(afterCancel.tax) }}</td>
+                <td class="num mono">{{ formatMoney(order.effectiveTaxAmount) }}</td>
               </tr>
               <tr class="grand">
                 <th scope="row" colspan="6">含稅總額</th>
-                <td class="num mono">{{ formatMoney(afterCancel.total) }}</td>
+                <td class="num mono">{{ formatMoney(order.effectiveTotalAmount) }}</td>
               </tr>
             </tfoot>
             <tfoot v-else>
@@ -610,7 +665,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           </table>
         </div>
         <p class="supply-note">
-          <AppIcon name="info" :size="14" />排定出貨已包含在庫存預留中；已取消只計入核准的數量。
+          <AppIcon name="info" :size="14" />排定出貨已包含在庫存預留中；已取消僅計入已核准的數量。
         </p>
       </section>
 
@@ -622,7 +677,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
         <div class="table-wrap">
           <table class="table cancellation-table">
             <caption class="sr-only">
-              這張訂單的餘量取消申請
+              此訂單的餘量取消申請
             </caption>
             <thead>
               <tr>
@@ -715,7 +770,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
                             </td>
                           </tr>
                           <tr v-if="!c.lines.length">
-                            <td colspan="4" class="state">沒有取消明細</td>
+                            <td colspan="4" class="state">無取消明細</td>
                           </tr>
                         </tbody>
                       </table>
@@ -790,7 +845,9 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
       </section>
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 
   <!-- 預計交期：每一行的交期。行自己有填交期的標「自訂」，沒填的沿用表頭的要求交期 -->
@@ -809,7 +866,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
         整張訂單的要求交期：<span class="mono">{{
           order?.requestedDeliveryDate ? formatDate(order.requestedDeliveryDate) : '未填'
         }}</span
-        >。明細沒有另外填交期時沿用這個日期。
+        >。未另填交期的明細沿用此日期。
       </p>
     </template>
     <table v-if="order" class="table delivery-dates">
@@ -836,11 +893,11 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           </td>
           <td>
             <span class="mono">{{ l.deliveryDate ? formatDate(l.deliveryDate) : '未填' }}</span>
-            <div class="sub">{{ l.requestedDeliveryDate ? '這一行自訂' : '沿用表頭' }}</div>
+            <div class="sub">{{ l.requestedDeliveryDate ? '此行自訂' : '沿用訂單交期' }}</div>
           </td>
         </tr>
         <tr v-if="!order.lines.length">
-          <td colspan="4" class="state">還沒有明細</td>
+          <td colspan="4" class="state">尚無明細</td>
         </tr>
       </tbody>
     </table>
@@ -878,7 +935,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   <ConfirmDialog
     :open="openDialog === 'cancel'"
     title="放棄草稿"
-    :description="`放棄後「${order?.soNumber ?? ''}」會變成已放棄，不能再修改或送審；資料會保留在「已放棄」分頁。`"
+    :description="`放棄後「${order?.soNumber ?? ''}」將改為已放棄，無法再修改或送審；資料將保留於「已放棄」分頁。`"
     confirm-label="確認放棄"
     :is-submitting="isSubmitting"
     :error="commandError"
@@ -891,7 +948,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 
@@ -931,6 +988,35 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   font-size: 24px;
   font-weight: 800;
   color: var(--accent-strong);
+}
+
+/* 匯出 PDF 的按鈕放在標題區的右下角：靠最右邊、貼近下面的進度條卡片（和它只隔一個卡片間距） */
+.page-head {
+  position: relative;
+}
+
+.title-row {
+  margin-top: 8px;
+}
+
+.page-head .title-row h1 {
+  margin-top: 0;
+}
+
+.title-row .btn {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 窄螢幕：按鈕回到標題下面，不疊在文字上 */
+@media (max-width: 900px) {
+  .title-row .btn {
+    position: static;
+    margin-top: 8px;
+  }
 }
 
 .notice {

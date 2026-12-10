@@ -37,6 +37,10 @@ const emit = defineEmits(['source', 'inspect'])
 const unitLabelOf = inject('analyticsUnitLabel', (code) => code)
 const authStore = useAuthStore()
 const isContribution = computed(() => props.tab.endsWith('-contribution'))
+// 欄位多的分頁籤（缺貨、供應商、降溫）圖表和表格上下排
+const isWide = computed(() => ['shortage', 'suppliers', 'cooling'].includes(props.tab))
+// 圖表與旁邊表格的固定高度；未出貨的供應狀態固定 6 列，拉高到剛好放得下
+const pairHeight = computed(() => (props.tab === 'backlog' ? 340 : 300))
 
 // ---- 上方的數字卡 ----
 const stats = computed(() => {
@@ -100,11 +104,13 @@ const stats = computed(() => {
   }
   if (props.tab === 'cooling') {
     // 後端一位客戶一列，這裡只是數每一種等級有幾列
+    // 位數是很小的數字，不做數字跳動（animate: false）
     const active = (d.customers ?? []).filter((r) => r.active)
     const count = (test) => active.filter(test).length
     return [
       {
         title: '高風險客戶',
+        animate: false,
         value: count((r) => r.level === 'HIGH'),
         unit: '位',
         tone: 'negative',
@@ -112,6 +118,7 @@ const stats = computed(() => {
       },
       {
         title: '中風險客戶',
+        animate: false,
         value: count((r) => r.level === 'MEDIUM'),
         unit: '位',
         tone: 'warning',
@@ -119,15 +126,17 @@ const stats = computed(() => {
       },
       {
         title: '未達警示',
+        animate: false,
         value: count((r) => !r.level && !r.note),
         unit: '位',
-        foot: '已經有交易週期資料',
+        foot: '已有交易週期資料',
       },
       {
         title: '資料不足',
+        animate: false,
         value: count((r) => r.note),
         unit: '位',
-        foot: '交易日不夠，暫時不評等級',
+        foot: '交易次數不足，不評定風險等級',
       },
     ]
   }
@@ -137,12 +146,12 @@ const stats = computed(() => {
       {
         title: '已確認應收未收餘額',
         value: s.outstandingAmount,
-        foot: '含稅・不含還沒經財務確認的應收',
+        foot: '含稅・不含未經財務確認的應收',
       },
       {
         title: '即將到期',
         value: s.dueSoon.outstandingAmount,
-        foot: `${s.dueSoon.count} 筆・今天起 7 天內（含未確認）`,
+        foot: `${s.dueSoon.count} 筆・今日起 7 日內（含未確認）`,
       },
       {
         title: '逾期應收',
@@ -173,14 +182,15 @@ const TITLES = {
   receivable: '應收帳齡分布',
 }
 const NOTES = {
-  sales: '金額為未稅；營收依實際出貨日，接單與取消依各自的核准日。前期是 0 時不算變化率。',
-  'customer-contribution': '列出增加與減少最多的各前三名；沒有變化的不列入。金額為未稅。',
-  'item-contribution': '列出增加與減少最多的各前三名；沒有變化的不列入。金額為未稅。',
-  backlog: '目前狀態，不受所選期間影響。每筆明細只歸在一種供應狀態。金額為未稅。',
-  shortage: '圖表依清單順序顯示前 10 個料號。沒有出貨或採購紀錄時顯示「—」，不用 0 代替。',
-  suppliers: '近六個月已結束的採購明細；圖表顯示前 10 家。樣本少於 3 筆時請看資料不足的提示。',
-  cooling: '風險以今天判斷；圖表顯示前 10 位算得出週期的客戶。所選期間只影響檢視裡的近期交易證據。',
-  receivable: '帳齡是未收餘額（含稅），包含還沒經財務確認的應收。',
+  sales: '金額為未稅；營收依實際出貨日，接單與取消依各自的核准日。前期為 0 時不計算變化率。',
+  'customer-contribution': '列出增加與減少最多的各前三名；無變化者不列入。金額為未稅。',
+  'item-contribution': '列出增加與減少最多的各前三名；無變化者不列入。金額為未稅。',
+  backlog: '目前狀態，不受所選期間影響。每筆明細僅歸屬一種供應狀態。金額為未稅。',
+  shortage: '圖表依清單順序顯示前 10 個料號。沒有出貨或採購紀錄時顯示「—」，不以 0 表示。',
+  suppliers: '近六個月已結束的採購明細；圖表顯示前 10 家。樣本少於 3 筆時請參閱資料不足的提示。',
+  cooling:
+    '風險以今日為基準判斷；圖表顯示前 10 位可計算交易週期的客戶。所選期間僅影響明細中的近期交易紀錄。',
+  receivable: '帳齡以未收餘額（含稅）計算，包含未經財務確認的應收。',
 }
 const title = computed(() => TITLES[props.tab])
 
@@ -189,7 +199,7 @@ const TREND_CHARTS = [
   {
     id: 'trend',
     label: '接單與營收趨勢',
-    note: '固定近六個月，不跟著所選期間改變；本月累計到今天。',
+    note: '固定顯示近六個月，不隨所選期間變動；本月累計至今日。',
   },
   {
     id: 'composition',
@@ -276,7 +286,7 @@ const columns = computed(() => {
       { key: 'coverage', label: '可支撐天數', numeric: true },
       { key: 'leadTime', label: '採購週期', numeric: true },
       { key: 'earliestDeliveryDate', label: '最早交期', format: dateText },
-      { key: 'action', label: '檢視' },
+      { key: 'action', label: '查看' },
     ]
   }
   if (props.tab === 'suppliers') {
@@ -292,7 +302,7 @@ const columns = computed(() => {
       },
       { key: 'exceptionRate', label: '異常率', numeric: true, format: formatPercent },
       countCol('overduePurchaseOrderCount', '逾期採購單'),
-      { key: 'action', label: '檢視' },
+      { key: 'action', label: '查看' },
     ]
   }
   if (props.tab === 'cooling') {
@@ -308,7 +318,7 @@ const columns = computed(() => {
         format: (v) => formatNumber(v, 1),
       },
       moneyCol('averageMonthlyRevenue', '平均月營收'),
-      { key: 'action', label: '證據' },
+      { key: 'action', label: '查看' },
     ]
   }
   return [
@@ -320,7 +330,7 @@ const columns = computed(() => {
 
 const DUE_COLUMNS = [
   { key: 'receivable', label: '應收單／客戶' },
-  { key: 'dueDate', label: '到期日', format: dateText },
+  { key: 'dueDate', label: '收款期限', format: dateText },
   { key: 'state', label: '狀態' },
   countCol('daysPastDue', '逾期天數'),
   moneyCol('outstandingAmount', '未收餘額（含稅）'),
@@ -386,122 +396,132 @@ function openRow(row) {
         </button>
       </div>
 
-      <div class="pair" :class="{ wide: ['shortage', 'suppliers', 'cooling'].includes(tab) }">
+      <div class="pair" :class="{ wide: isWide }">
         <div>
           <AnalyticsChart
             :option="chartOption(tab, data)"
             :empty="chartEmpty(tab, data)"
             :label="title"
+            :height="isWide ? 300 : pairHeight"
           />
           <p class="ana-footnote">{{ NOTES[tab] }}</p>
         </div>
         <div>
-          <AnalyticsTable :rows="rows" :columns="columns" :label="title">
-            <template #label="{ row }">
-              <button
-                v-if="row.source"
-                type="button"
-                class="ana-link"
-                @click="emit('source', { kind: row.source })"
-              >
-                {{ row.label }}
-              </button>
-              <template v-else>{{ row.label }}</template>
-            </template>
-            <template #current="{ row }">
-              <span class="mono">{{
-                row.money ? formatMoney(row.current) : formatNumber(row.current)
-              }}</span>
-            </template>
-            <template #previous="{ row }">
-              <span class="mono">{{
-                row.money ? formatMoney(row.previous) : formatNumber(row.previous)
-              }}</span>
-            </template>
-            <template #entity="{ row }">
-              <span :title="nameOf(row)">{{ nameOf(row) }}</span>
-              <small class="ana-sub mono">{{ codeOf(row) }}</small>
-            </template>
-            <template #change="{ row }">
-              <AnalyticsDelta
-                v-if="tab === 'sales'"
-                :metric="row"
-                :adverse="row.id === 'cancellationAmount'"
-                compact
-              />
-              <span
-                v-else
-                class="change mono"
-                :class="Number(row.change) > 0 ? 'ana-positive' : 'ana-negative'"
-              >
-                <AppIcon :name="Number(row.change) > 0 ? 'arrowUp' : 'arrowDown'" :size="14" />{{
-                  Number(row.change) > 0 ? '+' : ''
-                }}{{ formatMoney(row.change) }}
-              </span>
-            </template>
-            <template #supply="{ row }">
-              <span :class="{ 'ana-negative': SHORTAGE_SUPPLY_STATUSES.includes(row.status) }">{{
-                SUPPLY_LABELS[row.status] ?? row.status
-              }}</span>
-            </template>
-            <template #risks="{ row }">{{ risksOf(row) }}</template>
-            <template #stock="{ row }">
-              <span class="mono"
-                >{{ formatNumber(row.stock.availableQty, 3) }} /
-                {{ formatNumber(row.stock.safetyStockQty, 3) }}</span
-              >
-              <small class="ana-sub">{{ unitLabelOf(row.baseUnit) }}</small>
-            </template>
-            <template #coverage="{ row }">
-              <span class="mono" :title="ANALYTICS_NOTE_LABELS[row.stock.coverageNote]">{{
-                formatNumber(row.stock.coverageDays, 1)
-              }}</span>
-            </template>
-            <template #leadTime="{ row }">
-              <span class="mono" :title="ANALYTICS_NOTE_LABELS[row.stock.leadTimeNote]">{{
-                formatNumber(row.stock.averageLeadTimeDays, 1)
-              }}</span>
-            </template>
-            <template #onTimeRate="{ row }">
-              <span class="mono">{{ formatPercent(row.onTimeRate) }}</span>
-              <small v-if="row.onTimeNote" class="ana-sub ana-warning">{{
-                ANALYTICS_NOTE_LABELS[row.onTimeNote]
-              }}</small>
-            </template>
-            <template #level="{ row }">
-              <span
-                :class="{
-                  'ana-negative': row.level === 'HIGH',
-                  'ana-warning': row.level === 'MEDIUM',
-                  'ana-muted': !row.level,
-                }"
-                >{{ coolingLabel(row) }}</span
-              >
-            </template>
-            <template #daysSinceLastTrade="{ row }">
-              <span class="mono">{{
-                row.lastTradeDate ? formatNumber(row.daysSinceLastTrade) : '—'
-              }}</span>
-            </template>
-            <template #action="{ row }">
-              <button
-                type="button"
-                class="icon-btn"
-                :aria-label="`查看 ${nameOf(row) ?? SUPPLY_LABELS[row.status]}`"
-                @click="openRow(row)"
-              >
-                <AppIcon name="chevronRight" :size="16" />
-              </button>
-            </template>
-          </AnalyticsTable>
+          <!-- 圖表旁的表格：高度同圖表，資料多時在框內往下捲，兩邊下方的說明對齊 -->
+          <div
+            :class="{ 'table-box': !isWide }"
+            :style="isWide ? undefined : { '--pair-h': `${pairHeight}px` }"
+            :tabindex="isWide ? undefined : 0"
+            :role="isWide ? undefined : 'region'"
+            :aria-label="isWide ? undefined : `${title}，可上下捲動`"
+          >
+            <AnalyticsTable :rows="rows" :columns="columns" :label="title">
+              <template #label="{ row }">
+                <button
+                  v-if="row.source"
+                  type="button"
+                  class="ana-link"
+                  @click="emit('source', { kind: row.source })"
+                >
+                  {{ row.label }}
+                </button>
+                <template v-else>{{ row.label }}</template>
+              </template>
+              <template #current="{ row }">
+                <span class="mono">{{
+                  row.money ? formatMoney(row.current) : formatNumber(row.current)
+                }}</span>
+              </template>
+              <template #previous="{ row }">
+                <span class="mono">{{
+                  row.money ? formatMoney(row.previous) : formatNumber(row.previous)
+                }}</span>
+              </template>
+              <template #entity="{ row }">
+                <span :title="nameOf(row)">{{ nameOf(row) }}</span>
+                <small class="ana-sub mono">{{ codeOf(row) }}</small>
+              </template>
+              <template #change="{ row }">
+                <AnalyticsDelta
+                  v-if="tab === 'sales'"
+                  :metric="row"
+                  :adverse="row.id === 'cancellationAmount'"
+                  compact
+                />
+                <span
+                  v-else
+                  class="change mono"
+                  :class="Number(row.change) > 0 ? 'ana-positive' : 'ana-negative'"
+                >
+                  <AppIcon :name="Number(row.change) > 0 ? 'arrowUp' : 'arrowDown'" :size="14" />{{
+                    Number(row.change) > 0 ? '+' : ''
+                  }}{{ formatMoney(row.change) }}
+                </span>
+              </template>
+              <template #supply="{ row }">
+                <span :class="{ 'ana-negative': SHORTAGE_SUPPLY_STATUSES.includes(row.status) }">{{
+                  SUPPLY_LABELS[row.status] ?? row.status
+                }}</span>
+              </template>
+              <template #risks="{ row }">{{ risksOf(row) }}</template>
+              <template #stock="{ row }">
+                <span class="mono"
+                  >{{ formatNumber(row.stock.availableQty, 3) }} /
+                  {{ formatNumber(row.stock.safetyStockQty, 3) }}</span
+                >
+                <small class="ana-sub">{{ unitLabelOf(row.baseUnit) }}</small>
+              </template>
+              <template #coverage="{ row }">
+                <span class="mono" :title="ANALYTICS_NOTE_LABELS[row.stock.coverageNote]">{{
+                  formatNumber(row.stock.coverageDays, 1)
+                }}</span>
+              </template>
+              <template #leadTime="{ row }">
+                <span class="mono" :title="ANALYTICS_NOTE_LABELS[row.stock.leadTimeNote]">{{
+                  formatNumber(row.stock.averageLeadTimeDays, 1)
+                }}</span>
+              </template>
+              <template #onTimeRate="{ row }">
+                <span class="mono">{{ formatPercent(row.onTimeRate) }}</span>
+                <small v-if="row.onTimeNote" class="ana-sub ana-warning">{{
+                  ANALYTICS_NOTE_LABELS[row.onTimeNote]
+                }}</small>
+              </template>
+              <template #level="{ row }">
+                <span
+                  :class="{
+                    'ana-negative': row.level === 'HIGH',
+                    'ana-warning': row.level === 'MEDIUM',
+                    'ana-muted': !row.level,
+                  }"
+                  >{{ coolingLabel(row) }}</span
+                >
+              </template>
+              <template #daysSinceLastTrade="{ row }">
+                <span class="mono">{{
+                  row.lastTradeDate ? formatNumber(row.daysSinceLastTrade) : '—'
+                }}</span>
+              </template>
+              <template #action="{ row }">
+                <button
+                  type="button"
+                  class="icon-btn"
+                  :aria-label="`查看 ${nameOf(row) ?? SUPPLY_LABELS[row.status]}`"
+                  @click="openRow(row)"
+                >
+                  <AppIcon name="chevronRight" :size="16" />
+                </button>
+              </template>
+            </AnalyticsTable>
+          </div>
           <p v-if="isContribution" class="ana-footnote">
-            這裡是營收的變化額；點箭頭看來源單據，可以切換本期與前期。
+            此處為營收變化額；點選箭頭可查看來源單據，並切換本期與前期。
           </p>
         </div>
       </div>
     </section>
 
-    <!-- 接單與營收：近六個月的兩張趨勢圖（資料是同一支 API 的 trend，不跟著所選期間改變） -->
+    <!-- 接單與營收：近六個月的兩張趨勢圖（資料是同一支 API 的 trend，不隨所選期間變動） -->
     <section v-if="tab === 'sales'" class="card block">
       <div class="pair">
         <div v-for="chart in TREND_CHARTS" :key="chart.id">
@@ -586,6 +606,28 @@ function openRow(row) {
 
 .pair.wide {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* 圖表旁的表格：固定和圖表一樣高（pairHeight），表頭固定、內容往下捲 */
+.table-box {
+  height: var(--pair-h, 300px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.table-box :deep(thead th) {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--card);
+}
+
+@media (max-width: 1100px) {
+  .table-box {
+    height: auto;
+    overflow: visible;
+  }
 }
 
 .change {

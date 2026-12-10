@@ -35,9 +35,9 @@ const lines = computed(() => deliveryOrder.value?.lines ?? [])
 
 function lineError(line) {
   const value = quantities[line.id]
-  if (value === null || value === undefined) return '請填實際量，沒找到填 0'
+  if (value === null || value === undefined) return '請填寫實際數量，未找到請填 0'
   if (Number(value) > Number(line.plannedQuantity)) {
-    return `不能超過預計 ${formatFactor(line.plannedQuantity)} ${unitLabel(props.units, line.unit)}`
+    return `不得超過預計數量 ${formatFactor(line.plannedQuantity)} ${unitLabel(props.units, line.unit)}`
   }
   return ''
 }
@@ -48,7 +48,7 @@ const allZero = computed(
 )
 const formError = computed(() =>
   tried.value && allZero.value && !lines.value.some(lineError)
-    ? '至少要有一行大於 0；都不出請作廢這張出貨單'
+    ? '至少需有一行數量大於 0；若全部不出貨，請作廢此出貨單'
     : '',
 )
 
@@ -104,7 +104,8 @@ defineExpose({ open: openDialog })
 
     <p class="note" role="note">
       <AppIcon name="info" :size="15" />
-      每一行都要填實際找到的數量，沒找到填 0。少出的數量會留在銷售單的預留裡，之後可以再通知出貨。
+      請填寫每一行實際揀貨的數量，未找到請填
+      0。短少的數量將保留於銷售訂單的預留中，日後可再通知出貨。
     </p>
 
     <div class="table-wrap">
@@ -242,14 +243,14 @@ defineExpose({ open: openDialog })
 
 .row-error {
   padding-top: 0 !important;
-  font-size: 12px;
+  font-size: 13px;
   text-align: right;
   color: var(--danger);
 }
 
 .field-error {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--danger);
 }
 

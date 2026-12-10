@@ -41,12 +41,12 @@ const unchanged = computed(
 
 const numberError = computed(() => {
   if (!tried.value) return ''
-  if (!invoiceNumber.value.trim()) return '請填發票號碼'
+  if (!invoiceNumber.value.trim()) return '請填寫發票號碼'
   return INVOICE_NUMBER_PATTERN.test(invoiceNumber.value.trim()) ? '' : INVOICE_NUMBER_HINT
 })
 const dateError = computed(() => (tried.value && !invoiceDate.value ? '請選擇發票日期' : ''))
-const reasonError = computed(() => (tried.value && !reason.value.trim() ? '請填更正原因' : ''))
-const formError = computed(() => (tried.value && unchanged.value ? '沒有任何修改' : ''))
+const reasonError = computed(() => (tried.value && !reason.value.trim() ? '請填寫更正原因' : ''))
+const formError = computed(() => (tried.value && unchanged.value ? '尚未修改任何內容' : ''))
 
 function openDialog(value) {
   receivable.value = value
@@ -116,7 +116,7 @@ defineExpose({ open: openDialog })
         <el-input
           :model-value="invoiceNumber"
           maxlength="10"
-          placeholder="例如 AB12345678"
+          placeholder="例如：AB12345678"
           :disabled="isSubmitting"
           :class="{ invalid: numberError }"
           class="mono number"
@@ -249,7 +249,7 @@ defineExpose({ open: openDialog })
 
 .field-error {
   max-width: 220px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
   color: var(--danger);
 }

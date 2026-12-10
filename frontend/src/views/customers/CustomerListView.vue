@@ -89,11 +89,11 @@ function handleSaved(saved, { created, submitted, submitFailure }) {
     return
   }
   if (submitFailure) {
-    notify.error(`${saved.customerCode} 已存成草稿，但送審失敗：${submitFailure.message}`)
+    notify.error(`${saved.customerCode} 已儲存為草稿，但送審失敗：${submitFailure.message}`)
   } else if (submitted) {
     notify.success(`${saved.customerCode} 已建立並送審`)
   } else {
-    notify.success(`${saved.customerCode} 已存成草稿`)
+    notify.success(`${saved.customerCode} 已儲存為草稿`)
   }
   router.push({ name: 'customerDetail', params: { id: saved.id } })
 }

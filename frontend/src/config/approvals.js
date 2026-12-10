@@ -1,5 +1,4 @@
 // 核准作業的顯示設定：申請類型中文、清單設定。
-import { by } from '@/utils/filters'
 import { formatDateTime } from '@/utils/format'
 
 // 核准目標類型（後端 ApprovalTargetType）
@@ -85,22 +84,20 @@ export const toApprovalRow = (request) => ({
 
 export const approvalsList = {
   title: '核准作業',
-  description: '集中處理你有權核准的申請；你建立或送審的資料不會出現在這裡。',
-  searchPlaceholder: '目標、建立者或送審者',
   statusMap: 'approval',
+  // 後端分頁：GET /approval-requests/my-pending 只能翻頁與排序（預設送審早的在前），
+  // 沒有搜尋和類型篩選，所以不放搜尋框和分頁籤
+  paged: true,
+  noSearch: true,
   // 新版面（ListPage 的 config.modern）：底線分頁籤、表格在卡片裡捲動
   modern: true,
   keepPaginationVisible: true,
   minTableWidth: '1000px',
-  tabs: [
-    { label: '全部' },
-    { label: '客戶', filter: by('targetType', 'CUSTOMER') },
-    { label: '供應商', filter: by('targetType', 'SUPPLIER') },
-    { label: '商品與客戶料號', filter: by('targetType', 'COMPANY_ITEM', 'CUSTOMER_ITEM_MAPPING') },
-    { label: '價格', filter: by('targetType', 'CUSTOMER_PRICE', 'STANDARD_PRICE') },
-    { label: '銷售訂單與取消', filter: by('targetType', 'SALES_ORDER', 'SO_CANCELLATION') },
-    { label: '採購單', filter: by('targetType', 'PURCHASE_ORDER') },
-  ],
+  // 點欄位標題排序，由後端排；預設同後端：送審早的在前
+  sortPlacement: 'header',
+  sortFields: [{ key: 'submittedAtText', label: '送審時間', apiKey: 'submittedAt' }],
+  defaultSort: { key: 'submittedAtText', direction: 'asc' },
+  tabs: [],
   columns: [
     { key: 'targetLabel', label: '目標', type: 'doc', sub: 'creatorText', width: '32%' },
     { key: 'typeText', label: '申請類型', type: 'tag', width: '18%' },

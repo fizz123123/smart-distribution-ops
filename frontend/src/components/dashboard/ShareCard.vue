@@ -3,6 +3,7 @@ import { computed } from 'vue'
 
 import AppIcon from '@/components/AppIcon.vue'
 import VChart, { token } from '@/components/dashboard/echarts'
+import { useCountUp } from '@/composables/useCountUp'
 
 // 總覽的佔比卡（未出貨、缺料影響、交易降溫、逾期應收）：左邊圓環、右邊數字與圖例。
 // 整圈是 total、有色的部分是 part，兩個都是後端給的數字；圓環用 ECharts 的 gauge 畫，
@@ -10,7 +11,9 @@ import VChart, { token } from '@/components/dashboard/echarts'
 const props = defineProps({
   title: { type: String, required: true },
   scope: { type: String, default: '' }, // 例如「未稅・截至今日」
-  value: { type: String, required: true }, // 主數字，已經格式化好的文字
+  value: { type: String, default: '' }, // 主數字，已經格式化好的文字（沒有給 amount 時顯示）
+  amount: { type: [Number, String], default: null }, // 主數字的原始值；有給就跳動到這個值，用 format 轉成文字
+  format: { type: Function, default: (n) => String(n) },
   total: { type: [Number, String], default: 0 },
   part: { type: [Number, String], default: 0 },
   partColor: { type: String, required: true }, // tokens.css 的變數名稱，例如 --danger
@@ -21,6 +24,8 @@ const props = defineProps({
   actionable: { type: Boolean, default: false }, // 顯示「明細」按鈕，按了發出 open
 })
 defineEmits(['open'])
+
+const shownAmount = useCountUp(() => props.amount)
 
 const option = computed(() => {
   const total = Number(props.total)
@@ -83,7 +88,7 @@ const option = computed(() => {
     <div class="body">
       <VChart class="ring" :option="option" autoresize role="img" :aria-label="title" />
       <div class="numbers">
-        <p class="value mono">{{ value }}</p>
+        <p class="value mono">{{ amount === null ? value : format(shownAmount) }}</p>
         <ul v-if="legend.length" class="legend">
           <li v-for="item in legend" :key="item.text">
             <i class="dot" :style="{ background: `var(${item.color})` }" aria-hidden="true"></i>

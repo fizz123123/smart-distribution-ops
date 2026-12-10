@@ -1,7 +1,7 @@
 <template>
   <section class="card forbidden">
     <h1>沒有查看權限</h1>
-    <p class="sub">你的角色沒有這個頁面的權限，需要時請聯絡系統管理員。</p>
+    <p class="sub">您的角色沒有此頁面的權限，如有需要請聯絡系統管理員。</p>
     <RouterLink to="/" class="btn btn-primary"
       >回到工作台<span class="arrow" aria-hidden="true">↗</span></RouterLink
     >

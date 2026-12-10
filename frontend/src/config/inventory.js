@@ -15,20 +15,21 @@ export const toBalanceRow = (balance, units) => ({
 
 export const inventoryList = {
   title: '庫存查詢',
-  description: '可出貨實體數量、有效預留與可用庫存（可用＝實體－預留），全部以庫存基準單位顯示。',
   searchPlaceholder: '公司料號或品名',
   // 新版面（ListPage 的 config.modern）：底線分頁籤、表格在卡片裡捲動
   modern: true,
   keepPaginationVisible: true,
+  countFooter: true, // 不分頁：底部放灰線與筆數，清單在卡片裡往下捲
   minTableWidth: '1050px',
   tabs: [
     { label: '全部' },
-    { label: '低於安全庫存', filter: (row) => row.flags.includes('LOW_STOCK') },
+    // 筆數顏色同清單警示「低於安全庫存」（紅）
+    { label: '低於安全庫存', filter: (row) => row.flags.includes('LOW_STOCK'), tone: 'danger' },
     { label: '有預留', filter: (row) => Number(row.reservedQty) > 0 },
   ],
   columns: [
     { key: 'itemCode', label: '公司料號・品名', type: 'doc', sub: 'name', width: '30%' },
-    { key: 'baseUnitText', label: '基準單位', type: 'text', width: '100px' },
+    { key: 'baseUnitText', label: '基準單位', type: 'text', align: 'right', width: '100px' },
     { key: 'onHandText', label: '實體數量', type: 'num' },
     { key: 'reservedText', label: '有效預留', type: 'num' },
     { key: 'availableText', label: '可用庫存', type: 'num' },

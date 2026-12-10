@@ -7,6 +7,10 @@ import { formatMoney } from '@/utils/format'
 export const priceText = (price, units) =>
   `${unitLabel(units, price.pricingUnit)} ${formatMoney(price.unitPriceExcludingTax)}`
 
+// 可以撤銷的價格版本（客戶價格、標準售價共用）：核准過、沒有撤銷的版本，
+// 包含被後面版本接手的舊版本（REPLACED），同後端 PriceStatus.APPROVED_VERSIONS
+export const isRevocablePrice = (price) => ['ACTIVE', 'REPLACED'].includes(price.status)
+
 /**
  * 清單「價格審核」欄：依這筆客戶料號的價格版本算出（代碼見 status.js 的 price）。
  * 後端取價順序：先找有效的客戶價格，沒有就用公司料號的標準售價，兩種都沒有訂單才不能送審。
@@ -68,7 +72,6 @@ export const toMappingRows = (mapping, prices, units, standardPrices = null) => 
 
 export const customerItemMappingsList = {
   title: '客戶料號與價格',
-  description: '建立客戶料號與公司料號的對應，啟用後再設定價格；都要經業務主管核准。',
   searchPlaceholder: '客戶料號、公司料號或品名',
   primaryAction: '新增客戶料號',
   statusMap: 'master',
@@ -78,6 +81,13 @@ export const customerItemMappingsList = {
   directActions: true,
   keepPaginationVisible: true,
   paginationUnit: '個客戶料號', // 一個客戶料號可能拆成多列（一個單位一列），總數算的是客戶料號
+  // 點欄位標題排序，由後端排；「客戶」欄依客戶編號排。沒點時用後端預設（客戶編號、客戶料號）
+  sortPlacement: 'header',
+  sortFields: [
+    { key: 'customerItemCode', label: '客戶料號' },
+    { key: 'itemCode', label: '公司料號' },
+    { key: 'customerName', label: '客戶', apiKey: 'customerCode' },
+  ],
   tabs: [
     { label: '全部' },
     { label: '啟用', status: 'ACTIVE', groupStart: true },
@@ -87,13 +97,14 @@ export const customerItemMappingsList = {
     { label: '已退回', status: 'RETURNED' },
   ],
   columns: [
-    { key: 'customerItemCode', label: '客戶料號', type: 'doc' },
-    { key: 'itemCode', label: '公司料號・品名', type: 'text', sub: 'itemName' },
+    { key: 'customerItemCode', label: '客戶料號', type: 'doc', width: '160px' },
+    // 品名和客戶依比例分配；料號、單位、單價與兩個狀態固定寬度，狀態欄不佔多餘空間
+    { key: 'itemCode', label: '公司料號・品名', type: 'text', sub: 'itemName', width: '30%' },
     { key: 'customerName', label: '客戶', type: 'text', sub: 'customerCode' },
-    { key: 'unit', label: '單位', type: 'text', width: '8%' },
-    { key: 'unitPrice', label: '未稅單價', type: 'money', width: '11%' },
-    { key: 'priceReview', label: '價格審核', type: 'status', map: 'price' },
-    { key: 'status', label: '狀態', type: 'status' },
+    { key: 'unit', label: '單位', type: 'text', align: 'right', width: '80px' },
+    { key: 'unitPrice', label: '未稅單價', type: 'money', width: '130px' },
+    { key: 'priceReview', label: '價格審核', type: 'status', map: 'price', width: '130px' },
+    { key: 'status', label: '狀態', type: 'status', width: '110px' },
   ],
   rowKey: (row) => `${row.id}-${row.pricingUnit ?? ''}`,
   rowLink: (row) => ({ name: 'customerItemMappingDetail', params: { id: row.id } }),

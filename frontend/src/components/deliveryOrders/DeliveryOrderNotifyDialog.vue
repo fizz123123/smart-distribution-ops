@@ -95,7 +95,7 @@ defineExpose({ open: openDialog })
 
     <p class="note" role="note">
       <AppIcon name="info" :size="15" />
-      填寫這次要出貨的數量，不出的明細留空。只能出已預留、還沒排進其他出貨單的數量。
+      請僅填寫本次出貨明細的數量；出貨數量以已預留且尚未排入其他出貨單者為限。
     </p>
 
     <div class="fields">
@@ -181,7 +181,7 @@ defineExpose({ open: openDialog })
       <p class="hint">庫存預留、排定出貨、已出貨為庫存基準單位；本次出貨以訂購單位填寫。</p>
       <p class="count">本次出貨 {{ filledLines.length }} 項</p>
     </div>
-    <p v-if="linesMissing" class="field-error" role="alert">請至少填一行出貨數量</p>
+    <p v-if="linesMissing" class="field-error" role="alert">請至少填寫一行出貨數量</p>
 
     <label class="field remark">
       <span class="label">備註<span class="opt">選填</span></span>
@@ -261,7 +261,7 @@ defineExpose({ open: openDialog })
 
 .opt {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -339,7 +339,7 @@ defineExpose({ open: openDialog })
 }
 
 .hint {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -352,7 +352,7 @@ defineExpose({ open: openDialog })
 
 .field-error {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--danger);
 }
 

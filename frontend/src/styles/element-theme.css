@@ -73,20 +73,30 @@ html:root {
   color: var(--accent-strong);
 }
 
-.el-overlay {
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
+/* 對話框的遮罩只變暗、不模糊：整個畫面的模糊很吃顯示效能，開關對話框會頓 */
 
-/* 輸入框：淡色細框，聚焦時 Peacock */
+/* 輸入框、下拉選單：淡色細框，聚焦時 Peacock（下拉選單的外框是 el-select__wrapper，要一起設才一致） */
 .el-input__wrapper,
+.el-select__wrapper,
 .el-textarea__inner {
   box-shadow: 0 0 0 1px var(--control-line) inset;
 }
 
 .el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused,
+.el-range-editor.is-active,
+.el-range-editor.is-active:hover,
 .el-textarea__inner:focus {
   box-shadow: 0 0 0 1px var(--accent) inset;
+}
+
+/* 表單元件裡面打字用的輸入框不畫全站的鍵盤聚焦框（base.css 的 :focus-visible），
+   外層已經有自己的聚焦框；不然下拉選單會只框到文字那一塊，和外框疊成兩個框 */
+.el-input__inner:focus-visible,
+.el-select__input:focus-visible,
+.el-range-input:focus-visible,
+.el-textarea__inner:focus-visible {
+  outline: none;
 }
 
 /* 表單標籤 */
@@ -148,6 +158,17 @@ html:root {
   padding: 14px 24px;
   border-top: 1px solid var(--line);
   background: var(--subtle);
+}
+
+/* 營運助理的對話紀錄、營運摘要的摘要紀錄面板（assistant-history-drawer、summary-history-drawer）：
+   窄螢幕時從右邊滑出，內容自己留邊距與捲動 */
+.el-drawer:is(.assistant-history-drawer, .summary-history-drawer) .el-drawer__body {
+  display: flex;
+  padding: 0;
+}
+
+.el-drawer:is(.assistant-history-drawer, .summary-history-drawer) .el-drawer__body > .history {
+  flex: 1;
 }
 
 .el-drawer.form-drawer .el-drawer__footer .el-button + .el-button {

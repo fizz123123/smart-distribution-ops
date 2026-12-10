@@ -263,6 +263,16 @@ h6 {
 }
 
 /* 選單項目（展開） */
+/* 選單項目：滑鼠移過時顏色用 0.12 秒漸變 */
+.link,
+.sub-link,
+.toggle,
+.flyout-link {
+  transition:
+    background-color 0.12s ease-out,
+    color 0.12s ease-out;
+}
+
 .link {
   position: relative;
   display: grid;

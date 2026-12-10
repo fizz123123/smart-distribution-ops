@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import AppIcon from '@/components/AppIcon.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import { unitLabel } from '@/config/companyItems'
-import { priceNote, priceText } from '@/config/customerItemMappings'
+import { isRevocablePrice, priceNote, priceText } from '@/config/customerItemMappings'
 import { priceDisplayState } from '@/utils/customerPriceDisplay'
 import { formatDate, formatMoney } from '@/utils/format'
 
@@ -41,14 +41,14 @@ const prices = computed(() => props.page?.content ?? [])
 const expanded = ref(true) // 價格歷程可以收合
 const columnCount = computed(() => (props.historyOnly ? 10 : 5))
 const emptyText = computed(() =>
-  props.historyOnly ? '還沒有任何標準售價' : TABS.find((t) => t.key === props.tab)?.empty,
+  props.historyOnly ? '尚無任何標準售價' : TABS.find((t) => t.key === props.tab)?.empty,
 )
 
 // 價格歷程的生效日、截止日：駁回的申請沒有生效過，顯示「—」
 const historyFrom = (p) => {
   if (p.status === 'REJECTED') return '—'
   if (p.effectiveFrom) return formatDate(p.effectiveFrom)
-  return p.status === 'PENDING_REVIEW' ? '核准當天' : '—'
+  return p.status === 'PENDING_REVIEW' ? '核准當日' : '—'
 }
 const historyTo = (p) => {
   if (p.status === 'REJECTED') return '—'
@@ -149,7 +149,7 @@ const historyTo = (p) => {
           </thead>
           <tbody>
             <tr v-if="isLoading && !page">
-              <td :colspan="columnCount" class="state">載入中…</td>
+              <td :colspan="columnCount" class="state loading-hint">載入中…</td>
             </tr>
             <tr v-for="p in prices" :key="p.id">
               <td>{{ unitLabel(units, p.pricingUnit) }}</td>
@@ -164,13 +164,13 @@ const historyTo = (p) => {
                 <td class="note-cell">{{ priceNote(p) || '—' }}</td>
               </template>
               <template v-else>
-                <td class="mono">{{ p.effectiveFrom || '核准當天' }}</td>
+                <td class="mono">{{ p.effectiveFrom || '核准當日' }}</td>
                 <td class="mono">{{ p.effectiveTo || '不限期' }}</td>
               </template>
               <td class="action-cell">
                 <div class="price-actions">
                   <button
-                    v-if="p.status === 'ACTIVE' && canRevoke"
+                    v-if="isRevocablePrice(p) && canRevoke"
                     type="button"
                     class="btn-quiet sm"
                     :disabled="isSubmitting"

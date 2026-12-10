@@ -64,7 +64,7 @@ async function findNotifications() {
   const returned = (type, label, record, title, to) =>
     found.push({
       key: `${type}:${record.id}:${record.updatedAt}`,
-      kind: '被退回',
+      kind: '已退回',
       label,
       title,
       to,
@@ -131,7 +131,7 @@ async function findNotifications() {
         page.content.filter(mine).forEach((p) =>
           found.push({
             key: `PRICE:${p.id}`,
-            kind: '被駁回',
+            kind: '已駁回',
             label: '客戶價格',
             title: `${p.customerItemCode} ${unitLabel(units, p.pricingUnit)} ${formatMoney(p.unitPriceExcludingTax)}`,
             to: { name: 'customerItemMappingDetail', params: { id: p.customerItemMappingId } },
@@ -254,7 +254,7 @@ onBeforeUnmount(() => {
           </button>
         </li>
       </ul>
-      <p v-else class="empty">{{ isLoading ? '檢查中…' : '目前沒有被退回或被駁回的資料' }}</p>
+      <p v-else class="empty">{{ isLoading ? '檢查中…' : '目前沒有遭退回或駁回的資料' }}</p>
     </div>
   </div>
 </template>

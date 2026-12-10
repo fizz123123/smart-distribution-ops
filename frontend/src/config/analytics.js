@@ -37,6 +37,31 @@ export function changeDirection(change) {
   return 'flat'
 }
 
+// ---- 本期的快速選項 ----
+// 用語比照 ERP 的會計期間：本月累計、上月、本季累計、上季、本年累計。
+// 只是幫使用者填好起迄日；比較的前期仍由後端依它的規則決定（06 號文件、D-083）。
+// today：'YYYY-MM-DD'（台北時間）；回傳 Element Plus 日期選擇器 shortcuts 的格式
+export function periodShortcuts(today) {
+  const [y, m, d] = today.split('-').map(Number)
+  // 月份是 0 或負數、日是 0 時，Date 會自己換到上一年或上個月的月底
+  const date = (year, month, day) => new Date(year, month - 1, day)
+  const end = date(y, m, d)
+  const quarterStart = Math.floor((m - 1) / 3) * 3 + 1
+  return [
+    { text: '本月累計', value: () => [date(y, m, 1), end] },
+    { text: '上月', value: () => [date(y, m - 1, 1), date(y, m, 0)] },
+    { text: '本季累計', value: () => [date(y, quarterStart, 1), end] },
+    { text: '上季', value: () => [date(y, quarterStart - 3, 1), date(y, quarterStart, 0)] },
+    { text: '本年累計', value: () => [date(y, 1, 1), end] },
+  ]
+}
+
+// 起迄日剛好是本月 1 日到今天＝後端的預設期間（本月累計）。
+// 這時不帶起迄日查詢，前期才會是上個月同期；帶了日期，後端會改比緊接在前、天數相同的區間
+export function isDefaultPeriod(range, today) {
+  return Boolean(range) && range[0] === `${today.slice(0, 7)}-01` && range[1] === today
+}
+
 // ---- 分頁與權限 ----
 // 和後端各個 Analytics*ServiceImpl 的 @PreAuthorize 一致：有其中一個權限就看得到那個分析（不看角色名稱）
 export const SALES_PERMISSIONS = [
@@ -51,7 +76,7 @@ export const ANALYTICS_PERMISSIONS = [
   ...new Set([...SALES_PERMISSIONS, ...SHORTAGE_PERMISSIONS, ...RECEIVABLE_PERMISSIONS]),
 ]
 
-// 營運摘要（AI-01）：有其中一個權限才顯示；後端另外依分析權限決定摘要包含哪些區塊
+// 營運摘要（AI-01，儀表板的分頁）：有其中一個權限才顯示；後端另外依分析權限決定摘要包含哪些區塊
 export const SUMMARY_PERMISSIONS = ['AI_SUMMARY_GENERATE', 'AI_SUMMARY_VIEW_ALL']
 
 // 儀表板的分頁籤。resource 是資料來自哪一支分析 API（見 api/analytics.js），同一支 API 可以供好幾個分頁籤用。
@@ -113,6 +138,38 @@ export const ANALYTICS_TABS = [
 export const availableAnalyticsTabs = (hasPermission) =>
   ANALYTICS_TABS.filter((tab) => tab.permissions.some(hasPermission))
 
+// ---- 營運總覽可以切換的圖表 ----
+// tab：按「明細」會切到哪個分頁籤；resource：資料來自哪一支 API；
+// time：這張圖的時間範圍（trend 固定近六個月、period 所選期間、today 目前狀態、six-months 近六個月）
+export const CHARTS = [
+  { id: 'trend', label: '接單與營收趨勢', tab: 'sales', resource: 'overview', time: 'trend' },
+  { id: 'composition', label: '接單組成', tab: 'sales', resource: 'sales', time: 'trend' },
+  {
+    id: 'customer-contribution',
+    label: '客戶營收貢獻',
+    tab: 'customer-contribution',
+    resource: 'sales',
+    time: 'period',
+  },
+  {
+    id: 'item-contribution',
+    label: '商品營收貢獻',
+    tab: 'item-contribution',
+    resource: 'sales',
+    time: 'period',
+  },
+  { id: 'backlog', label: '未出貨供應狀態', tab: 'backlog', resource: 'sales', time: 'today' },
+  {
+    id: 'suppliers',
+    label: '供應商準時到貨率',
+    tab: 'suppliers',
+    resource: 'shortage',
+    time: 'six-months',
+  },
+  { id: 'cooling', label: '客戶交易週期', tab: 'cooling', resource: 'cooling', time: 'today' },
+  { id: 'receivable', label: '應收帳齡', tab: 'receivable', resource: 'receivable', time: 'today' },
+]
+
 // ---- 後端代碼的中文 ----
 // 未出貨的供應狀態（後端 BacklogSupplyStatus）
 export const SUPPLY_LABELS = {
@@ -168,6 +225,21 @@ export const OWNER_ROLE_LABELS = {
   FINANCE: '財務',
   MANAGEMENT: '營運主管',
 }
+
+// 摘要涵蓋的分析（後端 SummarySection）→ 營運儀表板的分頁，名稱用那個分頁的
+// 後端依產生者看得到的分析決定涵蓋哪些，記在每份摘要的 sections
+const SUMMARY_SECTION_TABS = {
+  SALES: 'sales',
+  SHORTAGE: 'shortage',
+  CUSTOMER_COOLING: 'cooling',
+  RECEIVABLE: 'receivable',
+}
+
+// 摘要涵蓋的分析名稱，例如「接單與營收、應收與逾期」
+export const summaryCoverageText = (sections) =>
+  (sections ?? [])
+    .map((code) => ANALYTICS_TABS.find((t) => t.id === SUMMARY_SECTION_TABS[code])?.label ?? code)
+    .join('、')
 
 // 摘要的四組內容，依顯示順序；actions 會多標負責部門
 export const SUMMARY_GROUPS = [

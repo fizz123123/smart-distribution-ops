@@ -231,9 +231,9 @@ function openEdit(target) {
 
 // 明細檢查（後端仍會再驗證）：商品、數量大於 0 且小數位符合單位、單位必填；送審時單價也要有
 function checkLines(forSubmit) {
-  if (forSubmit && !form.lines.length) return '送審前至少要有一行明細'
+  if (forSubmit && !form.lines.length) return '送審前須至少有一行明細'
   for (const [i, l] of form.lines.entries()) {
-    const no = `第 ${i + 1} 行`
+    const no = `明細 #${i + 1}：`
     if (!l.companyItemId) return `${no}請選擇商品`
     if (!(Number(l.quantity) > 0)) return `${no}數量必須大於 0`
     if (!l.unit) return `${no}請選擇單位`
@@ -259,7 +259,7 @@ const payload = () => ({
 })
 
 const dateMessage = computed(() =>
-  showSubmitErrors.value && !form.expectedArrivalDate ? '送審前請填預計到貨日' : '',
+  showSubmitErrors.value && !form.expectedArrivalDate ? '送審前請填寫預計到貨日' : '',
 )
 
 async function save(submitAfterSave) {
@@ -316,8 +316,8 @@ defineExpose({ openCreate, openEdit })
       <p class="lead">
         {{
           po
-            ? '修改完成後請送審，經採購主管核准後才算向供應商下單。'
-            : '先存成草稿；預計到貨日與單價可以之後再補，送審時才會檢查。'
+            ? '修改完成後請送審，經採購主管核准後即視為向供應商下單。'
+            : '可先儲存為草稿；預計到貨日與單價可稍後補填，送審時將進行檢查。'
         }}
       </p>
     </template>
@@ -352,7 +352,7 @@ defineExpose({ openCreate, openEdit })
             </span>
           </el-option>
         </el-select>
-        <div class="help">只能選已啟用的供應商；選第一項商品時，會自動帶入它的偏好供應商。</div>
+        <div class="help">僅能選擇已啟用的供應商；選擇第一項商品時，將自動帶入其偏好供應商。</div>
       </el-form-item>
 
       <el-form-item for="po-date" :error="dateMessage || fieldErrorOf('expectedArrivalDate')">
@@ -373,9 +373,9 @@ defineExpose({ openCreate, openEdit })
       </el-form-item>
 
       <el-form-item class="full">
-        <template #label>明細<span class="opt">送審時至少一行，每一行都要有單價</span></template>
+        <template #label>明細<span class="opt">送審時須至少一行，並填寫單價</span></template>
         <div class="help top">
-          單價是以訂購單位計的未稅單價；會先帶入這家供應商最近一次核准的單價，可以修改。
+          單價為訂購單位的未稅單價，預設帶入此供應商最近一次核准的單價，可自行修改。
         </div>
         <PurchaseOrderLinesEditor
           v-model="form.lines"
@@ -443,7 +443,7 @@ defineExpose({ openCreate, openEdit })
 
 .opt {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -454,7 +454,7 @@ defineExpose({ openCreate, openEdit })
   padding: 0 8px;
   border-radius: var(--r-xs);
   background: var(--accent-soft);
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--accent-strong);
 }
@@ -462,7 +462,7 @@ defineExpose({ openCreate, openEdit })
 .help {
   width: 100%;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
   color: var(--ink-3);
 }
@@ -474,7 +474,7 @@ defineExpose({ openCreate, openEdit })
 .field-error {
   width: 100%;
   margin-top: 6px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--danger);
 }
 

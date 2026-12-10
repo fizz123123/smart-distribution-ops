@@ -2,8 +2,8 @@
 // 數量都是採購單明細的單位。
 import { formatDate, formatDateTime, todayDate } from '@/utils/format'
 
-// 預計到貨日已過就標「逾期」（清單左側紅線與警示欄）。
-// 後端沒有逾期資料，這是前端拿日期和今天比較，依使用者決定保留（2026-11-11）。
+// 預計到貨日已過就在警示欄標「逾期」（清單左側的紅線已拿掉，其他清單沒有）。
+// 後端沒有逾期資料，這是前端拿日期和今天比較。
 export const isOverdue = (po) =>
   Boolean(po.expectedArrivalDate) && po.expectedArrivalDate < todayDate()
 
@@ -22,8 +22,6 @@ export const openLines = (po) => (po?.lines ?? []).filter((l) => Number(l.openQu
 // 待收貨清單（WH-01）：後端只提供分頁與排序，沒有搜尋和篩選（包括逾期），所以不分頁籤
 export const openPurchaseOrdersList = {
   title: '待收貨',
-  description:
-    '還有數量待收的採購單。依採購單驗收到貨，分別登錄合格、損壞與規格不符數量；只有合格數量入庫。',
   statusMap: 'po',
   paged: true,
   noSearch: true,
@@ -31,19 +29,21 @@ export const openPurchaseOrdersList = {
   modern: true,
   keepPaginationVisible: true,
   minTableWidth: '1000px',
-  // 排序交給後端，整份資料一起排；預設最該到的貨排最前面
+  // 點欄位標題排序，交給後端，整份資料一起排；預設最該到的貨排最前面
+  sortPlacement: 'header',
   sortFields: [
-    { label: '預計到貨日', key: 'expectedArrivalDate', asc: '早→晚', desc: '晚→早' },
-    { label: 'PO 編號', key: 'poNumber', asc: '舊→新', desc: '新→舊' },
+    { key: 'arrivalText', label: '預計到貨日', apiKey: 'expectedArrivalDate' },
+    { key: 'poNumber', label: 'PO 編號' },
   ],
-  defaultSort: { key: 'expectedArrivalDate', direction: 'asc' },
+  defaultSort: { key: 'arrivalText', direction: 'asc' },
   tabs: [],
   columns: [
     { key: 'poNumber', label: 'PO 編號', type: 'doc', width: '170px' },
-    { key: 'supplierText', label: '供應商', type: 'text', sub: 'supplierCodeText', width: '30%' },
-    { key: 'arrivalText', label: '預計到貨日', type: 'mono', width: '140px' },
+    // 供應商拿剩下的寬度；警示只有「逾期」一個標籤，固定窄一點，空白才不會出現在右邊各欄之間
+    { key: 'supplierText', label: '供應商', type: 'text', sub: 'supplierCodeText' },
+    { key: 'arrivalText', label: '預計到貨日', type: 'mono', align: 'right', width: '140px' },
+    { key: 'flags', label: '警示', type: 'flags', width: '110px' },
     { key: 'status', label: '狀態', type: 'status', width: '110px' },
-    { key: 'flags', label: '警示', type: 'flags' },
   ],
 }
 
@@ -59,18 +59,20 @@ export const toGoodsReceiptRow = (receipt) => ({
 // 收貨單清單：後端只能翻頁與排序（沒有供應商、日期、單號查詢），預設新的在前
 export const goodsReceiptsList = {
   title: '收貨單',
-  description: '每次已過帳的收貨。過帳後不能修改或刪除；點收貨編號看每一行的數量與異常原因。',
   paged: true,
   noSearch: true,
   // 新版面（ListPage 的 config.modern）：底線分頁籤、表格在卡片裡捲動
   modern: true,
   keepPaginationVisible: true,
   minTableWidth: '1050px',
+  // 點欄位標題排序，交給後端
+  sortPlacement: 'header',
   sortFields: [
-    { label: '收貨編號', key: 'receiptNumber', asc: '舊→新', desc: '新→舊' },
-    { label: '到貨日', key: 'receivedDate', asc: '早→晚', desc: '晚→早' },
+    { key: 'receiptNumber', label: '收貨編號' },
     // 同一張採購單分次收的收貨單會排在一起
-    { label: 'PO 編號', key: 'poNumber', asc: '舊→新', desc: '新→舊' },
+    { key: 'poNumber', label: 'PO 編號' },
+    { key: 'receivedText', label: '到貨日', apiKey: 'receivedDate' },
+    { key: 'postedAtText', label: '過帳時間', apiKey: 'postedAt' },
   ],
   defaultSort: { key: 'receiptNumber', direction: 'desc' },
   tabs: [],
@@ -78,9 +80,9 @@ export const goodsReceiptsList = {
     { key: 'receiptNumber', label: '收貨編號', type: 'doc', width: '170px' },
     { key: 'poNumber', label: 'PO 編號', type: 'mono', width: '150px' },
     { key: 'supplierText', label: '供應商', type: 'text', width: '26%' },
-    { key: 'receivedText', label: '到貨日', type: 'mono', width: '130px' },
+    { key: 'receivedText', label: '到貨日', type: 'mono', align: 'right', width: '130px' },
     { key: 'postedByText', label: '過帳人', type: 'text' },
-    { key: 'postedAtText', label: '過帳時間', type: 'mono', width: '180px' },
+    { key: 'postedAtText', label: '過帳時間', type: 'mono', align: 'right', width: '180px' },
   ],
   rowLink: (row) => ({ name: 'goodsReceiptDetail', params: { id: row.id } }),
 }

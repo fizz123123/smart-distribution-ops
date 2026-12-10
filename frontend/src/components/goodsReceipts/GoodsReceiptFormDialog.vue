@@ -55,16 +55,16 @@ const scaled = (value) => Math.round(Number(value ?? 0) * 1000)
 function rowError(row) {
   if (!filled(row.receivedQuantity)) {
     const started = filled(row.acceptedQuantity) || hasException(row) || row.exceptionReason.trim()
-    return started ? '請填實收數量' : ''
+    return started ? '請填寫實收數量' : ''
   }
   if (Number(row.receivedQuantity) > Number(row.line.openQuantity)) {
     return `實收超過未結數量（未結 ${formatFactor(row.line.openQuantity)} ${unitName(row)}）`
   }
-  if (row.acceptedQuantity == null) return '請填合格數量'
+  if (row.acceptedQuantity == null) return '請填寫合格數量'
   const sum =
     scaled(row.acceptedQuantity) + scaled(row.damagedQuantity) + scaled(row.nonconformingQuantity)
-  if (sum !== scaled(row.receivedQuantity)) return '合格、損壞、規格不符加起來要等於實收'
-  if (hasException(row) && !row.exceptionReason.trim()) return '有損壞或規格不符時，請填異常原因'
+  if (sum !== scaled(row.receivedQuantity)) return '合格、損壞、規格不符合計須等於實收數量'
+  if (hasException(row) && !row.exceptionReason.trim()) return '有損壞或規格不符時，請填寫異常原因'
   return ''
 }
 
@@ -74,7 +74,7 @@ const picked = computed(() => rows.value.filter((row) => filled(row.receivedQuan
 const formError = computed(() => {
   if (!triedNext.value) return ''
   if (!receivedDate.value) return '請選擇到貨日'
-  if (!picked.value.length) return '請至少填一行實收數量'
+  if (!picked.value.length) return '請至少填寫一行實收數量'
   return ''
 })
 
@@ -136,7 +136,7 @@ defineExpose({ open: openDialog })
     <template #header>
       <h2 class="title">{{ step === 'edit' ? '驗收入庫' : '確認過帳收貨' }}</h2>
       <p v-if="step === 'edit'" class="lead">
-        填寫這次到貨的數量，沒到貨的明細留空。合格、損壞、規格不符加起來要等於實收，只有合格數量會入庫。
+        請僅填寫本次到貨明細的數量。合格、損壞、規格不符合計須等於實收數量，僅合格數量會入庫。
       </p>
       <p v-else class="lead">請確認以下內容。</p>
     </template>
@@ -212,7 +212,7 @@ defineExpose({ open: openDialog })
                   v-model="row.exceptionReason"
                   maxlength="500"
                   :disabled="isSubmitting"
-                  placeholder="異常原因，例如外箱破損、規格送錯"
+                  placeholder="異常原因，例如：外箱破損、規格不符"
                   :aria-label="`${row.line.itemCode} 異常原因`"
                   class="reason"
                   @blur="row.touched = true"
@@ -228,7 +228,7 @@ defineExpose({ open: openDialog })
       <div v-else class="table-wrap">
         <table class="table review">
           <caption class="sr-only">
-            這次要過帳的收貨數量
+            本次過帳的收貨數量
           </caption>
           <thead>
             <tr>
@@ -282,7 +282,7 @@ defineExpose({ open: openDialog })
           <AppIcon
             name="alert"
             :size="15"
-          />過帳後收貨紀錄不能修改或刪除，只有合格數量會入庫。數量有誤請回上一步修改。
+          />過帳後收貨紀錄無法修改或刪除，僅合格數量會入庫。數量有誤請回上一步修改。
         </p>
         <el-button text :disabled="isSubmitting" @click="step = 'edit'">上一步</el-button>
         <el-button type="primary" :loading="isSubmitting" @click="submit">確認過帳</el-button>
@@ -318,7 +318,7 @@ defineExpose({ open: openDialog })
 }
 
 .facts dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -336,6 +336,17 @@ defineExpose({ open: openDialog })
 .table-wrap {
   border: 1px solid var(--line-soft);
   border-radius: var(--r-md);
+}
+
+/* 欄位標題（實收、合格、損壞…）：字級與粗細同清單頁的標題列，預設的 10.5px 太小 */
+.entry thead th,
+.review thead th {
+  padding-block: 10px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: var(--ink-2);
 }
 
 /* 欄與欄之間用灰線分開，同庫存調整的確認頁 */
@@ -381,7 +392,7 @@ defineExpose({ open: openDialog })
 
 .sub {
   margin-left: 8px;
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--ink-3);
 }
 
@@ -401,7 +412,7 @@ defineExpose({ open: openDialog })
 
 .row-error {
   margin: 6px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
   color: var(--danger);
 }

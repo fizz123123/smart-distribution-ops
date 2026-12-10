@@ -37,7 +37,7 @@ const expanded = ref(true)
       </div>
     </div>
     <div v-if="expanded" id="price-history-body">
-      <p v-if="!prices.length" class="empty">目前這一頁沒有價格紀錄</p>
+      <p v-if="!prices.length" class="empty">本頁無價格紀錄</p>
       <div v-else class="history-table-wrap">
         <table class="table detail-data-table">
           <thead>
@@ -61,7 +61,7 @@ const expanded = ref(true)
               <td><StatusTag v-bind="priceDisplayState(p)" /></td>
               <td>{{ formatDateTime(p.createdAt) }}</td>
               <td>{{ formatDateTime(p.reviewedAt) }}</td>
-              <td>{{ p.effectiveFrom || '核准當天' }}</td>
+              <td>{{ p.effectiveFrom || '核准當日' }}</td>
               <td>{{ p.effectiveTo || '不限期' }}</td>
               <td>{{ formatDateTime(p.revokedAt) }}</td>
               <td>{{ p.revokeReason || '—' }}</td>

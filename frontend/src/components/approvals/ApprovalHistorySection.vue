@@ -77,7 +77,7 @@ defineExpose({ reload })
     <p v-if="error" class="state error" role="alert">
       {{ error.message }} <button type="button" class="btn" @click="reload">重新載入</button>
     </p>
-    <p v-else-if="isLoading && !data" class="state">載入中…</p>
+    <p v-else-if="isLoading && !data" class="state loading-hint">載入中…</p>
     <template v-else>
       <el-timeline>
         <el-timeline-item
@@ -125,7 +125,7 @@ defineExpose({ reload })
           </div>
         </el-timeline-item>
       </el-timeline>
-      <p v-if="!rounds.length" class="state">還沒有送審紀錄</p>
+      <p v-if="!rounds.length" class="state">尚無送審紀錄</p>
     </template>
   </div>
 
@@ -137,10 +137,10 @@ defineExpose({ reload })
     <p v-if="error" class="state error" role="alert">
       {{ error.message }} <button type="button" class="btn" @click="reload">重新載入</button>
     </p>
-    <p v-else-if="isLoading && !data" class="state">載入中…</p>
+    <p v-else-if="isLoading && !data" class="state loading-hint">載入中…</p>
 
     <div v-else class="body">
-      <ol class="timeline" aria-label="核准進度，最新的在上面">
+      <ol class="timeline" aria-label="核准進度，由新到舊排列">
         <li
           v-for="round in rounds"
           :key="round.id"
@@ -183,9 +183,9 @@ defineExpose({ reload })
         <h4 class="comments-title">
           {{ openRound ? `第 ${openRound.roundNo} 輪的意見` : '意見' }}
         </h4>
-        <p v-if="!rounds.length" class="empty">還沒有送審紀錄</p>
-        <p v-else-if="!openRound" class="empty">點左邊的一輪查看意見</p>
-        <p v-else-if="!openRound.comments.length" class="empty">這一輪沒有意見</p>
+        <p v-if="!rounds.length" class="empty">尚無送審紀錄</p>
+        <p v-else-if="!openRound" class="empty">請點選左側的送審輪次以查看審核意見</p>
+        <p v-else-if="!openRound.comments.length" class="empty">此輪無審核意見</p>
         <ul v-else class="comment-list">
           <li v-for="(c, i) in openRound.comments" :key="i">
             <div class="who">

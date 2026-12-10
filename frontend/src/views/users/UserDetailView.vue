@@ -305,7 +305,7 @@ const dialogProps = (name) => ({
             <p>
               使用者尚未設定密碼，目前無法登入。啟用連結已寄至
               <b>{{ user.email }}</b
-              >，連結於 24 小時內有效。如使用者未收到信件，或連結已過期，可重新發送。
+              >，連結於 24 小時內有效。如使用者未收到信件，或連結已過期，可重新寄送。
             </p>
           </div>
         </div>
@@ -324,7 +324,7 @@ const dialogProps = (name) => ({
               {{ r.label }} <small class="mono">{{ r.roleCode }}</small>
             </li>
           </ul>
-          <p v-else class="empty">還沒有指派角色，這位使用者登入後沒有任何功能可以用。</p>
+          <p v-else class="empty">尚未指派角色，此使用者登入後將無法使用任何功能。</p>
         </div>
       </section>
 
@@ -428,14 +428,16 @@ const dialogProps = (name) => ({
       </section>
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 
   <UserFormDialog ref="formDialog" @saved="handleSaved" />
   <ReasonDialog
     v-bind="dialogProps('disable')"
     title="停用帳號"
-    :description="`停用後「${user?.name ?? ''}」就不能登入，資料都會保留，之後可以重新啟用。`"
+    :description="`停用後「${user?.name ?? ''}」即無法登入；資料均會保留，日後可重新啟用。`"
     confirm-label="確認停用"
     danger
     :is-submitting="isSubmitting"
@@ -445,7 +447,7 @@ const dialogProps = (name) => ({
   <ReasonDialog
     v-bind="dialogProps('activate')"
     title="重新啟用帳號"
-    description="啟用後這位使用者就可以再登入；尚未設定過密碼的帳號會回到待啟用。"
+    description="啟用後，此使用者即可再次登入；尚未設定過密碼的帳號將回到待啟用。"
     confirm-label="確認啟用"
     :is-submitting="isSubmitting"
     :error="commandError"
@@ -500,9 +502,7 @@ const dialogProps = (name) => ({
     v-bind="dialogProps('grantRemove')"
     title="移除授權"
     :description="
-      targetGrant
-        ? `移除「${permissionLabel(targetGrant.permission)}」後，這項權限會立即收回。`
-        : ''
+      targetGrant ? `移除「${permissionLabel(targetGrant.permission)}」後，此權限將立即收回。` : ''
     "
     confirm-label="確認移除"
     danger
@@ -516,7 +516,7 @@ const dialogProps = (name) => ({
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 

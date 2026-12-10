@@ -53,7 +53,7 @@ export function sourceParams(kind, period, filters = {}, page = 1, size = 20) {
 
 // 圖表給螢幕閱讀器的文字說明：把每個系列的數字念出來
 export function chartDescription(option, label, empty = false) {
-  if (!option || empty) return `${label}。目前沒有可以畫的資料。`
+  if (!option || empty) return `${label}。目前沒有可顯示的圖表資料。`
   const categoryAxis = [option.xAxis, option.yAxis].find((axis) => axis?.type === 'category')
   const valueAxis = [option.xAxis, option.yAxis].find((axis) => axis?.type === 'value')
   const suffix = valueAxis?.axisLabel?.formatter === '{value}%' ? '%' : ''

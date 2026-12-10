@@ -7,11 +7,12 @@ import StatusTag from './StatusTag.vue'
 import RowMenu from './RowMenu.vue'
 import SegProgress from './SegProgress.vue'
 import { useAsync } from '@/composables/useAsync'
+import { statusOf } from '@/config/status'
 import { useAppStore } from '@/stores/app'
 import { formatMoney, pad2 } from '@/utils/format'
 
 // 共用清單頁（shared 層）。各模組傳入自己的 config 與 load 函式，這個元件不知道任何模組。
-// config：title、description、searchPlaceholder、primaryAction、statusMap、tabs、columns、rowAction
+// config：title、searchPlaceholder、primaryAction、statusMap、tabs、columns、rowAction
 // 新增按鈕放在卡片右上，和清單內搜尋同一排
 // 進入詳情：點第一個 doc 欄（編號）。有 rowLink(row) 就是真的連結；還沒有詳情頁的先發出 open-row。
 // 操作欄只放真正的動作（例如出貨過帳）；沒有 rowAction 就不顯示操作欄。rowAction 回傳 null 代表這列沒有動作。
@@ -36,9 +37,11 @@ import { formatMoney, pad2 } from '@/utils/format'
 //
 // 新版面（config.modern）：狀態篩選改成底線分頁籤；清單卡片至少撐滿畫面高度，資料少時分頁列也固定在下方。
 // - sortPlacement: 'header'：不用排序下拉選單，改成點欄位標題排序（只有 sortFields 列出的欄位可以點）。
+//   沒設 defaultSort 時用後端的預設排序（例如後端依沒顯示成欄位的下單日排）。
 // - directActions：rowMenu 的項目直接排成圖示按鈕，不收進「⋯」選單。
 // - minTableWidth：表格最小寬度，畫面太窄時左右捲動。
 // - keepPaginationVisible：沒有資料時也顯示分頁列；paginationUnit：總數的單位，例如「個客戶料號」。
+// - countFooter：不分頁的清單在底部也放一列（灰線＋筆數），清單在卡片裡往下捲，不會貼著卡片底部。
 const props = defineProps({
   config: { type: Object, required: true },
   load: { type: Function, required: true },
@@ -54,7 +57,11 @@ const searchKeyword = ref('')
 const appliedKeyword = ref('') // 停止輸入後才送給後端的關鍵字
 const currentPage = ref(1) // 畫面從 1 開始，後端從 0 開始
 const tabCounts = ref([])
-const sortKey = ref(props.config.defaultSort?.key ?? props.config.sortFields?.[0]?.key)
+// 點標題排序（sortPlacement: 'header'）沒有 defaultSort 時先不帶 sort，用後端的預設排序，等使用者點了標題才換
+const sortKey = ref(
+  props.config.defaultSort?.key ??
+    (props.config.sortPlacement === 'header' ? null : props.config.sortFields?.[0]?.key),
+)
 const sortDirection = ref(props.config.defaultSort?.direction ?? 'asc')
 const sortField = computed(() => props.config.sortFields?.find((f) => f.key === sortKey.value))
 
@@ -170,6 +177,11 @@ function tabRows(index) {
 
 const tabCount = (index) => (props.config.paged ? tabCounts.value[index] : tabRows(index).length)
 
+// 分頁籤筆數的顏色：跟清單裡的狀態標籤同色（StatusTag 的 tone）；
+// 不是用狀態篩選的分頁籤（例如應收的逾期）可以在設定裡直接給 tone；「全部」與其他一律中性
+const tabTone = (t) =>
+  t.tone ?? (t.status ? statusOf(props.config.statusMap, t.status).tone : 'neutral')
+
 const rows = computed(() => {
   if (props.config.paged) return allRows.value
   const kw = searchKeyword.value.trim().toLowerCase()
@@ -181,7 +193,9 @@ const rows = computed(() => {
 })
 
 const isNumeric = (c) => ['money', 'num'].includes(c.type) || c.align === 'right'
-const isOverdue = (row) => Array.isArray(row.flags) && row.flags.includes('OVERDUE')
+// 靠右的欄位：數字，以及狀態、警示（各清單的標籤最後一個字對齊在同一條線上）
+const RIGHT_TYPES = ['status', 'flags']
+const isRightAligned = (c) => isNumeric(c) || RIGHT_TYPES.includes(c.type)
 
 // 欄寬：有設 width 的照設定，其餘平均分配（table-layout: fixed），操作欄固定寬度。
 const linkColumnKey = computed(() => props.config.columns.find((c) => c.type === 'doc')?.key)
@@ -201,11 +215,10 @@ defineExpose({ reload })
 </script>
 
 <template>
-  <div class="page" :class="{ 'modern-list': config.modern }">
+  <div class="page static" :class="{ 'modern-list': config.modern }">
     <header class="page-head">
       <div>
         <h1>{{ config.title }}</h1>
-        <p class="desc">{{ config.description }}</p>
       </div>
     </header>
 
@@ -218,7 +231,7 @@ defineExpose({ reload })
             :key="t.label"
             type="button"
             class="chip"
-            :class="[{ 'group-start': t.groupStart }, t.status]"
+            :class="[{ 'group-start': t.groupStart }, `tone-${tabTone(t)}`]"
             :aria-pressed="activeTabIndex === i"
             @click="selectTab(i)"
           >
@@ -250,7 +263,12 @@ defineExpose({ reload })
         </button>
       </div>
 
-      <div v-else class="table-wrap" :aria-busy="isLoading">
+      <div
+        v-else
+        class="table-wrap"
+        :class="{ reloading: isLoading && allRows.length, filled: allRows.length > 0 }"
+        :aria-busy="isLoading"
+      >
         <table
           class="table"
           :style="config.minTableWidth ? { minWidth: config.minTableWidth } : null"
@@ -266,7 +284,7 @@ defineExpose({ reload })
                 v-for="c in config.columns"
                 :key="c.key"
                 scope="col"
-                :class="{ 'text-right': isNumeric(c), 'status-col': c.type === 'status' }"
+                :class="{ 'text-right': isRightAligned(c), 'status-col': c.type === 'status' }"
                 :style="c.width ? { width: c.width } : null"
                 :aria-sort="
                   isHeaderSortable(c)
@@ -308,20 +326,16 @@ defineExpose({ reload })
           </thead>
           <tbody>
             <tr v-if="isLoading && !allRows.length">
-              <td :colspan="columnCount" class="state">載入中…</td>
+              <td :colspan="columnCount" class="state loading-hint">載入中…</td>
             </tr>
-            <tr
-              v-for="row in rows"
-              :key="config.rowKey ? config.rowKey(row) : row.id"
-              :class="{ 'is-overdue': isOverdue(row) }"
-            >
+            <tr v-for="row in rows" :key="config.rowKey ? config.rowKey(row) : row.id">
               <td
                 v-for="c in config.columns"
                 :key="c.key"
                 :class="{
                   num: ['money', 'num'].includes(c.type),
                   date: c.type === 'date',
-                  'text-right': c.align === 'right',
+                  'text-right': c.align === 'right' || RIGHT_TYPES.includes(c.type),
                   mono: c.type === 'mono' || c.mono,
                   [`tone-${c.tone?.(row)}`]: c.tone?.(row),
                 }"
@@ -436,6 +450,9 @@ defineExpose({ reload })
           </span>
         </el-pagination>
       </div>
+      <div v-else-if="config.countFooter && !error" class="pager count-footer">
+        <span>共 {{ rows.length }} 筆</span>
+      </div>
     </section>
   </div>
 </template>
@@ -475,7 +492,7 @@ defineExpose({ reload })
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 
@@ -495,24 +512,18 @@ defineExpose({ reload })
   color: var(--accent-strong);
 }
 
-.desc {
-  margin-top: 4px;
-  font-size: 14px;
-  color: var(--ink-2);
-}
-
 /* 沒有分頁籤、搜尋與按鈕時，這一列仍維持一排分頁籤的高度 */
 .card > .card-head {
   min-height: 51px;
 }
 
 td.tone-danger {
-  font-weight: 600;
+  font-weight: 700;
   color: var(--danger);
 }
 
 td.tone-warning {
-  font-weight: 600;
+  font-weight: 700;
   color: var(--warning);
 }
 
@@ -553,6 +564,40 @@ td.tone-warning {
   overflow-wrap: anywhere;
 }
 
+/* 第一次有資料時，資料列淡入 0.35 秒（外框和標題列已經在畫面上，不會閃） */
+.table-wrap.filled tbody {
+  animation: rows-in 0.35s ease-out;
+}
+
+@keyframes rows-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* 換頁、排序、切分頁籤時舊資料先留著並變淡，新資料回來再恢復；版面不會跳。
+   延遲 0.15 秒才變淡，資料很快回來時看不到閃爍 */
+.table-wrap tbody {
+  transition: opacity 0.15s ease-out;
+}
+
+.table-wrap.reloading tbody {
+  opacity: 0.55;
+  transition-delay: 0.15s;
+}
+
+/* 靠右的數字欄後面接靠左的欄位（例如金額接狀態）時，左邊多留 20px，免得數字和下一欄貼在一起；
+   這一欄的設定寬度也多加了 20px，內容可用的寬度不變。
+   狀態欄一律放在最後、靠右對齊，各清單的狀態標籤最後一個字切齊在同一個位置 */
+.table th.text-right + th:not(.text-right),
+.table td:is(.num, .text-right) + td:not(.num, .text-right) {
+  padding-left: 34px;
+}
+
 .ellipsis {
   overflow: hidden;
   white-space: nowrap;
@@ -575,6 +620,7 @@ td.tone-warning {
 .flags {
   display: flex;
   flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 4px 10px;
 }
 
@@ -686,6 +732,12 @@ td.tone-warning {
   color: var(--ink-2);
 }
 
+.modern-list .chip {
+  transition:
+    background-color 0.12s ease-out,
+    color 0.12s ease-out;
+}
+
 .modern-list .chip:hover {
   color: var(--accent-strong);
 }
@@ -710,19 +762,42 @@ td.tone-warning {
   color: var(--ink-2);
 }
 
-.modern-list .chip.ACTIVE span {
-  background: var(--success-soft);
-  color: var(--success);
+/* 筆數小方塊依分頁籤的色調上色，顏色同狀態標籤（StatusTag）：
+   紅＝已退回、逾期；琥珀＝待核准、待確認、即將到期；綠＝啟用、已核准；藍＝進行中；深藍＝已結案；
+   草稿藍＝草稿；灰＝「全部」、已取消、停用 */
+.modern-list .chip.tone-danger span {
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
-.modern-list .chip.PENDING_APPROVAL span {
+.modern-list .chip.tone-warning span {
   background: var(--warning-soft);
   color: var(--warning);
 }
 
-.modern-list .chip.RETURNED span {
-  background: var(--danger-soft);
-  color: var(--danger);
+.modern-list .chip.tone-success span {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.modern-list .chip.tone-info span {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.modern-list .chip.tone-strong span {
+  background: color-mix(in srgb, var(--accent-strong) 12%, #fff);
+  color: var(--accent-strong);
+}
+
+.modern-list .chip.tone-draft span {
+  background: #e8eff7;
+  color: #3b6a9a;
+}
+
+.modern-list .chip.tone-neutral span {
+  background: #eef1f3;
+  color: #5f7482;
 }
 
 .modern-list .chip.group-start {
@@ -814,5 +889,14 @@ td.tone-warning {
 
 .modern-list .pager :deep(.el-pagination__total) {
   margin-right: auto;
+}
+
+/* 不分頁的清單底部：只有筆數，靠左，高度同分頁列 */
+.pager.count-footer {
+  justify-content: flex-start;
+  min-height: 57px;
+  align-items: center;
+  font-size: 13px;
+  color: var(--ink-2);
 }
 </style>

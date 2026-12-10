@@ -46,7 +46,7 @@ const qty = (value) => formatFactor(value ?? 0)
           <span class="mono">{{ receipt.receiptNumber }}</span>
         </h1>
         <p class="notice" role="status">
-          <AppIcon name="info" :size="15" />已過帳，收貨紀錄不能修改或刪除；只有合格數量入庫。
+          <AppIcon name="info" :size="15" />已過帳，收貨紀錄無法修改或刪除；僅合格數量入庫。
         </p>
       </header>
 
@@ -96,7 +96,7 @@ const qty = (value) => formatFactor(value ?? 0)
           </tbody>
         </table>
 
-        <p class="head-note">數量為採購單的單位</p>
+        <p class="head-note">數量以採購單單位顯示</p>
         <div class="sheet-wrap">
           <table class="sheet">
             <caption class="sr-only">
@@ -144,7 +144,9 @@ const qty = (value) => formatFactor(value ?? 0)
       </section>
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 </template>
 
@@ -152,7 +154,7 @@ const qty = (value) => formatFactor(value ?? 0)
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 

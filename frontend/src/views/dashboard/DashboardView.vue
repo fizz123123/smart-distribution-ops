@@ -14,12 +14,17 @@ import OperationalSummaryTab from '@/components/operationalSummaries/Operational
 import '@/components/dashboard/analytics.css'
 import { useAnalytics } from '@/composables/useAnalytics'
 import { useAsync } from '@/composables/useAsync'
-import { availableAnalyticsTabs } from '@/config/analytics'
+import {
+  CHARTS,
+  availableAnalyticsTabs,
+  isDefaultPeriod,
+  periodShortcuts,
+} from '@/config/analytics'
 import { unitLabel } from '@/config/companyItems'
 import { useAuthStore } from '@/stores/auth'
 import { todayDate } from '@/utils/format'
 
-// 營運儀表板（ANA-01）：用分頁籤切換營運總覽和八個分析，看得到哪些分頁籤依權限決定（config/analytics.js）。
+// 營運儀表板（ANA-01）：用分頁籤切換營運總覽、營運摘要和八個分析，看得到哪些分頁籤依權限決定（config/analytics.js）。
 // 資料來自五支分析 API（useAnalytics），查過的會留著，同一支資料給好幾個分頁籤和圖表共用。
 // 期間不選時由後端決定：本月 1 日到今天，對上月同期。期間只影響營收、接單、貢獻和降溫的近期證據；
 // 未出貨、缺貨、應收都是今天的狀態（06 號「期間與金額口徑」、D-083）。
@@ -49,8 +54,9 @@ const { resources, load, invalidatePeriod } = useAnalytics(
   (key) => tabs.value.some((t) => t.resource === key),
 )
 // 營運摘要分頁沒有分析資料（resource），內容由它自己載入
+const isSummary = computed(() => activeTab.value === 'summary')
 const currentState = computed(() =>
-  current.value && !current.value.resource
+  isSummary.value
     ? {}
     : (resources[current.value?.resource] ?? { error: '目前沒有可以查看的營運分析。' }),
 )
@@ -67,8 +73,30 @@ const asOf = computed(
   () => currentState.value.data?.asOf ?? resources.overview.data?.asOf ?? todayDate(),
 )
 
+// 本期選擇器顯示的日期：沒有自己選時，顯示後端實際用的預設期間（本月累計）。
+// 預設期間只拿來顯示，查詢時仍然不帶起迄日：自己帶同樣的日期，後端會改成和「緊接在前、天數相同」的區間比較。
+// 選了本月 1 日到今天（例如快速選項「本月累計」）也當成預設期間，不帶起迄日
+// 營運摘要分頁沒有查分析資料，預設期間直接顯示本月 1 日到今天（同後端的預設）
+const pickerValue = computed({
+  get: () =>
+    range.value ??
+    (isSummary.value
+      ? [`${todayDate().slice(0, 7)}-01`, todayDate()]
+      : period.value && !currentState.value.error
+        ? [period.value.from, period.value.to]
+        : null),
+  set: (value) => {
+    range.value = isDefaultPeriod(value, todayDate()) ? null : value
+  },
+})
+// 快速選項：本月累計、上月、本季累計、上季、本年累計
+const shortcuts = periodShortcuts(todayDate())
+
+// 營運總覽可以切換的圖表；有些圖用的是別支分析的資料，切到才查
+const chartId = ref('trend')
 function ensureCurrent() {
   if (current.value?.resource) load(current.value.resource)
+  if (activeTab.value === 'overview') load(CHARTS.find((c) => c.id === chartId.value).resource)
 }
 
 // 來源單據抽屜、檢視抽屜
@@ -88,6 +116,7 @@ watch(
   },
   { immediate: true },
 )
+watch(chartId, ensureCurrent)
 
 function changeRange() {
   invalidatePeriod()
@@ -99,6 +128,9 @@ function changeRange() {
 // 單位代碼的中文（抽屜和表格裡的數量會用到）；查不到就顯示代碼
 const { data: units } = useAsync(fetchUnits)
 provide('analyticsUnitLabel', (code) => unitLabel(units.value, code))
+
+// 營運摘要：新增摘要畫面寫出這裡選的本期，「產生摘要」用這段期間；有 AI_SUMMARY_GENERATE 才能產生
+const canGenerate = computed(() => authStore.hasPermission('AI_SUMMARY_GENERATE'))
 
 // 「計算方式」說明
 const isHelpOpen = ref(false)
@@ -117,22 +149,21 @@ const HELP_ITEMS = [
   ['缺料影響金額', '供應狀態為「缺料待處理」或「採購延遲風險」的未出貨金額。'],
   [
     '交易降溫客戶',
-    '中、高風險的客戶，依距上次交易的天數與平時的交易週期判斷。交易次數不足的客戶不評等級。',
+    '中、高風險的客戶，依距上次交易的天數與平時的交易週期判斷。交易次數不足的客戶不評定風險等級。',
   ],
   ['逾期應收與帳齡', '包含財務尚未確認的應收；已確認應收的未收餘額另外列出。金額為含稅。'],
   [
-    '期間影響哪些數字',
+    '期間的影響範圍',
     '營收、接單、客戶與商品貢獻，以及交易降溫的近期紀錄，會依所選期間計算。未出貨、缺貨與應收顯示目前狀況；趨勢與供應商表現固定為近六個月。',
   ],
 ]
 </script>
 
 <template>
-  <div class="page">
+  <div class="page static" :class="{ fill: isSummary }">
     <header class="page-head">
       <div>
-        <h1>營運儀表板</h1>
-        <p class="desc">營收與接單依所選期間計算，未出貨、缺貨、應收都是今天的狀態。</p>
+        <h1>營運分析</h1>
       </div>
     </header>
 
@@ -144,47 +175,59 @@ const HELP_ITEMS = [
       <div class="period-bar">
         <template v-if="current?.usesPeriod">
           <label class="field" for="dashboard-period">
-            <span>期間</span>
+            <span>本期</span>
             <el-date-picker
               id="dashboard-period"
-              v-model="range"
+              v-model="pickerValue"
               type="daterange"
+              :shortcuts="shortcuts"
               value-format="YYYY-MM-DD"
               range-separator="～"
               start-placeholder="起日"
               end-placeholder="迄日"
-              :clearable="true"
+              :clearable="Boolean(range)"
               @change="changeRange"
             />
           </label>
-          <!-- 查詢失敗時不顯示期間，免得和選的日期對不上 -->
-          <p v-if="period && !currentState.error" class="period-note">
-            <span>
-              本期 <span class="mono">{{ period.from }}～{{ period.to }}</span>
-              <template v-if="!period.periodComplete">（截至今日）</template>
-            </span>
+          <!-- 本期的日期在選擇器裡，這裡只寫比較前期與狀態基準日；查詢失敗時不顯示，免得和選的日期對不上 -->
+          <p v-if="!isSummary && period && !currentState.error" class="period-note">
+            <span v-if="!period.periodComplete">本期截至今日</span>
             <span>
               比較前期 <span class="mono">{{ period.previousFrom }}～{{ period.previousTo }}</span>
             </span>
-            <span>
-              狀態基準日 <span class="mono">{{ asOf }}</span>
+            <span class="as-of">
+              <AppIcon name="clock" :size="15" />狀態基準日
+              <span class="mono">{{ asOf }}</span>
             </span>
           </p>
         </template>
         <p v-else class="period-note">
-          <span>
-            {{ activeTab === 'suppliers' ? '近六個月的表現' : '目前的狀態' }}，截至
-            <span class="mono">{{ asOf }}</span
-            >；不受期間影響
+          <span class="as-of">
+            <AppIcon name="clock" :size="15" />
+            <span>
+              {{ activeTab === 'suppliers' ? '近六個月的表現' : '目前的狀態' }}，截至
+              <span class="mono">{{ asOf }}</span
+              >；不受期間影響
+            </span>
           </span>
         </p>
-        <button type="button" class="ana-text-btn help-btn" @click="isHelpOpen = true">
+        <button
+          v-if="!isSummary"
+          type="button"
+          class="ana-text-btn help-btn"
+          @click="isHelpOpen = true"
+        >
           <AppIcon name="question" :size="16" />計算方式
         </button>
       </div>
     </section>
 
-    <OperationalSummaryTab v-if="activeTab === 'summary'" :params="periodParams" />
+    <OperationalSummaryTab
+      v-if="isSummary"
+      :can-generate="canGenerate"
+      :params="periodParams"
+      :period="pickerValue"
+    />
     <AnalyticsState v-else-if="current" :state="currentState" @retry="load(current.resource, true)">
       <div v-if="activeTab === 'overview'" class="overview">
         <OverviewCards
@@ -192,7 +235,13 @@ const HELP_ITEMS = [
           :tabs="tabIds"
           @navigate="selectTab"
         />
-        <OverviewFeatured :data="resources.overview.data" @navigate="selectTab" />
+        <OverviewFeatured
+          v-model:chart-id="chartId"
+          :data="resources.overview.data"
+          :resources="resources"
+          @navigate="selectTab"
+          @retry="load($event, true)"
+        />
       </div>
       <AnalyticsDetails
         v-else
@@ -223,7 +272,7 @@ const HELP_ITEMS = [
       </div>
     </dl>
     <template #footer>
-      <el-button type="primary" @click="isHelpOpen = false">知道了</el-button>
+      <el-button type="primary" @click="isHelpOpen = false">確定</el-button>
     </template>
   </el-dialog>
 </template>
@@ -232,8 +281,25 @@ const HELP_ITEMS = [
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
+}
+
+/* 營運摘要分頁：頁面不捲動，摘要內容和紀錄撐滿剩下的高度，在框裡捲動 */
+.page.fill {
+  height: calc(100vh - 28px);
+  min-height: 640px;
+}
+
+.page.fill > .page-head,
+.page.fill > .nav-card {
+  flex: none;
+}
+
+@media (max-width: 900px) {
+  .page.fill {
+    height: auto;
+  }
 }
 
 .page-head {
@@ -286,13 +352,31 @@ const HELP_ITEMS = [
   color: var(--ink-2);
 }
 
+/* 比較前期、狀態基準日：標籤深灰，日期深墨色加粗，一行文字 */
 .period-note {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 18px;
-  font-size: 13px;
-  color: var(--ink-3);
+  gap: 4px 20px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.period-note .mono {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* 狀態基準日前面的時鐘圖示：未出貨、缺貨、應收是這一天的狀態 */
+.as-of {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.as-of > .icon {
+  flex: none;
+  color: var(--accent);
 }
 
 .help-btn {

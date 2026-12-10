@@ -2,22 +2,53 @@
 import { computed } from 'vue'
 
 import AppIcon from '@/components/AppIcon.vue'
-import OperationalSummaryCard from '@/components/dashboard/OperationalSummaryCard.vue'
-import { SUMMARY_PERMISSIONS } from '@/config/analytics'
-import { useAuthStore } from '@/stores/auth'
-import { dateText, formatNumber } from '@/utils/analyticsFormat'
+import AnalyticsChart from '@/components/dashboard/AnalyticsChart.vue'
+import AnalyticsState from '@/components/dashboard/AnalyticsState.vue'
+import { chartEmpty, chartOption } from '@/components/dashboard/chartOptions'
+import { CHARTS } from '@/config/analytics'
+import { dateText, formatNumber, rangeText } from '@/utils/analyticsFormat'
 import { formatMoney } from '@/utils/format'
 
-// 營運總覽六張卡下面的一排：左邊是營運摘要精簡卡，右邊是「優先關注」。
-// 沒有營運摘要權限的人，左邊留白。點優先關注的項目，會請父元件切到對應的分頁籤（navigate）。
+// 營運總覽六張卡下面的一排：左邊是可以切換的圖表，右邊是「優先關注」。
+// 營運摘要在儀表板自己的分頁籤（AI-01），不放在總覽。
+// 圖表用的資料可能來自別支分析 API（例如客戶貢獻用接單與營收），由父元件在切換時載入，這裡只從 resources 取。
+// 點「明細」或優先關注的項目，會請父元件切到對應的分頁籤（navigate）。
 const props = defineProps({
   data: { type: Object, required: true }, // OverviewAnalysisResponse
+  resources: { type: Object, required: true }, // useAnalytics 的 resources
+  chartId: { type: String, required: true },
 })
-const emit = defineEmits(['navigate'])
+const emit = defineEmits(['navigate', 'update:chartId', 'retry'])
 
-const authStore = useAuthStore()
-const canSeeSummary = computed(() => SUMMARY_PERMISSIONS.some(authStore.hasPermission))
 const cards = computed(() => props.data.cards)
+const chart = computed(() => CHARTS.find((c) => c.id === props.chartId) ?? CHARTS[0])
+const chartState = computed(() => props.resources[chart.value.resource])
+const index = computed(() => CHARTS.indexOf(chart.value))
+
+// 這張圖的時間範圍，顯示在標題旁
+const chartPeriod = computed(() => {
+  if (chart.value.time === 'trend') {
+    const trend = chartState.value.data?.trend
+    return trend?.length ? `${trend[0].month}～${trend.at(-1).month}` : '近六個月'
+  }
+  if (chart.value.time === 'period') return rangeText(props.data.period)
+  return `${chart.value.time === 'six-months' ? '近六個月，' : ''}截至 ${dateText(props.data.asOf)}`
+})
+
+const CHART_NOTES = {
+  trend: '固定顯示近六個月，不隨所選期間變動；本月累計至今日。',
+  composition: '新增與取消依各自的核准日期歸屬月份。固定近六個月。',
+  'customer-contribution': '本期對前期，營收增加與減少最多各前三名；無變化者不列入。',
+  'item-contribution': '本期對前期，營收增加與減少最多各前三名；無變化者不列入。',
+  backlog: '目前已核准訂單尚未出貨的金額，不隨所選期間變動。',
+  suppliers: '顯示表現排名前 10 家；完整資料請參閱「供應商表現」。',
+  cooling: '顯示前 10 位可計算交易週期的客戶；資料不足的客戶列於完整清單。',
+  receivable: '未收餘額依到期日分組，包含未經財務確認的應收。',
+}
+
+function step(n) {
+  emit('update:chartId', CHARTS[(index.value + n + CHARTS.length) % CHARTS.length].id)
+}
 
 const firstShortage = computed(() => props.data.pending.shortages.items[0])
 
@@ -31,8 +62,47 @@ const alerts = computed(() => ({
 
 <template>
   <div class="featured">
-    <OperationalSummaryCard v-if="canSeeSummary" />
-    <div v-else aria-hidden="true"></div>
+    <section class="card chart-panel" aria-label="營運圖表">
+      <div class="switcher">
+        <label class="pick">
+          <span class="ana-muted">圖表</span>
+          <el-select
+            :model-value="chartId"
+            aria-label="選擇圖表"
+            class="pick-select"
+            @change="emit('update:chartId', $event)"
+          >
+            <el-option v-for="c in CHARTS" :key="c.id" :label="c.label" :value="c.id" />
+          </el-select>
+        </label>
+        <div class="pager">
+          <button type="button" class="icon-btn" aria-label="上一張圖表" @click="step(-1)">
+            <AppIcon name="chevronLeft" :size="18" />
+          </button>
+          <span class="mono position">{{ index + 1 }} / {{ CHARTS.length }}</span>
+          <button type="button" class="icon-btn" aria-label="下一張圖表" @click="step(1)">
+            <AppIcon name="chevronRight" :size="18" />
+          </button>
+        </div>
+      </div>
+
+      <div class="ana-section-heading">
+        <h2>
+          {{ chart.label }}<span class="chart-period">{{ chartPeriod }}</span>
+        </h2>
+        <button type="button" class="ana-text-btn" @click="emit('navigate', chart.tab)">
+          明細<AppIcon name="chevronRight" :size="15" />
+        </button>
+      </div>
+      <AnalyticsState :state="chartState" @retry="emit('retry', chart.resource)">
+        <AnalyticsChart
+          :option="chartOption(chart.id, chartState.data)"
+          :empty="chartEmpty(chart.id, chartState.data)"
+          :label="chart.label"
+        />
+      </AnalyticsState>
+      <p class="ana-footnote">{{ CHART_NOTES[chart.id] }}</p>
+    </section>
 
     <aside class="card priority" aria-labelledby="priority-heading">
       <div class="ana-section-heading">
@@ -92,7 +162,7 @@ const alerts = computed(() => ({
         </span>
         <AppIcon name="chevronRight" :size="16" />
       </button>
-      <p class="ana-footnote">點一項會切到對應的分析分頁。</p>
+      <p class="ana-footnote">點選項目可切換至對應的分析分頁。</p>
     </aside>
   </div>
 </template>
@@ -104,9 +174,64 @@ const alerts = computed(() => ({
   gap: var(--gap);
 }
 
+.chart-panel,
 .priority {
-  align-self: start;
   padding: 16px 18px;
+}
+
+/* 優先關注和左邊的圖表一樣高：同一列的格子自動撐成一樣高，圖表或說明文字變長時也會跟著對齊。
+   項目排在上方，「點選項目可切換至…」的說明固定在底部 */
+.priority {
+  display: flex;
+  flex-direction: column;
+}
+
+.priority > .ana-footnote {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+/* 圖表切換：左邊下拉選圖表，右邊上一張、下一張 */
+.switcher {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.pick-select {
+  width: 220px;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.position {
+  min-width: 48px;
+  font-size: 12.5px;
+  text-align: center;
+  color: var(--ink-3);
+}
+
+.chart-period {
+  margin-left: 10px;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--ink-3);
 }
 
 .note {

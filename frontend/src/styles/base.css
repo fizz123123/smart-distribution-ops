@@ -19,8 +19,8 @@ body {
   color: var(--ink);
   background-color: var(--page-bg);
   background-image:
-    linear-gradient(rgba(0, 98, 132, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 98, 132, 0.035) 1px, transparent 1px);
+    linear-gradient(rgba(0, 98, 132, 0.018) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 98, 132, 0.018) 1px, transparent 1px);
   background-size: 32px 32px;
   -webkit-font-smoothing: antialiased;
 }
@@ -83,8 +83,6 @@ a {
 
 .card {
   background: var(--card);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--card-edge);
   border-radius: var(--r-xl);
   box-shadow: var(--shadow-card);
@@ -171,14 +169,15 @@ button.chip:hover {
 
 /* 單據類型小標 */
 .type-tag {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 1px;
+  /* 字級同清單的狀態標籤（12.5px），中文用一般字體才清楚 */
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
   border: 1px solid var(--control-line);
   border-radius: var(--r-xs);
   background: var(--subtle);
   color: var(--accent-strong);
-  padding: 1px 6px;
+  padding: 2px 8px;
   white-space: nowrap;
 }
 
@@ -257,6 +256,87 @@ button.chip:hover {
   white-space: nowrap;
 }
 
+/* 滑鼠移過時顏色用 0.12 秒漸變，不要瞬間切換 */
+.btn,
+.icon-btn,
+.btn-quiet,
+.link,
+.doc-link,
+button.chip {
+  transition:
+    background-color 0.12s ease-out,
+    border-color 0.12s ease-out,
+    color 0.12s ease-out,
+    box-shadow 0.12s ease-out;
+}
+
+.table tbody td {
+  transition: background-color 0.12s ease-out;
+}
+
+/* 詳情頁的內容淡入 0.35 秒，而且畫面上的白色面積不能消失，不然會「白 → 背景色 → 白」閃一下：
+   1. 等資料時先放一張白色空卡片（.page-placeholder）佔住位置；
+   2. 資料回來後，卡片的白底立刻出現，只有卡片「裡面」的內容和標題列淡入。
+   清單頁、營運分析、採購需求的外框一開始就在，用 .static 排除（清單的資料列另外在 ListPage 淡入） */
+.page:not(.static) .card > :not(.loading-hint),
+.page:not(.static) > :not(.card):not(:has(.card)) {
+  animation: content-in 0.35s ease-out;
+}
+
+.page-placeholder {
+  flex: none;
+  min-height: calc(100vh - 28px - var(--bar-h) - var(--gap) - 14px);
+  margin-top: calc(var(--bar-h) + var(--gap) + 12px);
+}
+
+@keyframes content-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* 載入提示延遲 0.2 秒才淡入：資料很快回來時不會閃一下「載入中」 */
+.loading-hint {
+  animation: loading-hint-in 0.15s ease-out 0.2s both;
+}
+
+@keyframes loading-hint-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* 使用者的系統設定「減少動態效果」時，動畫與漸變都不播放 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* 欄位標題列：一般字體、13px 加粗，同清單頁的標題列（原本的 10.5px 等寬字太小） */
+.table thead th {
+  padding-block: 10px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  color: var(--ink-2);
+}
+
 .table td {
   /* 稍微緊湊：兩行內容的列約 52px，一個畫面能多看幾筆 */
   padding: 8px 14px;
@@ -270,10 +350,6 @@ button.chip:hover {
 
 .table tbody tr:hover td {
   background: rgba(230, 241, 243, 0.45);
-}
-
-.table tr.is-overdue td:first-child {
-  box-shadow: inset 3px 0 0 var(--danger);
 }
 
 .table .num {

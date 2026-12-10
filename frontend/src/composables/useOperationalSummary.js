@@ -6,6 +6,10 @@ import { fetchOperationalSummary } from '@/api/operationalSummaries'
 // 換成別份時，舊的回應不覆蓋畫面。onSettled：產生中的摘要剛完成或失敗時呼叫，用來更新清單。
 const POLL_MS = 3000
 
+// 這次登入最後看的是哪一份摘要（只記編號），給營運摘要分頁離開再回來時顯示同一份。
+// 用登入時取得的使用者物件當鍵：登出、重新登入或重新整理後物件都會換新，就查不到，回到不顯示。
+export const lastViewedSummaries = new WeakMap()
+
 export function useOperationalSummary({ onSettled } = {}) {
   const summary = shallowRef(null)
   const isLoading = ref(false)

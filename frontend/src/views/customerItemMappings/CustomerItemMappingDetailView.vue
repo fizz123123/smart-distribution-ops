@@ -25,7 +25,11 @@ import NewPriceDialog from '@/components/customerItemMappings/NewPriceDialog.vue
 import { useAsync } from '@/composables/useAsync'
 import { useCustomerPricePage } from '@/composables/useCustomerPricePage'
 import { requestedPeriodText, standardPriceText, unitLabel } from '@/config/companyItems'
-import { customerItemMappingActions, priceText } from '@/config/customerItemMappings'
+import {
+  customerItemMappingActions,
+  isRevocablePrice,
+  priceText,
+} from '@/config/customerItemMappings'
 import { useAuthStore } from '@/stores/auth'
 import { priceDisplayState } from '@/utils/customerPriceDisplay'
 import { formatDate, formatMoney } from '@/utils/format'
@@ -49,10 +53,17 @@ const historySection = ref(null)
 const { data: units } = useAsync(fetchUnits)
 
 // 價格：三個分頁籤各一個查詢，下面的價格歷程是不分狀態的全部版本
-const effectiveQuery = useCustomerPricePage(mappingId, { effectiveState: 'EFFECTIVE' })
-const upcomingQuery = useCustomerPricePage(mappingId, { effectiveState: 'UPCOMING' })
-const pendingQuery = useCustomerPricePage(mappingId, { status: 'PENDING_REVIEW' })
-const historyQuery = useCustomerPricePage(mappingId)
+// 沒有客戶價格查看權限（CUSTOMER_PRICE_VIEW）時不查，價格看板與價格歷程都不顯示，同其他沒權限的區塊
+const canViewPrices = authStore.hasPermission('CUSTOMER_PRICE_VIEW')
+const priceOptions = { immediate: canViewPrices }
+const effectiveQuery = useCustomerPricePage(
+  mappingId,
+  { effectiveState: 'EFFECTIVE' },
+  priceOptions,
+)
+const upcomingQuery = useCustomerPricePage(mappingId, { effectiveState: 'UPCOMING' }, priceOptions)
+const pendingQuery = useCustomerPricePage(mappingId, { status: 'PENDING_REVIEW' }, priceOptions)
+const historyQuery = useCustomerPricePage(mappingId, {}, priceOptions)
 const PRICE_TABS = [
   { name: 'effective', label: '生效價格', query: effectiveQuery, empty: '目前沒有生效的客戶價格' },
   { name: 'upcoming', label: '待生效', query: upcomingQuery, empty: '目前沒有待生效的價格' },
@@ -73,6 +84,7 @@ const historyError = historyQuery.error
 const historyCurrentPage = historyQuery.currentPage
 
 function reloadPrices() {
+  if (!canViewPrices) return Promise.resolve()
   return Promise.all([
     effectiveQuery.reload(),
     upcomingQuery.reload(),
@@ -147,13 +159,13 @@ const priceDialog = ref(null)
 const statusNotice = computed(() => {
   switch (mapping.value?.status) {
     case 'DRAFT':
-      return '這是草稿，資料確認後請送審。'
+      return '此為草稿，確認資料後請送審。'
     case 'PENDING_APPROVAL':
-      return '等待業務主管核准。核准前不能修改，核准後才能設定價格。'
+      return '等待業務主管核准。核准前無法修改，核准後即可設定價格。'
     case 'ACTIVE':
-      return '已啟用的客戶料號不能修改；如需更正，請停用後重新建立。'
+      return '已啟用的客戶料號無法修改；如需更正，請停用後重新建立。'
     case 'INACTIVE':
-      return '已停用：新訂單不能選用這個客戶料號，舊訂單與價格歷史都保留。'
+      return '已停用：新訂單無法選用此客戶料號，既有訂單與價格歷史均保留。'
     default:
       return ''
   }
@@ -371,8 +383,12 @@ function handlePriceSaved(price) {
       </section>
 
       <!-- 左邊價格、右邊核准紀錄；窄螢幕改上下排 -->
-      <section class="card price-approval" aria-label="價格與核准紀錄">
-        <div class="price-board">
+      <section
+        class="card price-approval"
+        :class="{ 'no-prices': !canViewPrices }"
+        :aria-label="canViewPrices ? '價格與核准紀錄' : '核准紀錄'"
+      >
+        <div v-if="canViewPrices" class="price-board">
           <div class="panel-heading">
             <h3 id="prices-title"><AppIcon name="tag" />價格<span class="unit-note">未稅</span></h3>
             <button
@@ -385,7 +401,7 @@ function handlePriceSaved(price) {
               <span class="lead"><AppIcon name="plus" :size="15" />新增價格</span>
             </button>
             <span v-else-if="actions.createPrice" class="head-note"
-              >客戶料號啟用後才能新增價格</span
+              >客戶料號啟用後即可新增價格</span
             >
           </div>
           <el-tabs v-model="priceTab">
@@ -416,17 +432,17 @@ function handlePriceSaved(price) {
               </thead>
               <tbody>
                 <tr v-if="isPriceLoading && !pricePage">
-                  <td colspan="5" class="state">載入中…</td>
+                  <td colspan="5" class="state loading-hint">載入中…</td>
                 </tr>
                 <tr v-for="p in boardPrices" :key="p.id">
                   <td>{{ unitLabel(units, p.pricingUnit) }}</td>
                   <td class="amount mono">{{ formatMoney(p.unitPriceExcludingTax) }}</td>
-                  <td class="mono">{{ p.effectiveFrom || '核准當天' }}</td>
+                  <td class="mono">{{ p.effectiveFrom || '核准當日' }}</td>
                   <td class="mono">{{ p.effectiveTo || '不限期' }}</td>
                   <td class="action-cell">
                     <div class="price-actions">
                       <button
-                        v-if="p.status === 'ACTIVE' && actions.revokePrice"
+                        v-if="isRevocablePrice(p) && actions.revokePrice"
                         type="button"
                         class="btn-quiet sm"
                         :disabled="isSubmitting"
@@ -471,7 +487,8 @@ function handlePriceSaved(price) {
           <div class="panel-heading">
             <h3><AppIcon name="clock" />核准紀錄</h3>
           </div>
-          <el-tabs v-model="approvalKind">
+          <!-- 看不到價格時只有料號的核准紀錄，不用分頁籤 -->
+          <el-tabs v-if="canViewPrices" v-model="approvalKind">
             <el-tab-pane label="料號" name="mapping" />
             <el-tab-pane label="價格" name="price" />
           </el-tabs>
@@ -499,40 +516,46 @@ function handlePriceSaved(price) {
               :target-id="approvalKind === 'mapping' ? mapping.id : selectedPrice.id"
               :created-at="approvalKind === 'mapping' ? mapping.createdAt : selectedPrice.createdAt"
             />
-            <p v-else class="state">還沒有價格可以查看核准紀錄</p>
+            <p v-else class="state">尚無價格可查看核准紀錄</p>
           </div>
         </div>
       </section>
 
-      <p v-if="historyError" class="card state error" role="alert">
-        {{ historyError.message }}
-        <button type="button" class="btn" @click="historyQuery.reload()">重新載入價格歷程</button>
-      </p>
-      <p v-else-if="historyLoading && !historyPage" class="card state">價格歷程載入中…</p>
-      <CustomerPriceHistory
-        v-else
-        :prices="historyPrices"
-        :units="units ?? []"
-        @select="selectPrice"
-      >
-        <template #pagination>
-          <el-pagination
-            v-if="historyPage"
-            :current-page="historyCurrentPage"
-            :page-size="historyPage.size"
-            :total="historyPage.totalElements"
-            :pager-count="5"
-            layout="prev, pager, next"
-            size="small"
-            hide-on-single-page
-            :disabled="historyLoading"
-            @current-change="(page) => historyQuery.reload(page)"
-          />
-        </template>
-      </CustomerPriceHistory>
+      <template v-if="canViewPrices">
+        <p v-if="historyError" class="card state error" role="alert">
+          {{ historyError.message }}
+          <button type="button" class="btn" @click="historyQuery.reload()">重新載入價格歷程</button>
+        </p>
+        <p v-else-if="historyLoading && !historyPage" class="card state loading-hint">
+          價格歷程載入中…
+        </p>
+        <CustomerPriceHistory
+          v-else
+          :prices="historyPrices"
+          :units="units ?? []"
+          @select="selectPrice"
+        >
+          <template #pagination>
+            <el-pagination
+              v-if="historyPage"
+              :current-page="historyCurrentPage"
+              :page-size="historyPage.size"
+              :total="historyPage.totalElements"
+              :pager-count="5"
+              layout="prev, pager, next"
+              size="small"
+              hide-on-single-page
+              :disabled="historyLoading"
+              @current-change="(page) => historyQuery.reload(page)"
+            />
+          </template>
+        </CustomerPriceHistory>
+      </template>
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 
   <CustomerItemMappingFormDialog
@@ -562,7 +585,7 @@ function handlePriceSaved(price) {
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 
@@ -725,6 +748,15 @@ function handlePriceSaved(price) {
 
 .approval-panel {
   border-left: 1px solid var(--line);
+}
+
+/* 看不到價格：只剩核准紀錄，撐滿整張卡片 */
+.price-approval.no-prices {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.no-prices .approval-panel {
+  border-left: 0;
 }
 
 .panel-heading {

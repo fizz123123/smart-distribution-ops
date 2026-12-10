@@ -44,11 +44,11 @@ const historySection = ref(null)
 const statusNotice = computed(() => {
   switch (customer.value?.status) {
     case 'DRAFT':
-      return '這是草稿，資料確認後請送審。'
+      return '此為草稿，確認資料後請送審。'
     case 'PENDING_APPROVAL':
-      return '等待業務主管核准。核准前不能修改，核准後才能在訂單中選用。'
+      return '等待業務主管核准。核准前無法修改，核准後即可在訂單中選用。'
     case 'INACTIVE':
-      return '已停用：新訂單不能選用這位客戶，舊訂單與歷史資料都保留。'
+      return '已停用：新訂單無法選用此客戶，既有訂單與歷史資料均保留。'
     default:
       return ''
   }
@@ -292,7 +292,9 @@ function handleSaved(saved) {
       </section>
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 
   <CustomerFormDialog ref="formDialog" @saved="handleSaved" />
@@ -311,7 +313,7 @@ function handleSaved(saved) {
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 

@@ -41,6 +41,10 @@ const isSingle = computed(() => fixedItemId.value !== null)
 
 // 期初庫存只能增加（後端 INVENTORY_OPENING_BALANCE_NOT_ALLOWED）
 const isOpening = computed(() => form.reasonType === 'OPENING_BALANCE')
+// 損壞只能減少：團隊設計的規則，後端沒有限制方向，由這裡固定
+const isDamage = computed(() => form.reasonType === 'DAMAGE')
+// 原因決定方向時（期初只能增加、損壞只能減少）的固定方向；其他原因可以自己選
+const fixedDirection = computed(() => (isOpening.value ? 'IN' : isDamage.value ? 'OUT' : null))
 
 // 送出中不能關閉
 const open = computed({
@@ -98,6 +102,7 @@ async function loadBalances() {
 
 const newLine = (companyItemId = null) => ({
   ...emptyAdjustmentLine(),
+  ...(fixedDirection.value ? { direction: fixedDirection.value } : {}),
   companyItemId,
   itemTouched: false,
   quantityTouched: false,
@@ -115,7 +120,7 @@ function openDialog(companyItemId = null) {
 
 function changeReason(value) {
   form.reasonType = value
-  if (value === 'OPENING_BALANCE') lines.value.forEach((l) => (l.direction = 'IN'))
+  if (fixedDirection.value) lines.value.forEach((l) => (l.direction = fixedDirection.value))
 }
 
 const addLine = () => lines.value.push(newLine())
@@ -202,7 +207,10 @@ defineExpose({ open: openDialog })
         <p class="help">
           <AppIcon name="info" :size="14" />
           <span v-if="isOpening"
-            >期初庫存僅能增加，且限尚無庫存異動或預留紀錄的商品，每項商品只能設定一次。</span
+            >期初庫存僅能增加，且限尚無庫存異動或預留紀錄的商品，每項商品僅能設定一次。</span
+          >
+          <span v-else-if="isDamage"
+            >損壞僅能減少庫存，調整數量不得超過可用庫存，已預留的數量不可扣減。</span
           >
           <span v-else>減少庫存時，調整數量不得超過可用庫存，已預留的數量不可扣減。</span>
         </p>
@@ -216,7 +224,7 @@ defineExpose({ open: openDialog })
           :rows="2"
           maxlength="500"
           show-word-limit
-          placeholder="例如 11 月盤點，實際數量少 2 片"
+          placeholder="例如：11 月盤點，實際數量少 2 片"
         />
       </el-form-item>
 
@@ -264,7 +272,7 @@ defineExpose({ open: openDialog })
               <el-select
                 v-model="line.direction"
                 class="fill"
-                :disabled="isOpening"
+                :disabled="Boolean(fixedDirection)"
                 :aria-label="`第 ${index + 1} 行增加或減少`"
               >
                 <el-option label="增加" value="IN" />
@@ -321,7 +329,7 @@ defineExpose({ open: openDialog })
       <div class="table-wrap">
         <table class="table">
           <caption class="sr-only">
-            要調整的商品與數量
+            本次調整的商品與數量
           </caption>
           <thead>
             <tr>
@@ -400,7 +408,7 @@ defineExpose({ open: openDialog })
   align-items: flex-start;
   width: 100%;
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
   color: var(--accent-strong);
 }
@@ -447,14 +455,14 @@ defineExpose({ open: openDialog })
 
 .row-hint {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
   color: var(--ink-3);
 }
 
 .row-error {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
   color: var(--danger);
 }

@@ -76,17 +76,17 @@ function handleSaved(saved) {
 const statusNotice = computed(() => {
   switch (po.value?.status) {
     case 'DRAFT':
-      return '這是草稿；送審前要填好預計到貨日和每一行的單價。'
+      return '此為草稿；送審前須填妥預計到貨日及每一行的單價。'
     case 'PENDING_APPROVAL':
-      return '等待採購主管核准；核准後才產生正式 PDF，算是向供應商下單。'
+      return '等待採購主管核准；核准後產生正式 PDF，即視為向供應商下單。'
     case 'APPROVED':
       return '已下單，等待供應商到貨；到貨後由倉管驗收入庫。'
     case 'PARTIALLY_RECEIVED':
-      return '部分到貨；剩下的不再等時，可以短收結案。'
+      return '部分到貨；若剩餘數量不再等待，可短收結案。'
     case 'CLOSED':
-      return po.value.shortClose ? '已短收結案，沒到的數量不再等。' : '已全部到貨結案。'
+      return po.value.shortClose ? '已短收結案，未到貨的數量不再等待。' : '已全部到貨結案。'
     case 'CANCELLED':
-      return po.value.cancellation ? '已取消，正式 PDF 已作廢。' : '草稿已放棄，不能再修改或送審。'
+      return po.value.cancellation ? '已取消，正式 PDF 已作廢。' : '草稿已放棄，無法再修改或送審。'
     default:
       return ''
   }
@@ -200,9 +200,12 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           <span aria-hidden="true">›</span>
           <span class="mono" aria-current="page">{{ po.poNumber }}</span>
         </nav>
-        <h1>
-          <span class="mono">{{ po.poNumber }}</span>
-          <StatusTag map="po" :code="po.status" />
+        <div class="title-row">
+          <h1>
+            <span class="mono">{{ po.poNumber }}</span>
+            <StatusTag map="po" :code="po.status" />
+          </h1>
+          <!-- 匯出 PDF 的按鈕統一放在標題區的右下角，貼近下面的進度條 -->
           <button
             v-if="actions.document"
             type="button"
@@ -211,12 +214,12 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
             @click="downloadDocument"
           >
             <span class="lead">
-              <AppIcon name="doc" :size="15" />{{
-                po.status === 'CANCELLED' ? '下載正式 PDF（已作廢）' : '下載正式 PDF'
+              <AppIcon name="download" :size="15" />{{
+                po.status === 'CANCELLED' ? '匯出採購單（已作廢）' : '匯出採購單'
               }}
             </span>
           </button>
-        </h1>
+        </div>
         <!-- 狀態提示用一行彩色字，不用底色框；退回時附上核准紀錄裡最新的退回原因 -->
         <ApprovalReturnNotice
           v-if="po.status === 'RETURNED'"
@@ -326,7 +329,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
         </table>
 
         <p class="head-note">
-          {{ isDraftLike ? '草稿的金額是試算，送審時才保存' : '金額為送審時保存的未稅金額' }}
+          {{ isDraftLike ? '草稿金額為試算值，於送審時保存' : '金額為送審時保存的未稅金額' }}
         </p>
         <div class="sheet-wrap">
           <table class="sheet">
@@ -358,7 +361,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
                       :href="hrefOf('salesOrderDetail', l.source.salesOrderId)"
                       class="doc-link mono"
                       aria-haspopup="dialog"
-                      :aria-label="`預覽銷售單 ${l.source.salesOrderNumber} 第 ${l.source.salesOrderLineNo} 行`"
+                      :aria-label="`預覽銷售訂單 ${l.source.salesOrderNumber} 第 ${l.source.salesOrderLineNo} 行`"
                       @click="
                         openRelatedPreview($event, {
                           type: 'salesOrder',
@@ -393,7 +396,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
                 </td>
               </tr>
               <tr v-if="!po.lines.length">
-                <td colspan="7" class="state">還沒有明細</td>
+                <td colspan="7" class="state">尚無明細</td>
               </tr>
             </tbody>
             <tfoot>
@@ -415,7 +418,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
             <h3 id="receive-title"><AppIcon name="inbound" />收貨進度</h3>
             <div class="head-tools">
               <button v-if="actions.cancel" type="button" class="btn" @click="open('cancel')">
-                <span class="lead"><AppIcon name="trash" :size="15" />取消 PO</span>
+                <span class="lead"><AppIcon name="trash" :size="15" />取消採購單</span>
               </button>
               <button
                 v-if="actions.closeShort"
@@ -456,7 +459,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
               </tbody>
             </table>
           </div>
-          <p class="receive-note">數量為庫存基準單位，只有合格數量算收貨</p>
+          <p class="receive-note">數量以庫存基準單位顯示，僅合格數量計入收貨</p>
         </section>
 
         <section class="receiving-panel receipts-panel" aria-labelledby="receipts-title">
@@ -466,7 +469,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           <div class="table-wrap">
             <table class="table">
               <caption class="sr-only">
-                這張採購單的收貨紀錄
+                此採購單的收貨紀錄
               </caption>
               <thead>
                 <tr>
@@ -498,7 +501,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
                   <td class="mono">{{ formatDate(r.receivedDate) }}</td>
                 </tr>
                 <tr v-if="!po.receipts.length">
-                  <td colspan="2" class="state">還沒有收貨紀錄</td>
+                  <td colspan="2" class="state">尚無收貨紀錄</td>
                 </tr>
               </tbody>
             </table>
@@ -523,7 +526,9 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
       </section>
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 
   <PurchaseRelatedDocumentDrawer ref="relatedDocumentDrawer" :units="units ?? []" />
@@ -537,7 +542,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   <ConfirmDialog
     :open="openDialog === 'cancelDraft'"
     title="放棄草稿"
-    :description="`放棄後「${po?.poNumber ?? ''}」會變成已取消，不能再修改或送審；關聯訂單的數量會回到尚待規劃。`"
+    :description="`放棄後「${po?.poNumber ?? ''}」將改為已取消，無法再修改或送審；關聯訂單的數量將回到尚待規劃。`"
     confirm-label="確認放棄"
     :is-submitting="isSubmitting"
     :error="commandError"
@@ -547,9 +552,9 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   <ReasonDialog
     :open="openDialog === 'cancel'"
     :title="`取消 ${po?.poNumber ?? ''}`"
-    description="取消後這張採購單不再等供應商出貨，正式 PDF 會作廢。只有還沒收過貨的採購單可以取消。"
+    description="取消後此採購單不再等待供應商出貨，正式 PDF 將作廢。僅尚未收貨的採購單可取消。"
     confirm-label="確認取消"
-    placeholder="請說明為什麼要取消，例如供應商無法供貨"
+    placeholder="請說明取消原因，例如：供應商無法供貨"
     danger
     :is-submitting="isSubmitting"
     :error="commandError"
@@ -559,9 +564,9 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   <ReasonDialog
     :open="openDialog === 'closeShort'"
     :title="`短收結案 ${po?.poNumber ?? ''}`"
-    description="結案後還沒到的數量不再等，這張採購單變成已結案。已收的貨不受影響。"
+    description="結案後未到貨的數量不再等待，此採購單將改為已結案；已收貨的部分不受影響。"
     confirm-label="確認結案"
-    placeholder="請說明為什麼不再等，例如供應商停產"
+    placeholder="請說明不再等待的原因，例如：供應商停產"
     :is-submitting="isSubmitting"
     :error="commandError"
     @update:open="openDialog = $event ? 'closeShort' : ''"
@@ -573,7 +578,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 
@@ -615,9 +620,33 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   color: var(--accent-strong);
 }
 
-.page-head h1 .btn {
+/* 匯出 PDF 的按鈕放在標題區的右下角：靠最右邊、貼近下面的進度條卡片（和它只隔一個卡片間距） */
+.page-head {
+  position: relative;
+}
+
+.title-row {
+  margin-top: 8px;
+}
+
+.page-head .title-row h1 {
+  margin-top: 0;
+}
+
+.title-row .btn {
+  position: absolute;
+  right: 0;
+  bottom: 0;
   font-size: 13px;
   font-weight: 600;
+}
+
+/* 窄螢幕：按鈕回到標題下面，不疊在文字上 */
+@media (max-width: 900px) {
+  .title-row .btn {
+    position: static;
+    margin-top: 8px;
+  }
 }
 
 .notice {

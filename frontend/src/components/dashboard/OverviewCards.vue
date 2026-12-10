@@ -40,7 +40,8 @@ const can = (tab) => props.tabs.includes(tab)
       :actionable="can('backlog')"
       @open="$emit('navigate', 'backlog')"
       scope="未稅・截至今日"
-      :value="formatMoney(cards.backlog.amount)"
+      :amount="cards.backlog.amount"
+      :format="formatMoney"
       :total="cards.backlog.amount"
       :part="cards.backlog.overdueAmount"
       part-color="--danger"
@@ -55,14 +56,15 @@ const can = (tab) => props.tabs.includes(tab)
       :actionable="can('shortage')"
       @open="$emit('navigate', 'shortage')"
       scope="未稅・截至今日"
-      :value="formatMoney(cards.shortageImpact.amount)"
+      :amount="cards.shortageImpact.amount"
+      :format="formatMoney"
       :total="cards.backlog.amount"
       :part="cards.shortageImpact.amount"
       part-color="--warning-strong"
       :legend="[
         { color: '--warning-strong', text: `涉及 ${cards.shortageImpact.itemCount} 個料號` },
       ]"
-      note="整圈是已接單未出貨金額"
+      note="圓環總計為已接單未出貨金額"
     />
 
     <ShareCard
@@ -87,14 +89,15 @@ const can = (tab) => props.tabs.includes(tab)
       :actionable="can('receivable')"
       @open="$emit('navigate', 'receivable')"
       scope="含稅・截至今日"
-      :value="formatMoney(cards.overdueReceivables.outstandingAmount)"
+      :amount="cards.overdueReceivables.outstandingAmount"
+      :format="formatMoney"
       :total="cards.overdueReceivables.count"
       :part="cards.overdueReceivables.unconfirmedCount"
       part-color="--ink-muted"
-      rest-color="--danger-soft"
+      rest-color="--danger"
       :center="String(cards.overdueReceivables.count)"
       :legend="[
-        { color: '--danger-soft', text: `共 ${cards.overdueReceivables.count} 筆逾期` },
+        { color: '--danger', text: `共 ${cards.overdueReceivables.count} 筆逾期` },
         {
           color: '--ink-muted',
           text: `其中未確認 ${cards.overdueReceivables.unconfirmedCount} 筆`,

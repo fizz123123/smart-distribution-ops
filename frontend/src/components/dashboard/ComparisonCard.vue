@@ -9,6 +9,7 @@ import {
   formatChangeRate,
   formatSignedMoney,
 } from '@/config/analytics'
+import { useCountUp } from '@/composables/useCountUp'
 import { formatMoney } from '@/utils/format'
 
 // 總覽的比較卡（營收、淨接單）：本期金額、比前期的變化，下方用兩根直條畫前期和本期。
@@ -22,10 +23,15 @@ const props = defineProps({
 })
 defineEmits(['open'])
 
+// 本期金額出現或改變時跳動到新的值
+const shownCurrent = useCountUp(() => props.metric.current)
+
 // 沒有變化率（只有說明文字）時不分漲跌，維持中性顏色
 const direction = computed(() =>
   props.metric.changeRate === null ? 'flat' : changeDirection(props.metric.change),
 )
+// 變化額的漲跌：增加綠色、減少紅色、沒變化維持中性；前期是 0 時變化額仍然有意義，照正負號上色
+const amountDirection = computed(() => changeDirection(props.metric.change))
 const rateText = computed(() =>
   props.metric.changeRate === null
     ? ANALYTICS_NOTE_LABELS[props.metric.note] || ''
@@ -100,9 +106,14 @@ const option = computed(() => {
         </button>
       </span>
     </header>
-    <p class="value mono">{{ formatMoney(metric.current) }}</p>
-    <p class="sub">
-      比前期 <span class="mono">{{ formatSignedMoney(metric.change) }}</span>
+    <!-- 本期金額旁邊直接放比前期的變化額，增加綠色、減少紅色 -->
+    <p class="value-row">
+      <span class="value mono">{{ formatMoney(shownCurrent) }}</span>
+      <span class="delta" :class="amountDirection">
+        <AppIcon v-if="amountDirection === 'up'" name="arrowUp" :size="14" />
+        <AppIcon v-else-if="amountDirection === 'down'" name="arrowDown" :size="14" />
+        <span class="mono">{{ formatSignedMoney(metric.change) }}</span>
+      </span>
     </p>
     <VChart
       class="chart"
@@ -170,14 +181,41 @@ const option = computed(() => {
   background: var(--danger-soft);
 }
 
+/* 本期金額與變化額同一行；放不下時變化額換到下一行 */
+.value-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+}
+
 .value {
   font-size: 24px;
   font-weight: 700;
   color: var(--ink);
 }
 
-.sub {
+.delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-3);
+}
+
+.delta.up {
+  color: var(--success);
+}
+
+.delta.down {
+  color: var(--danger);
+}
+
+.delta-label {
+  margin-left: 3px;
   font-size: 12.5px;
+  font-weight: 400;
   color: var(--ink-3);
 }
 

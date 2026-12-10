@@ -57,7 +57,7 @@ http.interceptors.request.use((config) => {
 
 http.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     if (!error.response) {
       return Promise.reject(ApiError.network())
     }
@@ -69,7 +69,18 @@ http.interceptors.response.use(
       unauthorizedHandler()
     }
 
-    return Promise.reject(ApiError.fromResponse(error.response.status, error.response.data))
+    // 下載 PDF 時要求的是檔案（responseType: 'blob'），後端的錯誤內容也會變成檔案；
+    // 是 JSON 的話先轉回來，才讀得到後端的錯誤訊息。轉不回來就照一般錯誤處理
+    let data = error.response.data
+    if (data instanceof Blob && data.type.includes('json')) {
+      try {
+        data = JSON.parse(await data.text())
+      } catch {
+        data = null
+      }
+    }
+
+    return Promise.reject(ApiError.fromResponse(error.response.status, data))
   },
 )
 
