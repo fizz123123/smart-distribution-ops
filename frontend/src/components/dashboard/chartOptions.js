@@ -23,15 +23,15 @@ function base(c) {
   return {
     animationDuration: 400,
     color: [c.main, c.second, c.muted, c.danger],
-    textStyle: { fontFamily: token('--font-sans'), fontSize: 12, color: c.text },
-    tooltip: { trigger: 'axis', confine: true },
+    textStyle: { fontFamily: token('--font-sans'), fontSize: 13, color: c.text },
+    tooltip: { trigger: 'axis', confine: true, textStyle: { fontSize: 13 } },
     grid: { left: 12, right: 20, top: 46, bottom: 16, containLabel: true },
     legend: {
       top: 0,
       right: 8,
       itemWidth: 12,
       itemHeight: 8,
-      textStyle: { color: c.text, fontSize: 12 },
+      textStyle: { color: c.text, fontSize: 13 },
     },
   }
 }
@@ -39,7 +39,7 @@ function base(c) {
 const axisOf = (c) => ({
   axisLine: { show: false },
   axisTick: { show: false },
-  axisLabel: { color: c.label, fontSize: 11 },
+  axisLabel: { color: c.text, fontSize: 13, hideOverlap: true },
   splitLine: { lineStyle: { color: c.grid } },
 })
 
@@ -81,15 +81,16 @@ function horizontal(c, labels, series, percentAxis = false) {
           ...axisOf(c),
           type: 'value',
           max: 100,
+          splitNumber: 4,
           axisLabel: { ...axisOf(c).axisLabel, formatter: '{value}%' },
         }
-      : moneyAxis(c),
+      : { ...moneyAxis(c), splitNumber: 4 },
     yAxis: {
       ...axisOf(c),
       type: 'category',
       inverse: true,
       data: labels,
-      axisLabel: { ...axisOf(c).axisLabel, width: 116, overflow: 'truncate' },
+      axisLabel: { ...axisOf(c).axisLabel, width: 136, overflow: 'truncate' },
       splitLine: { show: false },
     },
     series: series.map((item) => ({

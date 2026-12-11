@@ -62,7 +62,7 @@ const option = computed(() => {
       data: ['前期', '本期'],
       axisTick: { show: false },
       axisLine: { lineStyle: { color: token('--control-line') } },
-      axisLabel: { color: token('--ink-3'), fontSize: 12 },
+      axisLabel: { color: token('--ink-3'), fontSize: 13 },
     },
     yAxis: { type: 'value', show: false },
     series: [
@@ -74,7 +74,7 @@ const option = computed(() => {
         label: {
           show: true,
           color: token('--ink-2'),
-          fontSize: 11,
+          fontSize: 12,
           formatter: ({ value }) => formatMoney(value),
         },
         data: [

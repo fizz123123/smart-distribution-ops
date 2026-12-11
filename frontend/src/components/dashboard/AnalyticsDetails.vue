@@ -20,8 +20,10 @@ import {
   contributionRows,
   coolingLabel,
   dateText,
+  deltaTone,
   formatNumber,
   formatPercent,
+  rangeText,
 } from '@/utils/analyticsFormat'
 import { formatMoney } from '@/utils/format'
 
@@ -31,6 +33,7 @@ import { formatMoney } from '@/utils/format'
 const props = defineProps({
   tab: { type: String, required: true },
   data: { type: Object, required: true },
+  stretched: { type: Boolean, default: false }, // 寬螢幕時撐滿頁面剩下的高度（頁面高度由 DashboardView 固定）
 })
 const emit = defineEmits(['source', 'inspect'])
 
@@ -40,7 +43,8 @@ const isContribution = computed(() => props.tab.endsWith('-contribution'))
 // 欄位多的分頁籤（缺貨、供應商、降溫）圖表和表格上下排
 const isWide = computed(() => ['shortage', 'suppliers', 'cooling'].includes(props.tab))
 // 圖表與旁邊表格的固定高度；未出貨的供應狀態固定 6 列，拉高到剛好放得下
-const pairHeight = computed(() => (props.tab === 'backlog' ? 340 : 300))
+// 接單與營收有八列，給高一點才不用捲
+const pairHeight = computed(() => ({ backlog: 340, sales: 400 })[props.tab] ?? 300)
 
 // ---- 上方的數字卡 ----
 const stats = computed(() => {
@@ -76,6 +80,34 @@ const stats = computed(() => {
         precision: 1,
         unit: '%',
         foot: `前期 ${formatPercent(c.onTimeDelivery.previous.rate)}・本期出貨 ${c.onTimeDelivery.current.shippedLineCount} 筆`,
+      },
+    ]
+  }
+  // 客戶、商品貢獻：先看整體營收變化多少，下面的圖表再看是誰造成的
+  if (isContribution.value) {
+    const r = d.comparison.revenue
+    const direction = { positive: '增加', negative: '減少', neutral: '持平' }[deltaTone(r.change)]
+    return [
+      { title: '本期營收（未稅）', value: r.current, foot: rangeText(d.period) },
+      {
+        title: '前期營收（未稅）',
+        value: r.previous,
+        foot: `${d.period.previousFrom}～${d.period.previousTo}`,
+      },
+      {
+        title: '營收變化額',
+        value: r.change,
+        tone: deltaTone(r.change),
+        foot: `較前期${direction}`,
+      },
+      {
+        title: '營收變化率',
+        value: r.changeRate == null ? null : Number(r.changeRate) * 100,
+        animate: false,
+        precision: 1,
+        unit: '%',
+        tone: r.changeRate == null ? '' : deltaTone(r.change),
+        foot: ANALYTICS_NOTE_LABELS[r.note] ?? '變化額占前期營收的比例',
       },
     ]
   }
@@ -364,7 +396,7 @@ function openRow(row) {
 </script>
 
 <template>
-  <div class="details">
+  <div class="details" :class="{ stretched, contribution: isContribution }">
     <div v-if="stats.length" class="ana-four-metrics">
       <AnalyticsMetric v-for="stat in stats" :key="stat.title" v-bind="stat">
         <template #foot>{{ stat.foot }}</template>
@@ -396,7 +428,7 @@ function openRow(row) {
         </button>
       </div>
 
-      <div class="pair" :class="{ wide: isWide }">
+      <div class="pair" :class="{ wide: isWide, 'full-table': tab === 'sales' }">
         <div>
           <AnalyticsChart
             :option="chartOption(tab, data)"
@@ -517,6 +549,7 @@ function openRow(row) {
           <p v-if="isContribution" class="ana-footnote">
             此處為營收變化額；點選箭頭可查看來源單據，並切換本期與前期。
           </p>
+          <p v-else-if="tab === 'backlog'" class="ana-footnote">點選箭頭可查看來源單據。</p>
         </div>
       </div>
     </section>
@@ -608,6 +641,18 @@ function openRow(row) {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* 接單與營收：表格欄寬一點，列不會斷成兩行；高度跟著內容，不在框內捲 */
+@media (min-width: 1101px) {
+  .pair.full-table {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  .full-table .table-box {
+    height: auto;
+    min-height: var(--pair-h, 300px);
+  }
+}
+
 /* 圖表旁的表格：固定和圖表一樣高（pairHeight），表頭固定、內容往下捲 */
 .table-box {
   height: var(--pair-h, 300px);
@@ -627,6 +672,77 @@ function openRow(row) {
   .table-box {
     height: auto;
     overflow: visible;
+  }
+}
+
+/* 撐滿剩下的高度：圖表和表格一起變高，表格資料多時在框內往下捲 */
+@media (min-width: 1101px) {
+  .stretched {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .stretched > .block {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .stretched .pair {
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  /* 最多六筆，螢幕很高時不再拉長，長條才不會分太開 */
+  .stretched .pair {
+    max-height: 560px;
+  }
+
+  .stretched.contribution .pair {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  }
+
+  /* 表格的列和左邊的長條對齊：標題列等於圖表上方的圖例區（42px），下面留圖表刻度的高度（35px），
+     其餘的高度由每一列平均分配，跟長條的分配方式一樣（chartOptions 的 horizontal） */
+  .stretched .table-box :deep(.table-wrap) {
+    height: calc(100% - 35px);
+  }
+
+  .stretched .table-box :deep(.analysis-table) {
+    height: 100%;
+  }
+
+  .stretched .table-box :deep(thead th) {
+    height: 42px;
+    padding-block: 0;
+  }
+
+  .stretched .pair > div {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* 圖表元件的高度是寫在行內的固定 px，這裡改成跟著框走 */
+  .stretched :deep(.chart-box) {
+    flex: 1;
+    height: auto !important;
+    min-height: 0;
+  }
+
+  .stretched :deep(.chart-box > *) {
+    position: absolute;
+    inset: 0;
+    height: auto;
+  }
+
+  .stretched .table-box {
+    flex: 1;
+    height: auto;
+    min-height: 0;
   }
 }
 

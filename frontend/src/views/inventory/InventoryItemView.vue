@@ -129,6 +129,10 @@ const {
   error: reservationsError,
   reload: reloadReservations,
 } = useAsync(() => fetchItemReservations(itemId.value), { immediate: canViewReservations })
+// 後端由舊到新給全部的預留與事件，這裡反過來：和異動歷程一樣，最新的在最上面
+const reservationRows = computed(() =>
+  (reservations.value ?? []).map((r) => ({ ...r, events: [...r.events].reverse() })).reverse(),
+)
 
 const adjustmentOf = (t) =>
   ADJUSTMENT_SOURCE_TYPES.includes(t.transactionType)
@@ -267,7 +271,7 @@ const STATS = [
                 <tr v-if="isLoadingReservations && !reservations">
                   <td colspan="3" class="state loading-hint">載入中…</td>
                 </tr>
-                <tr v-for="r in reservations ?? []" :key="r.id">
+                <tr v-for="r in reservationRows" :key="r.id">
                   <td>
                     <RouterLink
                       v-if="canViewOrders"

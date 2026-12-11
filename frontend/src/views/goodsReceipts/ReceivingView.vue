@@ -29,8 +29,12 @@ const config = {
 }
 
 async function loadOpenPurchaseOrders({ page, size, sort }) {
-  const result = await fetchOpenPurchaseOrders({ page, size, sort })
-  return { ...result, content: result.content.map(toOpenPurchaseOrderRow) }
+  // 單位清單查不到時不擋清單，單位先顯示代碼
+  const [result, unitList] = await Promise.all([
+    fetchOpenPurchaseOrders({ page, size, sort }),
+    units.value ?? fetchUnits().catch(() => []),
+  ])
+  return { ...result, content: result.content.map((po) => toOpenPurchaseOrderRow(po, unitList)) }
 }
 
 function handlePosted(receipt, po) {

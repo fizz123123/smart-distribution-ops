@@ -187,6 +187,7 @@ const amountOf = (r, key) => (r.money ? formatMoney(r[key]) : formatNumber(r[key
         <div class="ana-four-metrics">
           <AnalyticsMetric
             title="準時到貨率"
+            :animate="false"
             :value="row.onTimeRate == null ? null : Number(row.onTimeRate) * 100"
             unit="%"
             :precision="1"
@@ -199,12 +200,14 @@ const amountOf = (r, key) => (r.money ? formatMoney(r[key]) : formatNumber(r[key
           </AnalyticsMetric>
           <AnalyticsMetric
             title="平均採購週期"
+            :animate="false"
             :value="row.averageLeadTimeDays"
             unit="天"
             :precision="1"
           />
           <AnalyticsMetric
             title="收貨異常率"
+            :animate="false"
             :value="row.exceptionRate == null ? null : Number(row.exceptionRate) * 100"
             unit="%"
             :precision="1"
@@ -215,6 +218,7 @@ const amountOf = (r, key) => (r.money ? formatMoney(r[key]) : formatNumber(r[key
           </AnalyticsMetric>
           <AnalyticsMetric
             title="逾期採購單"
+            :animate="false"
             :value="row.overduePurchaseOrderCount"
             unit="張"
             :tone="row.overduePurchaseOrderCount > 0 ? 'negative' : ''"

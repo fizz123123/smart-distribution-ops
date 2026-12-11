@@ -131,6 +131,29 @@ const { isCollapsed } = useSidebar()
   outline: none;
 }
 
+/* 標題列的背景裝飾：一條水管從標題右邊延伸到右上角工具的前面，貼著卡片上緣。
+   放在內容的最底層（z-index -1），被卡片蓋住的部分不會露出來；左端淡出，不和標題重疊。
+   標題列放不下的寬度（視窗窄）從左邊開始截掉，再窄就不顯示 */
+@media (min-width: 901px) {
+  .area-main {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .area-main::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: -14px;
+    right: 155px;
+    width: min(752px, calc(100% - 155px - 220px));
+    height: 88px;
+    background: url('@/assets/page-decoration.webp') no-repeat right top / 752px auto;
+    mask-image: linear-gradient(to right, transparent, #000 25%);
+    pointer-events: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app {
     transition: none;

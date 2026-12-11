@@ -69,22 +69,18 @@ const period = computed(
     resources.cooling.data?.period ??
     null,
 )
+// 內容少的分頁籤：寬螢幕時把卡片拉長到和側邊選單的底部切齊
+const STRETCHED_TABS = ['customer-contribution', 'item-contribution', 'backlog']
+const isStretched = computed(() => STRETCHED_TABS.includes(activeTab.value))
 const asOf = computed(
   () => currentState.value.data?.asOf ?? resources.overview.data?.asOf ?? todayDate(),
 )
 
-// 本期選擇器顯示的日期：沒有自己選時，顯示後端實際用的預設期間（本月累計）。
+// 本期選擇器顯示的日期：沒有自己選時，顯示本月 1 日到今天（同後端的預設期間，本月累計）。
 // 預設期間只拿來顯示，查詢時仍然不帶起迄日：自己帶同樣的日期，後端會改成和「緊接在前、天數相同」的區間比較。
 // 選了本月 1 日到今天（例如快速選項「本月累計」）也當成預設期間，不帶起迄日
-// 營運摘要分頁沒有查分析資料，預設期間直接顯示本月 1 日到今天（同後端的預設）
 const pickerValue = computed({
-  get: () =>
-    range.value ??
-    (isSummary.value
-      ? [`${todayDate().slice(0, 7)}-01`, todayDate()]
-      : period.value && !currentState.value.error
-        ? [period.value.from, period.value.to]
-        : null),
+  get: () => range.value ?? [`${todayDate().slice(0, 7)}-01`, todayDate()],
   set: (value) => {
     range.value = isDefaultPeriod(value, todayDate()) ? null : value
   },
@@ -118,12 +114,14 @@ watch(
 )
 watch(chartId, ensureCurrent)
 
-function changeRange() {
+// 期間改了就重查。看 range 而不是選擇器的 change 事件：從別的期間換回本月累計時，range 變回 null，
+// 選擇器有時不會發出 change，畫面就停在舊的期間
+watch(range, () => {
   invalidatePeriod()
   source.value = null
   inspection.value = null
   ensureCurrent()
-}
+})
 
 // 單位代碼的中文（抽屜和表格裡的數量會用到）；查不到就顯示代碼
 const { data: units } = useAsync(fetchUnits)
@@ -160,7 +158,7 @@ const HELP_ITEMS = [
 </script>
 
 <template>
-  <div class="page static" :class="{ fill: isSummary }">
+  <div class="page static" :class="{ fill: isSummary, stretch: isStretched }">
     <header class="page-head">
       <div>
         <h1>營運分析</h1>
@@ -186,7 +184,6 @@ const HELP_ITEMS = [
               start-placeholder="起日"
               end-placeholder="迄日"
               :clearable="Boolean(range)"
-              @change="changeRange"
             />
           </label>
           <!-- 本期的日期在選擇器裡，這裡只寫比較前期與狀態基準日；查詢失敗時不顯示，免得和選的日期對不上 -->
@@ -246,6 +243,7 @@ const HELP_ITEMS = [
       <AnalyticsDetails
         v-else
         :key="activeTab"
+        :stretched="isStretched"
         :tab="activeTab"
         :data="currentState.data"
         @source="openSource"
@@ -299,6 +297,19 @@ const HELP_ITEMS = [
 @media (max-width: 900px) {
   .page.fill {
     height: auto;
+  }
+}
+
+/* 客戶營收貢獻、商品營收貢獻、未出貨：卡片拉長到和側邊選單的底部切齊（AnalyticsDetails 的 .stretched） */
+@media (min-width: 1101px) {
+  .page.stretch {
+    height: calc(100vh - 28px);
+    min-height: 700px;
+  }
+
+  .page.stretch > .page-head,
+  .page.stretch > .nav-card {
+    flex: none;
   }
 }
 

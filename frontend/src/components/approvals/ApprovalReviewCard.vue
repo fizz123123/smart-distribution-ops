@@ -168,7 +168,6 @@ const dialogProps = (name) => ({
 </template>
 
 <style scoped>
-/* 左邊一條待審核的橘色邊，和資料卡區分 */
 .review {
   display: flex;
   flex-wrap: wrap;
@@ -176,7 +175,6 @@ const dialogProps = (name) => ({
   justify-content: space-between;
   gap: 16px 24px;
   padding: 18px 24px;
-  border-left: 4px solid var(--warning);
 }
 
 .review-main {
