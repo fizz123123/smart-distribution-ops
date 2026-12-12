@@ -22,7 +22,8 @@ import { formatMoney, pad2 } from '@/utils/format'
 // 篩選分頁可設 groupStart：從這個分頁開始是新的一組，前面會畫分隔線。tabs 可以是空陣列（不分頁籤）。
 // doc 欄可設 plainFont：連結用一般字體，適合中文名稱（預設是等寬字，適合編號）。
 // rowKey(row) 是這一列的唯一值；同一筆資料拆成多列時才需要，沒有就用 row.id。
-// 欄位可設 width（例如 "38%"）；沒設的欄位平分剩下的寬度。sub 是第二行小字，太長會顯示「…」，滑過看全文。
+// 每個欄位都要設 width：欄位從左邊依序排，多出來的寬度留白在狀態、警示的前面，狀態與操作固定在最右邊。
+// 同類的欄位各清單用同樣的寬度（編號 156px、名稱 250px、日期 126px、金額 136px、狀態 100px）。sub 是第二行小字，太長會顯示「…」，滑過看全文。
 // 欄位可設 tone(row) 回傳 danger 或 warning，這一格的字改成紅色或橘色（例如到期日）。
 //
 // 兩種清單：
@@ -40,6 +41,7 @@ import { formatMoney, pad2 } from '@/utils/format'
 //   沒設 defaultSort 時用後端的預設排序（例如後端依沒顯示成欄位的下單日排）。
 // - directActions：rowMenu 的項目直接排成圖示按鈕，不收進「⋯」選單。
 // - minTableWidth：表格最小寬度，畫面太窄時左右捲動。
+// - actionsSpace：沒有操作欄時，右邊預留的寬度（預設 100px）。
 // - keepPaginationVisible：沒有資料時也顯示分頁列；paginationUnit：總數的單位，例如「個客戶料號」。
 // - countFooter：不分頁的清單在底部也放一列（灰線＋筆數），清單在卡片裡往下捲，不會貼著卡片底部。
 const props = defineProps({
@@ -197,11 +199,48 @@ const isNumeric = (c) => ['money', 'num'].includes(c.type) || c.align === 'right
 const RIGHT_TYPES = ['status', 'flags']
 const isRightAligned = (c) => isNumeric(c) || RIGHT_TYPES.includes(c.type)
 
-// 欄寬：有設 width 的照設定，其餘平均分配（table-layout: fixed），操作欄固定寬度。
+// 欄寬：照各欄的 width（table-layout: fixed），操作欄固定寬度。
 const linkColumnKey = computed(() => props.config.columns.find((c) => c.type === 'doc')?.key)
 const hasActions = computed(() => Boolean(props.config.rowAction || props.config.rowMenu))
 const hasMenuOnly = computed(() => Boolean(props.config.rowMenu && !props.config.rowAction))
-const columnCount = computed(() => props.config.columns.length + (hasActions.value ? 1 : 0))
+// 欄位的間距：設定的 width 是 1440px 螢幕的寬度，螢幕更寬時每個間距再拉開一點（1710px 約多 51px，最多 75px），
+// 各清單的間距才會一致。第一欄（編號）固定不變，第二欄在每一頁都從同一個位置開始。
+// 間距要加在哪一欄看對齊：兩欄都靠左加在左邊那欄，後一欄靠右加在後一欄（靠左接靠右本來就比較空，加一半）。
+// 已經另外調好的欄位設 grow: false。
+const GAP_RATE = 0.19
+const GAP_MAX = 75
+const ACTIONS_WIDTH = '100px' // 同 .actions-col.direct 的寬度
+function withGap(list) {
+  const rate = list.map(() => 0)
+  for (let i = 1; i < list.length - 1; i += 1) {
+    const nextIsRight = isRightAligned(list[i + 1])
+    if (nextIsRight) rate[i + 1] += isRightAligned(list[i]) ? 1 : 0.5
+    else rate[i] += 1
+  }
+  return list.map((c, i) => {
+    if (!rate[i] || c.grow === false || !c.width) return c
+    const grown = `clamp(0px, (100vw - 1440px) * ${GAP_RATE * rate[i]}, ${GAP_MAX * rate[i]}px)`
+    return { ...c, width: `calc(${c.width} + ${grown})` }
+  })
+}
+
+// 在靠右的狀態、警示前面插一個空白欄，由它吃掉多出來的寬度；沒有這兩種欄位就放在最後
+const columns = computed(() => {
+  const all = props.config.columns
+  const index = all.findIndex((c) => RIGHT_TYPES.includes(c.type))
+  const at = index < 0 ? all.length : index
+  const list = [...withGap(all.slice(0, at)), { key: 'spacer', type: 'spacer' }, ...all.slice(at)]
+  // 沒有操作欄的清單，右邊留一樣寬的空白，狀態才會和其他清單對齊在同一條線上
+  if (index >= 0 && !hasActions.value) {
+    list.push({
+      key: 'actions-space',
+      type: 'spacer',
+      width: props.config.actionsSpace ?? ACTIONS_WIDTH,
+    })
+  }
+  return list
+})
+const columnCount = computed(() => columns.value.length + (hasActions.value ? 1 : 0))
 
 function rowActionOf(row) {
   const action = props.config.rowAction
@@ -281,10 +320,15 @@ defineExpose({ reload })
           <thead>
             <tr>
               <th
-                v-for="c in config.columns"
+                v-for="c in columns"
                 :key="c.key"
                 scope="col"
-                :class="{ 'text-right': isRightAligned(c), 'status-col': c.type === 'status' }"
+                :class="{
+                  'text-right': isRightAligned(c),
+                  'status-col': c.type === 'status',
+                  spacer: c.type === 'spacer',
+                }"
+                :aria-hidden="c.type === 'spacer' || undefined"
                 :style="c.width ? { width: c.width } : null"
                 :aria-sort="
                   isHeaderSortable(c)
@@ -330,13 +374,14 @@ defineExpose({ reload })
             </tr>
             <tr v-for="row in rows" :key="config.rowKey ? config.rowKey(row) : row.id">
               <td
-                v-for="c in config.columns"
+                v-for="c in columns"
                 :key="c.key"
                 :class="{
                   num: ['money', 'num'].includes(c.type),
                   date: c.type === 'date',
                   'text-right': c.align === 'right' || RIGHT_TYPES.includes(c.type),
                   mono: c.type === 'mono' || c.mono,
+                  spacer: c.type === 'spacer',
                   [`tone-${c.tone?.(row)}`]: c.tone?.(row),
                 }"
               >
@@ -498,16 +543,17 @@ defineExpose({ reload })
 
 .page-head {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-end; /* 標題和詳情頁的標題（客戶名稱、單號）同一個高度 */
   justify-content: space-between;
   gap: 16px;
-  min-height: var(--bar-h);
-  padding: 4px var(--tools-w) 0 4px;
+  min-height: calc(var(--bar-h) + var(--title-space)); /* 上面留和詳情頁「頁面位置」一樣的高度 */
+  margin-bottom: var(--head-gap);
+  padding: 0 var(--tools-w) 0 4px;
 }
 
 .page-head h1 {
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   letter-spacing: 0.5px;
   color: var(--accent-strong);
 }
@@ -555,7 +601,7 @@ td.tone-warning {
   overflow-x: auto;
 }
 
-/* 平均分配欄寬；內容太長時換行，不撐開欄位 */
+/* 欄寬照設定；內容太長時換行，不撐開欄位 */
 .table {
   table-layout: fixed;
 }
@@ -596,6 +642,12 @@ td.tone-warning {
 .table th.text-right + th:not(.text-right),
 .table td:is(.num, .text-right) + td:not(.num, .text-right) {
   padding-left: 34px;
+}
+
+/* 空白欄：不設寬度，吃掉剩下的空間；畫面窄時可以縮到 0 */
+.table th.spacer,
+.table td.spacer {
+  padding: 0;
 }
 
 .ellipsis {
@@ -682,9 +734,15 @@ td.tone-warning {
     min-height: 0;
   }
 
+  /* scrollbar-gutter：資料少、沒有捲軸時也留捲軸的寬度，各清單的狀態才會對齊。
+     預留的那一條在表頭的高度也鋪上表頭底色和底線（表頭高 43.5px），右上角才不會缺一塊 */
   .modern-list .table-wrap {
     min-height: 0;
     overflow: auto;
+    scrollbar-gutter: stable;
+    background:
+      linear-gradient(var(--line), var(--line)) 0 42.5px / 100% 1px no-repeat,
+      linear-gradient(var(--subtle), var(--subtle)) 0 0 / 100% 43.5px no-repeat;
   }
 
   .modern-list .table thead th {
@@ -698,7 +756,7 @@ td.tone-warning {
 .modern-list .card > .card-head {
   flex-wrap: wrap;
   gap: 0 16px;
-  min-height: 0;
+  min-height: 30px; /* 沒有分頁籤的清單，卡片上方留一點空白 */
   padding: 0 16px 0 20px;
 }
 
@@ -727,7 +785,7 @@ td.tone-warning {
   border-radius: 0;
   background: none;
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -755,8 +813,8 @@ td.tone-warning {
   border-radius: var(--r-xs);
   background: var(--accent-soft);
   font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 700;
   line-height: 1.6;
   text-align: center;
   color: var(--ink-2);
@@ -829,11 +887,11 @@ td.tone-warning {
   text-align: left;
 }
 
-/* 新版面的字：欄位名稱用一般字體、放大加粗；內文 14px，編號與日期的等寬字稍微加粗，第二行小字放大一點 */
+/* 新版面的字：欄位名稱用一般字體、放大加粗；內文 15px，編號與日期的等寬字稍微加粗，第二行小字放大一點 */
 .modern-list .table th {
   padding-block: 11px;
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--ink-2);
@@ -842,7 +900,7 @@ td.tone-warning {
 .modern-list .table td {
   padding-block: 10px;
   border-bottom: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
@@ -862,21 +920,21 @@ td.tone-warning {
 
 .modern-list .table td.mono,
 .modern-list .table td.num {
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 500;
 }
 
 .modern-list .table .sub {
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 
 .modern-list .table :deep(.status) {
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 
 .modern-list .pager :deep(.el-pagination) {
-  --el-pagination-font-size: 13px;
+  --el-pagination-font-size: 15px;
 }
 
 .modern-list .table .status-col {
@@ -896,7 +954,7 @@ td.tone-warning {
   justify-content: flex-start;
   min-height: 57px;
   align-items: center;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 </style>

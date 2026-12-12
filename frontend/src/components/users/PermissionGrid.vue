@@ -91,7 +91,7 @@ function toggle(code, isChecked) {
 
 .perm-table th[scope='row'] {
   background: transparent;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
   text-align: left;
@@ -148,7 +148,7 @@ input[type='checkbox']:disabled {
   display: flex;
   gap: 18px;
   padding: 10px 20px 14px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 

@@ -14,7 +14,7 @@ body {
 
 body {
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--ink);
   background-color: var(--page-bg);
@@ -115,12 +115,12 @@ a {
 .doc-id {
   font-family: var(--font-mono);
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--accent-strong);
 }
 
 .sub {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -130,7 +130,7 @@ a {
   align-items: center;
   gap: 4px;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
   padding: 3px 9px;
   border: 1px solid rgba(43, 95, 117, 0.18);
@@ -160,17 +160,33 @@ button.chip:hover {
   border-radius: var(--r-xs);
   background: var(--accent-soft);
   font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 700;
   line-height: 1.6;
   text-align: center;
   color: var(--ink-2);
 }
 
+/* 價格分頁籤（生效價格、待生效、待覆核）的筆數：生效綠、待生效黃、待覆核藍 */
+.tab-count.price-effective {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.tab-count.price-upcoming {
+  background: var(--warning-soft);
+  color: var(--due);
+}
+
+.tab-count.price-pending {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
 /* 單據類型小標 */
 .type-tag {
-  /* 字級同清單的狀態標籤（12.5px），中文用一般字體才清楚 */
-  font-size: 12.5px;
+  /* 字級同清單的狀態標籤，中文用一般字體才清楚 */
+  font-size: 13.5px;
   font-weight: 600;
   letter-spacing: 0.3px;
   border: 1px solid var(--control-line);
@@ -189,11 +205,11 @@ button.chip:hover {
   gap: 8px;
   min-width: 104px;
   padding: 7px 12px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   border-radius: var(--r-md);
   border: 1px solid var(--control-line);
-  background: var(--subtle);
+  background: var(--card); /* 白底，同卡片；放在淡綠背景上也看得清楚 */
   color: var(--accent-strong);
   white-space: nowrap;
 }
@@ -245,7 +261,7 @@ button.chip:hover {
 
 .table th {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 500;
   letter-spacing: 1px;
   color: var(--ink-3);
@@ -285,8 +301,19 @@ button.chip {
 
 .page-placeholder {
   flex: none;
-  min-height: calc(100vh - 28px - var(--bar-h) - var(--gap) - 14px);
-  margin-top: calc(var(--bar-h) + var(--gap) + 12px);
+  min-height: calc(
+    100vh - 28px - var(--bar-h) - var(--gap) - var(--head-gap) - var(--title-space) - 2px
+  );
+  margin-top: calc(var(--bar-h) + var(--gap) + var(--head-gap) + var(--title-space));
+}
+
+/* 頁面標題不要貼著卡片：卡片往下移一點，撐滿畫面的卡片會跟著變短，底部位置不變 */
+.page-head {
+  margin-bottom: var(--head-gap);
+}
+
+.page-head h1 {
+  line-height: 36px;
 }
 
 @keyframes content-in {
@@ -327,11 +354,11 @@ button.chip {
   }
 }
 
-/* 欄位標題列：一般字體、13px 加粗，同清單頁的標題列（原本的 10.5px 等寬字太小） */
+/* 欄位標題列：一般字體加粗，同清單頁的標題列 */
 .table thead th {
   padding-block: 10px;
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--ink-2);
@@ -406,7 +433,7 @@ button.chip {
 
 .row-empty {
   padding: 24px 16px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
   text-align: center;
 }
@@ -431,7 +458,7 @@ button.chip {
 }
 
 .link {
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
   text-decoration: none;
@@ -450,7 +477,7 @@ button.chip {
   border: 0;
   border-radius: var(--r-sm);
   background: transparent;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink-3);
   cursor: pointer;

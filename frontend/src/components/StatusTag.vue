@@ -29,7 +29,7 @@ const info = computed(() => {
   align-items: center;
   padding: 2px 8px;
   border-radius: var(--r-xs);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;

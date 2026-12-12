@@ -220,14 +220,14 @@ const remove = (index) => rows.value.splice(index, 1)
 
 .row-hint {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--danger);
 }
 
 .row-note {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -245,14 +245,14 @@ const remove = (index) => rows.value.splice(index, 1)
 /* 明細欄位標題：字級與粗細同表格標題列 */
 .row.head {
   margin-bottom: 4px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink-2);
 }
 
 .num {
   text-align: right;
-  font-size: 13.5px;
+  font-size: 14.5px;
 }
 
 /* 單位在左、換算標籤靠右，例如左邊「箱」、右邊「50 支」 */
@@ -276,7 +276,7 @@ const remove = (index) => rows.value.splice(index, 1)
   padding: 0 6px;
   border-radius: var(--r-sm);
   background: color-mix(in srgb, var(--success) 12%, transparent);
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   line-height: 18px;
   color: var(--success);
@@ -304,7 +304,7 @@ const remove = (index) => rows.value.splice(index, 1)
   padding: 0;
   border: 0;
   background: none;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--accent);
   cursor: pointer;

@@ -88,7 +88,7 @@ const setOpen = (name, open) => (openDialog.value = open ? name : '')
 .help {
   width: 100%;
   margin-top: 4px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 </style>

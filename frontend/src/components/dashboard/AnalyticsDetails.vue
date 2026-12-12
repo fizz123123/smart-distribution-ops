@@ -139,21 +139,23 @@ const stats = computed(() => {
     // 位數是很小的數字，不做數字跳動（animate: false）
     const active = (d.customers ?? []).filter((r) => r.active)
     const count = (test) => active.filter(test).length
+    const high = count((r) => r.level === 'HIGH')
+    const medium = count((r) => r.level === 'MEDIUM')
     return [
       {
         title: '高風險客戶',
         animate: false,
-        value: count((r) => r.level === 'HIGH'),
+        value: high,
         unit: '位',
-        tone: 'negative',
+        tone: high > 0 ? 'negative' : '',
         foot: '需要優先關注',
       },
       {
         title: '中風險客戶',
         animate: false,
-        value: count((r) => r.level === 'MEDIUM'),
+        value: medium,
         unit: '位',
-        tone: 'warning',
+        tone: medium > 0 ? 'warning' : '',
         foot: '追蹤交易變化',
       },
       {
@@ -194,7 +196,7 @@ const stats = computed(() => {
       {
         title: '待財務確認',
         value: s.pendingConfirmationAmount,
-        tone: 'warning',
+        tone: Number(s.pendingConfirmationAmount) > 0 ? 'warning' : '',
         foot: `${s.pendingConfirmationCount} 筆・含稅`,
       },
     ]

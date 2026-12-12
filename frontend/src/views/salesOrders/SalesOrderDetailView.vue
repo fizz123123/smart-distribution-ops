@@ -665,7 +665,10 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           </table>
         </div>
         <p class="supply-note">
-          <AppIcon name="info" :size="14" />排定出貨已包含在庫存預留中；已取消僅計入已核准的數量。
+          <AppIcon
+            name="info"
+            :size="14"
+          />排定出貨的數量已算在庫存預留內，兩欄不可相加；已取消只計入主管核准的餘量取消。
         </p>
       </section>
 
@@ -682,10 +685,10 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
             <thead>
               <tr>
                 <th scope="col">申請編號</th>
-                <th scope="col">取消內容</th>
                 <th scope="col">原因</th>
                 <th scope="col">狀態</th>
                 <th scope="col">申請日期</th>
+                <th scope="col">核准日期</th>
                 <th scope="col" class="toggle-cell"><span class="sr-only">明細</span></th>
               </tr>
             </thead>
@@ -693,32 +696,23 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
               <template v-for="c in cancellationRecords" :key="c.id">
                 <tr>
                   <td class="mono">{{ c.cancellationNumber }}</td>
+                  <!-- 原因完整顯示，太長就換行；取消了哪些明細展開後看 -->
                   <td>
-                    <template v-if="c.lines.length">
-                      <span class="mono">{{ c.lines[0].customerItemCode }}</span>
-                      <b class="mono cancel-qty">{{ qty(c.lines[0].quantity) }}</b>
-                      {{ unitLabel(units, c.lines[0].unit) }}
-                      <div v-if="c.lines.length > 1" class="sub">
-                        另 {{ c.lines.length - 1 }} 筆明細
-                      </div>
-                    </template>
-                    <template v-else>—</template>
-                  </td>
-                  <td>
-                    <p class="reason-short" :title="c.reason">{{ c.reason || '—' }}</p>
+                    <p class="reason-full">{{ c.reason || '—' }}</p>
                   </td>
                   <td><StatusTag map="soCancellation" :code="c.status" /></td>
                   <td class="mono">{{ formatDate(c.createdAt) }}</td>
+                  <td class="mono">{{ c.approvedAt ? formatDate(c.approvedAt) : '—' }}</td>
                   <td class="toggle-cell">
                     <button
                       type="button"
                       class="link-toggle"
                       :aria-expanded="isCancellationOpen(c.id)"
                       :aria-controls="`cancellation-details-${c.id}`"
-                      :aria-label="`${isCancellationOpen(c.id) ? '收合' : '查看'} ${c.cancellationNumber} 的取消內容`"
+                      :aria-label="`${isCancellationOpen(c.id) ? '收合' : '查看'} ${c.cancellationNumber} 的取消明細`"
                       @click="toggleCancellation(c.id)"
                     >
-                      {{ isCancellationOpen(c.id) ? '收合' : '查看' }}
+                      {{ isCancellationOpen(c.id) ? '收合' : '明細' }}
                       <AppIcon name="chevron" :size="14" />
                     </button>
                   </td>
@@ -731,16 +725,6 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
                       role="region"
                       :aria-label="`${c.cancellationNumber} 的取消內容`"
                     >
-                      <dl class="cancellation-meta">
-                        <div>
-                          <dt>申請日期</dt>
-                          <dd class="mono">{{ formatDate(c.createdAt) }}</dd>
-                        </div>
-                        <div>
-                          <dt>核准日期</dt>
-                          <dd class="mono">{{ c.approvedAt ? formatDate(c.approvedAt) : '—' }}</dd>
-                        </div>
-                      </dl>
                       <table class="table cancellation-lines">
                         <caption class="sr-only">
                           {{
@@ -752,34 +736,28 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
                           <tr>
                             <th scope="col">訂單行號</th>
                             <th scope="col">客戶料號</th>
-                            <th scope="col" class="num">申請取消數量</th>
-                            <th scope="col" class="num">換算基準數量</th>
+                            <th scope="col" class="num">取消數量</th>
                           </tr>
                         </thead>
                         <tbody>
                           <tr v-for="line in c.lines" :key="line.id">
                             <td class="mono">{{ line.lineNo }}</td>
                             <td class="mono">{{ line.customerItemCode }}</td>
+                            <!-- 訂購單位和庫存基準單位不同時，後面附上後端換算的基準數量 -->
                             <td class="num">
                               <span class="mono">{{ qty(line.quantity) }}</span>
                               {{ unitLabel(units, line.unit) }}
-                            </td>
-                            <td class="num">
-                              <span class="mono">{{ qty(line.baseQty) }}</span>
-                              {{ unitLabel(units, line.baseUnit) }}
+                              <span v-if="line.unit !== line.baseUnit" class="base-qty">
+                                ＝<span class="mono">{{ qty(line.baseQty) }}</span>
+                                {{ unitLabel(units, line.baseUnit) }}
+                              </span>
                             </td>
                           </tr>
                           <tr v-if="!c.lines.length">
-                            <td colspan="4" class="state">無取消明細</td>
+                            <td colspan="3" class="state">無取消明細</td>
                           </tr>
                         </tbody>
                       </table>
-                      <dl class="cancellation-meta reason-full">
-                        <div>
-                          <dt>取消原因</dt>
-                          <dd>{{ c.reason || '—' }}</dd>
-                        </div>
-                      </dl>
                     </div>
                   </td>
                 </tr>
@@ -957,15 +935,15 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   padding: 0 var(--tools-w) 0 4px;
 }
 
-/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
+/* 頁面位置：和右上角的重新整理、通知同一個高度；下面緊接標題，卡片和清單頁的卡片同高 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: 36px;
   padding-top: 12px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink-3);
 }
 
@@ -984,9 +962,8 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 8px;
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   color: var(--accent-strong);
 }
 
@@ -995,19 +972,11 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   position: relative;
 }
 
-.title-row {
-  margin-top: 8px;
-}
-
-.page-head .title-row h1 {
-  margin-top: 0;
-}
-
 .title-row .btn {
   position: absolute;
   right: 0;
   bottom: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -1025,7 +994,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -1042,7 +1011,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   margin: 6px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 400;
   color: var(--ink-2);
 }
@@ -1058,7 +1027,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   margin: 0;
   padding: 0 4px;
   list-style: none;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--danger);
 }
@@ -1084,7 +1053,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .section-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -1155,7 +1124,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   border: 2px solid var(--line);
   border-radius: 50%;
   background: var(--card);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--ink-3);
 }
@@ -1182,7 +1151,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .step-name {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -1200,7 +1169,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .step-time {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -1220,7 +1189,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 .sheet {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .sheet th,
@@ -1294,13 +1263,13 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 .sub {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--ink-3);
 }
 
 .head-note {
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -1319,7 +1288,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .missing {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--danger);
 }
@@ -1337,7 +1306,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   gap: 6px;
   margin: 0;
   padding: 8px 20px 12px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -1347,7 +1316,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 /* 標題旁的小字說明 */
 .head-caption {
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -1366,15 +1335,11 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   width: 170px;
 }
 
-.cancellation-table > thead > tr > th:nth-child(2) {
-  width: 26%;
-}
-
-.cancellation-table > thead > tr > th:nth-child(4) {
+.cancellation-table > thead > tr > th:nth-child(3) {
   width: 110px;
 }
 
-.cancellation-table > thead > tr > th:nth-child(5) {
+.cancellation-table > thead > tr > th:is(:nth-child(4), :nth-child(5)) {
   width: 130px;
 }
 
@@ -1384,15 +1349,9 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   white-space: nowrap;
 }
 
-.cancel-qty {
-  margin-left: 10px;
-  color: var(--danger);
-}
-
-.reason-short {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.reason-full {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .link-toggle {
@@ -1403,7 +1362,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   border: 0;
   border-radius: var(--r-xs);
   background: transparent;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -1416,53 +1375,32 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   transform: rotate(180deg);
 }
 
-/* 展開的明細：淡底色，和上面的申請列分開 */
+/* 展開的明細：白底，同卡片；裡面的明細表格有自己的表頭底色，看得出範圍 */
 .cancellation-table > tbody > tr.cancellation-expanded > td,
 .cancellation-table > tbody > tr.cancellation-expanded:hover > td {
   padding: 0;
-  background: var(--subtle);
+  background: var(--card);
 }
 
 .cancellation-details {
   padding: 14px 20px 16px;
 }
 
-.cancellation-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 28px;
-  margin: 0 0 10px;
-  font-size: 13px;
-}
-
-.cancellation-meta > div {
-  display: flex;
-  gap: 8px;
-}
-
-.cancellation-meta dt {
-  flex: none;
-  color: var(--ink-3);
-}
-
-.cancellation-meta dd {
-  margin: 0;
-  color: var(--ink);
-}
-
-.cancellation-meta.reason-full {
-  margin: 10px 0 0;
-}
-
-.cancellation-meta.reason-full dd {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
+/* 取消明細只有四欄：寬度跟著內容，不撐滿整列，欄位不會分得太開 */
 .cancellation-lines {
+  width: auto;
   border: 1px solid var(--line-soft);
   border-radius: var(--r-sm);
   background: #fff;
+}
+
+.cancellation-lines :is(th, td) {
+  padding-inline: 18px;
+}
+
+.cancellation-lines .base-qty {
+  margin-left: 8px;
+  color: var(--ink-3);
 }
 
 .head-tools {
@@ -1506,14 +1444,14 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 .drawer-code {
   margin-left: 8px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
 
 .drawer-lead {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--ink-3);
 }
@@ -1546,7 +1484,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 .delivery-dates th {
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--ink-2);
@@ -1554,7 +1492,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 .delivery-dates td {
   border-bottom: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .delivery-dates tbody tr:last-child td {
@@ -1633,14 +1571,14 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .node-type {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink-2);
 }
 
 .node-meta {
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 

@@ -43,7 +43,7 @@ defineProps({
 <style scoped>
 .analysis-table th {
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--ink-2);
@@ -51,7 +51,7 @@ defineProps({
 
 .analysis-table td {
   border-bottom: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .analysis-table tbody tr:last-child td {
@@ -59,7 +59,7 @@ defineProps({
 }
 
 .analysis-table td.num {
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 500;
 }
 

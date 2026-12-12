@@ -36,7 +36,7 @@ defineProps({
 
 dt {
   margin-bottom: 4px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -46,7 +46,7 @@ dd {
   justify-content: flex-end;
   gap: 2px 16px;
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 </style>

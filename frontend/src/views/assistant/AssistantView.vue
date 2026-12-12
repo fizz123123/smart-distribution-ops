@@ -404,20 +404,19 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
 .page-head {
   display: flex;
   flex: none;
-  align-items: flex-end;
+  align-items: flex-end; /* 標題和詳情頁的標題（客戶名稱、單號）同一個高度 */
   justify-content: space-between;
   gap: 6px 16px;
-  min-height: var(--bar-h);
-  margin-bottom: var(--gap);
-  padding: 4px var(--tools-w) 0 4px;
+  min-height: calc(var(--bar-h) + var(--title-space)); /* 上面留和詳情頁「頁面位置」一樣的高度 */
+  margin-bottom: calc(var(--gap) + var(--head-gap));
+  padding: 0 var(--tools-w) 0 4px;
 }
 
 /* 大標：同清單頁（ListPage）的大小與粗細 */
 .page-head h1 {
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   letter-spacing: 0.5px;
-  line-height: 1.5;
   color: var(--accent-strong);
 }
 
@@ -430,7 +429,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   background: #fff;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--accent-strong);
 }
 
@@ -472,7 +471,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
 
 .chat-head small {
   display: block;
-  font-size: 14.5px;
+  font-size: 15.5px;
   line-height: 1.4;
   color: var(--ink-2);
 }
@@ -482,7 +481,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
   align-items: center;
   gap: 5px;
   margin-left: auto;
-  font-size: 14.5px;
+  font-size: 15.5px;
   color: var(--ink-2);
 }
 
@@ -518,7 +517,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
 
 .divider {
   margin-bottom: 22px;
-  font-size: 14px;
+  font-size: 15px;
   text-align: center;
   color: var(--ink-3);
   overflow-wrap: anywhere;
@@ -543,7 +542,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
 }
 
 .welcome-head p {
-  font-size: 15.5px;
+  font-size: 16.5px;
   color: var(--ink-2);
 }
 
@@ -563,7 +562,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
   padding: 9px 14px;
   border-radius: 12px 12px 3px 12px;
   background: var(--accent-strong);
-  font-size: 16.5px;
+  font-size: 17px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   color: #fff;
@@ -574,7 +573,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
   align-items: center;
   gap: 6px;
   margin-bottom: 8px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink-2);
 }
 
@@ -586,7 +585,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 15.5px;
+  font-size: 16.5px;
   color: var(--ink-2);
 }
 
@@ -602,7 +601,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
 }
 
 .send-error {
-  font-size: 16.5px;
+  font-size: 17px;
   line-height: 1.8;
   color: var(--danger);
 }
@@ -613,7 +612,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
   border: 1px solid var(--line);
   border-radius: var(--r-xs);
   background: #fff;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--accent);
 }
 
@@ -625,7 +624,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
 .state {
   max-width: 740px;
   margin: 0 auto;
-  font-size: 15.5px;
+  font-size: 16.5px;
   color: var(--ink-3);
 }
 
@@ -656,7 +655,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
   padding: 3px 0;
   border: 0;
   background: none;
-  font-size: 15.5px;
+  font-size: 16.5px;
   color: var(--accent);
   font-weight: 600;
 }
@@ -667,7 +666,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
 }
 
 .char-count {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink-3);
 }
 
@@ -695,7 +694,7 @@ textarea {
   outline: none;
   background: none;
   font: inherit;
-  font-size: 16.5px;
+  font-size: 17px;
   line-height: 1.6;
   color: var(--ink);
   resize: none;

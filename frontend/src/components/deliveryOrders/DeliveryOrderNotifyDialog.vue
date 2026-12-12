@@ -8,7 +8,7 @@ import { DELIVERY_METHOD_LABELS, decimalsOf } from '@/config/salesOrders'
 
 // 通知出貨對話框（SAL-02，業務）。父元件用 ref 呼叫 open()，成功後收到 saved 事件。
 // 只填這次要出的明細與數量（訂購單位），不出的留空；分批出貨就是分次通知（D-070）。
-// 後端沒有提供「可通知量」，前端不自己算、不預填：只列出後端給的庫存預留、排定出貨、已出貨給業務參考，
+// 後端沒有提供「可通知量」，前端不自己算、不預填：只列出後端給的庫存預留、排定出貨、已出貨、已取消給業務參考，
 // 填太多由後端擋下並回覆上限（後端訊息的上限是庫存基準單位）。交貨資料直接用銷售單的，不另外填。
 const props = defineProps({
   order: { type: Object, default: null },
@@ -142,6 +142,7 @@ defineExpose({ open: openDialog })
             <th scope="col" class="num">庫存預留</th>
             <th scope="col" class="num">排定出貨</th>
             <th scope="col" class="num">已出貨</th>
+            <th scope="col" class="num">已取消</th>
             <th scope="col" class="num input-col">本次出貨</th>
           </tr>
         </thead>
@@ -158,6 +159,10 @@ defineExpose({ open: openDialog })
             </td>
             <td class="num mono">
               {{ formatFactor(l.supply?.shippedQty ?? 0) }} {{ unitLabel(units, l.baseUnit) }}
+            </td>
+            <!-- 已核准的餘量取消（後端 cancelledQty），這部分不能再出貨 -->
+            <td class="num mono" :class="{ cancelled: Number(l.supply?.cancelledQty) > 0 }">
+              {{ formatFactor(l.supply?.cancelledQty ?? 0) }} {{ unitLabel(units, l.baseUnit) }}
             </td>
             <td class="num">
               <span class="qty">
@@ -206,6 +211,11 @@ defineExpose({ open: openDialog })
 </template>
 
 <style scoped>
+/* 有取消時標紅，提醒這一行不能再出那麼多 */
+.cancelled {
+  color: var(--danger);
+}
+
 .title {
   font-size: 20px;
   font-weight: 800;
@@ -214,7 +224,7 @@ defineExpose({ open: openDialog })
 
 .code {
   margin-left: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -227,7 +237,7 @@ defineExpose({ open: openDialog })
   padding: 10px 14px;
   border-radius: var(--r-lg);
   background: rgba(105, 176, 172, 0.14);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -249,7 +259,7 @@ defineExpose({ open: openDialog })
 }
 
 .label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -261,7 +271,7 @@ defineExpose({ open: openDialog })
 
 .opt {
   margin-left: 6px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -274,7 +284,7 @@ defineExpose({ open: openDialog })
   display: grid;
   gap: 4px;
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .delivery > div {
@@ -322,7 +332,7 @@ defineExpose({ open: openDialog })
 
 .unit {
   min-width: 24px;
-  font-size: 13px;
+  font-size: 14px;
   text-align: left;
   color: var(--ink-2);
 }
@@ -339,12 +349,12 @@ defineExpose({ open: openDialog })
 }
 
 .hint {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
 .count {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--accent-strong);
   white-space: nowrap;
@@ -352,7 +362,7 @@ defineExpose({ open: openDialog })
 
 .field-error {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--danger);
 }
 
@@ -366,6 +376,6 @@ defineExpose({ open: openDialog })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
 }
 </style>

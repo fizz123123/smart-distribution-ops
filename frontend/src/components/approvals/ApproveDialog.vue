@@ -60,14 +60,14 @@ watch(open, (isOpen) => {
 <style scoped>
 .desc {
   margin-bottom: 14px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--ink-2);
 }
 
 .opt {
   margin-left: 6px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -77,7 +77,7 @@ watch(open, (isOpen) => {
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 </style>

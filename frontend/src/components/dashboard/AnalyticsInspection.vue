@@ -324,19 +324,19 @@ const amountOf = (r, key) => (r.money ? formatMoney(r[key]) : formatNumber(r[key
 
 .drawer-code {
   margin-left: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
 
 .drawer-lead {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
 .risks {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--danger);
 }

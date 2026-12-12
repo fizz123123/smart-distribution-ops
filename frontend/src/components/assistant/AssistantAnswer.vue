@@ -147,7 +147,7 @@ async function copyAnswer() {
 
 <style scoped>
 .answer {
-  font-size: 16.5px;
+  font-size: 17px;
   line-height: 1.8;
   color: var(--ink);
 }
@@ -186,7 +186,7 @@ async function copyAnswer() {
   align-items: center;
   gap: 7px;
   margin: 22px 0 8px;
-  font-size: 15.5px;
+  font-size: 16.5px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -196,7 +196,7 @@ async function copyAnswer() {
   padding: 0 5px;
   border-radius: 4px;
   background: var(--accent-soft);
-  font-size: 12px;
+  font-size: 13px;
   text-align: center;
   color: var(--accent-strong);
 }
@@ -211,7 +211,7 @@ async function copyAnswer() {
   padding: 6px 12px;
   border-bottom: 1px solid var(--line-soft);
   background: var(--subtle);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--ink-2);
 }
@@ -249,7 +249,7 @@ a.ref:hover {
 }
 
 .ref-text strong {
-  font-size: 15.5px;
+  font-size: 16.5px;
   font-weight: 600;
   color: var(--accent-strong);
 }
@@ -260,7 +260,7 @@ a.ref:hover {
 
 .ref-text small {
   overflow-wrap: anywhere;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink-2);
 }
 
@@ -285,7 +285,7 @@ a.ref:hover {
   border: 1px solid var(--line);
   border-radius: var(--r-xs);
   background: #fff;
-  font-size: 15.5px;
+  font-size: 16.5px;
   line-height: 1.5;
   text-align: left;
   color: var(--accent);

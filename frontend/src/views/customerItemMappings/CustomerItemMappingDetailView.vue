@@ -408,7 +408,7 @@ function handlePriceSaved(price) {
             <el-tab-pane v-for="t in PRICE_TABS" :key="t.name" :name="t.name">
               <template #label>
                 {{ t.label
-                }}<span v-if="t.query.data.value" class="tab-count">{{
+                }}<span v-if="t.query.data.value" class="tab-count" :class="`price-${t.name}`">{{
                   t.query.data.value.totalElements
                 }}</span>
               </template>
@@ -594,15 +594,15 @@ function handlePriceSaved(price) {
   padding: 0 var(--tools-w) 0 4px;
 }
 
-/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
+/* 頁面位置：和右上角的重新整理、通知同一個高度；下面緊接標題，卡片和清單頁的卡片同高 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: 36px;
   padding-top: 12px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink-3);
 }
 
@@ -621,14 +621,13 @@ function handlePriceSaved(price) {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 8px;
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   color: var(--accent-strong);
 }
 
 .page-head h1 .code {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -666,7 +665,7 @@ function handlePriceSaved(price) {
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -697,7 +696,7 @@ function handlePriceSaved(price) {
 
 .group-title {
   margin-bottom: 12px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -716,13 +715,13 @@ function handlePriceSaved(price) {
 }
 
 .pairs dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
 .pairs dd {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 400;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -782,7 +781,7 @@ function handlePriceSaved(price) {
 
 .unit-note,
 .head-note {
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -808,7 +807,7 @@ function handlePriceSaved(price) {
 }
 
 .table td.amount {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -827,7 +826,7 @@ function handlePriceSaved(price) {
 .btn-quiet.sm {
   padding: 4px 12px;
   border: 1px solid var(--line);
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--danger);
   white-space: nowrap;
 }
@@ -839,7 +838,7 @@ function handlePriceSaved(price) {
 
 .subject-note {
   margin-left: 12px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--ink-3);
 }

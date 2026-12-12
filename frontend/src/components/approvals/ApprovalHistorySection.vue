@@ -300,13 +300,13 @@ defineExpose({ reload })
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
 }
 
 .result {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -321,7 +321,7 @@ defineExpose({ reload })
 
 .time {
   grid-column: 1;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -358,7 +358,7 @@ defineExpose({ reload })
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.8;
   color: var(--ink-2);
 }
@@ -378,13 +378,13 @@ b.step-RETURN {
 
 .comments-title {
   margin-bottom: 12px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
 }
 
 .empty {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -405,7 +405,7 @@ b.step-RETURN {
   padding: 10px 14px;
   border-radius: var(--r-md);
   background: var(--accent-soft);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.6;
   color: var(--ink);
   white-space: pre-line;
@@ -496,7 +496,7 @@ b.step-RETURN {
   gap: 6px 10px;
   width: 100%;
   min-width: 0;
-  font-size: 14px;
+  font-size: 15px;
   text-align: left;
   color: var(--ink);
 }
@@ -508,7 +508,7 @@ b.step-RETURN {
 .round-result {
   padding: 2px 8px;
   border-radius: var(--r-xs);
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   background: var(--warning-soft);
   color: var(--warning);
@@ -526,7 +526,7 @@ b.step-RETURN {
 
 .round-title small {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -538,7 +538,7 @@ b.step-RETURN {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--ink);
 }
 
@@ -547,7 +547,7 @@ b.step-RETURN {
 }
 
 .entry-meta time {
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -582,13 +582,13 @@ b.step-RETURN {
 }
 
 .opinion strong {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
 }
 
 .opinion p {
   margin-top: 2px;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.7;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -597,7 +597,7 @@ b.step-RETURN {
 
 .pending-note {
   margin-top: 10px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--warning);
 }
 
@@ -607,12 +607,12 @@ b.step-RETURN {
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--ink-3);
 }
 
 .created-line time {
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 
 @media (max-width: 600px) {

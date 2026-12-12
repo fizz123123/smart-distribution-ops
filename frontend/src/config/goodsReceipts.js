@@ -52,13 +52,12 @@ export const openPurchaseOrdersList = {
   defaultSort: { key: 'arrivalText', direction: 'asc' },
   tabs: [],
   columns: [
-    { key: 'poNumber', label: 'PO 編號', type: 'doc', width: '150px' },
-    { key: 'supplierText', label: '供應商', type: 'text', sub: 'supplierCodeText', width: '24%' },
-    // 待收品項拿剩下的寬度；警示只有「逾期」一個標籤，固定窄一點，空白才不會出現在右邊各欄之間
-    { key: 'itemsText', label: '待收品項', type: 'text', sub: 'otherItemsText' },
-    { key: 'arrivalText', label: '預計到貨日', type: 'mono', align: 'right', width: '140px' },
-    { key: 'flags', label: '警示', type: 'flags', width: '110px' },
-    { key: 'status', label: '狀態', type: 'status', width: '110px' },
+    { key: 'poNumber', label: 'PO 編號', type: 'doc', width: '156px' },
+    { key: 'supplierText', label: '供應商', type: 'text', sub: 'supplierCodeText', width: '230px' },
+    { key: 'itemsText', label: '待收品項', type: 'text', sub: 'otherItemsText', width: '280px' },
+    { key: 'arrivalText', label: '預計到貨日', type: 'mono', align: 'right', width: '126px' },
+    { key: 'flags', label: '警示', type: 'flags', width: '104px' },
+    { key: 'status', label: '狀態', type: 'status', width: '100px' },
   ],
 }
 
@@ -92,12 +91,12 @@ export const goodsReceiptsList = {
   defaultSort: { key: 'receiptNumber', direction: 'desc' },
   tabs: [],
   columns: [
-    { key: 'receiptNumber', label: '收貨編號', type: 'doc', width: '170px' },
-    { key: 'poNumber', label: 'PO 編號', type: 'mono', width: '150px' },
-    { key: 'supplierText', label: '供應商', type: 'text', width: '26%' },
-    { key: 'receivedText', label: '到貨日', type: 'mono', align: 'right', width: '130px' },
-    { key: 'postedByText', label: '過帳人', type: 'text' },
-    { key: 'postedAtText', label: '過帳時間', type: 'mono', align: 'right', width: '180px' },
+    { key: 'receiptNumber', label: '收貨編號', type: 'doc', width: '156px' },
+    { key: 'poNumber', label: 'PO 編號', type: 'mono', width: '126px' },
+    { key: 'supplierText', label: '供應商', type: 'text', width: '250px' },
+    { key: 'receivedText', label: '到貨日', type: 'mono', align: 'right', width: '126px' },
+    { key: 'postedByText', label: '過帳人', type: 'text', width: '96px', align: 'right' },
+    { key: 'postedAtText', label: '過帳時間', type: 'mono', align: 'right', width: '186px' },
   ],
   rowLink: (row) => ({ name: 'goodsReceiptDetail', params: { id: row.id } }),
 }

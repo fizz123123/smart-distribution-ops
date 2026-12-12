@@ -252,7 +252,7 @@ defineExpose({ start })
 <style scoped>
 .lead {
   margin-bottom: 14px;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.7;
   color: var(--ink-2);
 }
@@ -274,7 +274,7 @@ defineExpose({ start })
   display: flex;
   align-items: baseline;
   gap: 10px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--accent-strong);
 }
 
@@ -283,7 +283,7 @@ defineExpose({ start })
   margin: 6px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 13.5px;
+  font-size: 14.5px;
   line-height: 1.7;
   color: var(--ink-2);
 }
@@ -311,7 +311,7 @@ defineExpose({ start })
 
 .sub {
   margin-left: 6px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -329,7 +329,7 @@ defineExpose({ start })
   padding: 10px 12px;
   border-radius: var(--r-md);
   background: var(--danger-soft);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--danger);
 }

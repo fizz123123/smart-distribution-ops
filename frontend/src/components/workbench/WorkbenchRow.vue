@@ -133,7 +133,7 @@ a.row:hover {
 
 .title {
   display: block;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.5;
   overflow-wrap: anywhere;
@@ -145,7 +145,7 @@ a.row:hover {
   align-items: center;
   gap: 6px;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -160,7 +160,7 @@ a.row:hover {
   flex: none;
   flex-direction: column;
   gap: 2px;
-  font-size: 12px;
+  font-size: 13px;
   text-align: right;
   color: var(--ink-3);
 }
@@ -170,7 +170,7 @@ a.row:hover {
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--accent-strong);
 }
@@ -215,26 +215,26 @@ a.overdue:hover {
   padding: 1px 6px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-2);
 }
 
 .is-event .code {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
 }
 
 /* 右側追蹤事項的字放大一級，和左邊待辦事項一樣好讀 */
 :is(.is-event, .is-compact, .is-order) .status,
 :is(.is-compact) .side {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .party {
   display: block;
   margin-top: 2px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--ink-3);
 }
@@ -249,7 +249,7 @@ a.overdue:hover {
 
 .is-compact .code {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
 }
 
@@ -283,7 +283,7 @@ a.is-dated:hover {
 
 .date-block small {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -302,7 +302,7 @@ a.is-dated:hover {
 .kind {
   padding: 1px 6px;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -328,7 +328,7 @@ a.is-dated:hover {
 
 .is-dated .code {
   display: block;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
@@ -348,13 +348,13 @@ a.is-dated:hover {
 }
 
 .is-order .code {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.5;
 }
 
 .order-date {
   flex: none;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -374,7 +374,7 @@ a.is-order.overdue:hover {
   flex-wrap: wrap;
   gap: 4px 10px;
   margin-top: 4px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -401,7 +401,7 @@ a.is-order.overdue:hover {
   }
 
   .title {
-    font-size: 13px;
+    font-size: 14px;
   }
 
   .side {

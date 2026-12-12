@@ -79,14 +79,14 @@ const {
 <style scoped>
 .count {
   margin-left: 4px;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--ink-3);
 }
 
 .sub {
   margin-left: 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 

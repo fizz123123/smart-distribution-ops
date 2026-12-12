@@ -405,16 +405,17 @@ onMounted(load)
 
 .page-head {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-end; /* 標題和詳情頁的標題（客戶名稱、單號）同一個高度 */
   justify-content: space-between;
   gap: 16px;
-  min-height: var(--bar-h);
-  padding: 4px var(--tools-w) 0 4px;
+  min-height: calc(var(--bar-h) + var(--title-space)); /* 上面留和詳情頁「頁面位置」一樣的高度 */
+  margin-bottom: var(--head-gap);
+  padding: 0 var(--tools-w) 0 4px;
 }
 
 .page-head h1 {
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   letter-spacing: 0.5px;
   color: var(--accent-strong);
 }
@@ -422,13 +423,13 @@ onMounted(load)
 /* 轉採購單完成的對話框 */
 .created-lead {
   margin-bottom: 12px;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.7;
   color: var(--ink-2);
 }
 
 .created-table td {
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .failed {
@@ -436,7 +437,7 @@ onMounted(load)
   padding: 10px 12px;
   border-radius: var(--r-md);
   background: var(--danger-soft);
-  font-size: 13.5px;
+  font-size: 14.5px;
   line-height: 1.7;
   color: var(--danger);
 }
@@ -502,7 +503,7 @@ onMounted(load)
   align-items: center;
   gap: 8px;
   min-width: 0;
-  font-size: 13px;
+  font-size: 14px;
   white-space: nowrap;
   color: var(--ink-3);
 }
@@ -515,7 +516,7 @@ onMounted(load)
 .submit-error {
   padding: 10px 20px;
   background: var(--danger-soft);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--danger);
 }
@@ -552,12 +553,12 @@ onMounted(load)
   min-width: 1100px;
 }
 
-/* 表格字級同清單頁：欄位名稱一般字體 13px 加粗，內文 14px */
+/* 表格字級同清單頁：欄位名稱一般字體 14px 加粗，內文 15px */
 .demand-table th {
   padding-block: 11px;
   border-bottom-color: var(--line);
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--ink-2);
@@ -566,7 +567,7 @@ onMounted(load)
 .demand-table td {
   padding-block: 10px;
   border-bottom: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
 }
 
@@ -583,7 +584,7 @@ onMounted(load)
 
 .demand-table td.mono,
 .demand-table td.num {
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 500;
 }
 
@@ -631,7 +632,7 @@ onMounted(load)
 
 .sub {
   display: block;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -650,7 +651,7 @@ onMounted(load)
 
 .state {
   padding: 32px 20px;
-  font-size: 14px;
+  font-size: 15px;
   text-align: center;
   color: var(--ink-3);
 }
@@ -668,7 +669,7 @@ onMounted(load)
   min-height: 57px;
   padding: 12px 20px;
   border-top: 1px solid var(--line);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 </style>

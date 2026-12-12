@@ -99,11 +99,19 @@ export const approvalsList = {
   defaultSort: { key: 'submittedAtText', direction: 'asc' },
   tabs: [],
   columns: [
-    { key: 'targetLabel', label: '目標', type: 'doc', sub: 'creatorText', width: '32%' },
-    { key: 'typeText', label: '申請類型', type: 'tag', width: '18%' },
-    { key: 'submitterName', label: '送審者', type: 'text' },
-    { key: 'submittedAtText', label: '送審時間', type: 'mono', width: '180px' },
-    { key: 'roundNo', label: '輪次', type: 'num', width: '90px' },
+    { key: 'typeText', label: '申請類型', type: 'tag', width: '156px' },
+    { key: 'targetLabel', label: '目標', type: 'doc', sub: 'creatorText', width: '570px' },
+    { key: 'submitterName', label: '送審者', type: 'text', width: '110px' },
+    { key: 'roundNo', label: '輪次', type: 'num', width: '80px', grow: false },
+    // 寬度比內容多一點，和送審者、輪次的間距才會差不多
+    {
+      key: 'submittedAtText',
+      label: '送審時間',
+      type: 'mono',
+      align: 'right',
+      width: '230px',
+      grow: false,
+    },
   ],
   // 一律經轉址頁開資料頁，在資料頁核准（價格與餘量取消會先查出所屬的資料）
   rowLink: (row) => ({

@@ -98,7 +98,7 @@ const remove = (index) => rows.value.splice(index, 1)
 
 .fixed,
 .base {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink-2);
 }
 
@@ -145,7 +145,7 @@ const remove = (index) => rows.value.splice(index, 1)
   padding: 0;
   border: 0;
   background: none;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--accent);
   cursor: pointer;
@@ -157,7 +157,7 @@ const remove = (index) => rows.value.splice(index, 1)
 }
 
 .hint {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 </style>

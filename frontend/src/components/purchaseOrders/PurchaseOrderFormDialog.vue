@@ -420,14 +420,14 @@ defineExpose({ openCreate, openEdit })
 
 .code {
   margin-left: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
 
 .lead {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -443,7 +443,7 @@ defineExpose({ openCreate, openEdit })
 
 .opt {
   margin-left: 6px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -454,7 +454,7 @@ defineExpose({ openCreate, openEdit })
   padding: 0 8px;
   border-radius: var(--r-xs);
   background: var(--accent-soft);
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--accent-strong);
 }
@@ -462,7 +462,7 @@ defineExpose({ openCreate, openEdit })
 .help {
   width: 100%;
   margin-top: 4px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--ink-3);
 }
@@ -474,7 +474,7 @@ defineExpose({ openCreate, openEdit })
 .field-error {
   width: 100%;
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--danger);
 }
 
@@ -484,7 +484,7 @@ defineExpose({ openCreate, openEdit })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 

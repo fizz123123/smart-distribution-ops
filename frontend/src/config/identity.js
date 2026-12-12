@@ -101,9 +101,9 @@ export const usersList = {
   minTableWidth: '900px',
   tabs: [],
   columns: [
-    { key: 'name', label: '姓名', type: 'doc', sub: 'email', width: '40%' },
-    { key: 'roleText', label: '角色', type: 'text' },
-    { key: 'status', label: '狀態', type: 'status', width: '110px' },
+    { key: 'name', label: '姓名', type: 'doc', sub: 'email', width: '340px' },
+    { key: 'roleText', label: '角色', type: 'text', width: '280px' },
+    { key: 'status', label: '狀態', type: 'status', width: '100px' },
   ],
   rowLink: (row) => ({ name: 'userDetail', params: { id: row.id } }),
 }

@@ -39,24 +39,13 @@ const canViewPrices = authStore.hasPermission('CUSTOMER_PRICE_VIEW')
 const canViewStandardPrice = authStore.hasPermission('STANDARD_PRICE_VIEW')
 
 const PRICE_COLUMNS = ['unit', 'unitPrice', 'priceReview']
-// 看得到價格時的欄寬（欄位多，品名與客戶要留寬一點）
-const PRICE_VIEW_WIDTHS = {
-  customerItemCode: '12%',
-  itemCode: '25%',
-  customerName: '23%',
-  unit: '6%',
-  unitPrice: '10%',
-  priceReview: '120px',
-  status: '76px',
-}
-
 // 沒有新增權限的人不顯示［新增］按鈕
 const config = {
   ...customerItemMappingsList,
   minTableWidth: canViewPrices ? '1140px' : '860px',
-  columns: customerItemMappingsList.columns
-    .filter((c) => canViewPrices || !PRICE_COLUMNS.includes(c.key))
-    .map((c) => (canViewPrices ? { ...c, width: PRICE_VIEW_WIDTHS[c.key] } : c)),
+  columns: customerItemMappingsList.columns.filter(
+    (c) => canViewPrices || !PRICE_COLUMNS.includes(c.key),
+  ),
   primaryAction: authStore.hasPermission('CUSTOMER_ITEM_MAPPING_CREATE')
     ? customerItemMappingsList.primaryAction
     : null,

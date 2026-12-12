@@ -568,15 +568,15 @@ function openEdit() {
   padding: 0 var(--tools-w) 0 4px;
 }
 
-/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
+/* 頁面位置：和右上角的重新整理、通知同一個高度；下面緊接標題，卡片和清單頁的卡片同高 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: 36px;
   padding-top: 12px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink-3);
 }
 
@@ -595,14 +595,13 @@ function openEdit() {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 8px;
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   color: var(--accent-strong);
 }
 
 .page-head h1 .code {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -612,7 +611,7 @@ function openEdit() {
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -670,15 +669,15 @@ function openEdit() {
 
 .group-title {
   margin-bottom: 12px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
 }
 
 .group-count {
   margin-left: 8px;
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: 13.5px;
+  font-weight: 700;
   color: var(--ink-3);
 }
 
@@ -686,13 +685,13 @@ function openEdit() {
 .conv-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .conv-table th {
   padding: 0 8px 6px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   text-align: left;
   color: var(--ink-2);
@@ -709,7 +708,7 @@ function openEdit() {
 }
 
 .conv-empty {
-  font-size: 13.5px;
+  font-size: 14.5px;
 }
 
 .pairs {
@@ -720,19 +719,19 @@ function openEdit() {
 
 .pairs > div {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-columns: 90px minmax(0, 1fr);
   align-items: baseline;
   gap: 12px;
 }
 
 .pairs dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
 .pairs dd {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 400;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -749,7 +748,7 @@ function openEdit() {
 
 .subject-note {
   margin-left: 12px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -821,7 +820,7 @@ function openEdit() {
   padding: 0;
   border: 0;
   background: none;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
   cursor: pointer;

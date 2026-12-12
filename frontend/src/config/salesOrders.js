@@ -53,13 +53,13 @@ export const salesOrdersList = {
     { label: '待核准', status: 'PENDING_APPROVAL' },
   ],
   columns: [
-    { key: 'soNumber', label: 'SO 編號', type: 'doc', sub: 'orderNumberText', width: '170px' },
-    // 客戶不設寬度，拿剩下的空間（名稱較長）；負責業務放在金額後面、狀態前面，只是人名，固定窄一點、跟右邊各欄一樣靠右
-    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText' },
-    { key: 'requestedDateText', label: '要求交期', type: 'mono', align: 'right', width: '130px' },
-    { key: 'totalAmount', label: '含稅總額', type: 'money', width: '140px' },
-    { key: 'salesText', label: '負責業務', type: 'text', align: 'right', width: '120px' },
-    { key: 'status', label: '狀態', type: 'status', width: '110px' },
+    { key: 'soNumber', label: 'SO 編號', type: 'doc', sub: 'orderNumberText', width: '156px' },
+    // 負責業務放在金額後面、狀態前面，跟金額一樣靠右
+    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '250px' },
+    { key: 'requestedDateText', label: '要求交期', type: 'mono', align: 'right', width: '126px' },
+    { key: 'totalAmount', label: '含稅總額', type: 'money', width: '136px' },
+    { key: 'salesText', label: '負責業務', type: 'text', align: 'right', width: '110px' },
+    { key: 'status', label: '狀態', type: 'status', width: '100px' },
   ],
   rowLink: (row) => ({ name: 'salesOrderDetail', params: { id: row.id } }),
 }

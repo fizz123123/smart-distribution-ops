@@ -111,12 +111,12 @@ const emit = defineEmits(['ask'])
 }
 
 .topic-text strong {
-  font-size: 16.5px;
+  font-size: 17px;
   font-weight: 600;
 }
 
 .topic-text small {
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--ink-2);
 }

@@ -38,12 +38,12 @@ export const purchaseOrdersList = {
     { label: '待核准', status: 'PENDING_APPROVAL' },
   ],
   columns: [
-    { key: 'poNumber', label: 'PO 編號', type: 'doc', width: '170px' },
-    { key: 'supplierText', label: '供應商', type: 'text', sub: 'supplierCodeText', width: '28%' },
-    { key: 'creatorText', label: '建立人', type: 'text' },
-    { key: 'arrivalText', label: '預計到貨', type: 'mono', align: 'right', width: '130px' },
-    { key: 'untaxedAmount', label: '未稅總額', type: 'money', width: '140px' },
-    { key: 'status', label: '狀態', type: 'status', width: '110px' },
+    { key: 'poNumber', label: 'PO 編號', type: 'doc', width: '156px' },
+    { key: 'supplierText', label: '供應商', type: 'text', sub: 'supplierCodeText', width: '230px' },
+    { key: 'creatorText', label: '建立人', type: 'text', width: '110px' },
+    { key: 'arrivalText', label: '預計到貨', type: 'mono', align: 'right', width: '126px' },
+    { key: 'untaxedAmount', label: '未稅總額', type: 'money', width: '136px' },
+    { key: 'status', label: '狀態', type: 'status', width: '100px' },
   ],
   rowLink: (row) => ({ name: 'purchaseOrderDetail', params: { id: row.id } }),
 }

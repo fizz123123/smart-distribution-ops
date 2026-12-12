@@ -276,26 +276,25 @@ onBeforeUnmount(() => clearInterval(timer))
 .page-head {
   display: flex;
   flex: none;
-  align-items: flex-end;
+  align-items: flex-end; /* 標題和詳情頁的標題（客戶名稱、單號）同一個高度 */
   flex-wrap: wrap;
   gap: 6px 16px;
-  min-height: var(--bar-h);
-  margin-bottom: var(--gap);
-  padding: 4px var(--tools-w) 0 4px;
+  min-height: calc(var(--bar-h) + var(--title-space)); /* 上面留和詳情頁「頁面位置」一樣的高度 */
+  margin-bottom: calc(var(--gap) + var(--head-gap));
+  padding: 0 var(--tools-w) 0 4px;
 }
 
 /* 大標：同清單頁（ListPage）的大小與粗細 */
 .page-head h1 {
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   letter-spacing: 0.5px;
-  line-height: 1.5;
   color: var(--accent-strong);
 }
 
 .page-head time {
   padding-bottom: 5px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -311,7 +310,7 @@ onBeforeUnmount(() => clearInterval(timer))
   overflow: auto;
   border-radius: var(--r-md);
   background: var(--danger-soft);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--danger);
 }
 
@@ -366,7 +365,7 @@ onBeforeUnmount(() => clearInterval(timer))
   min-height: 57px;
   padding: 12px 20px;
   border-top: 1px solid var(--line);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -402,8 +401,8 @@ onBeforeUnmount(() => clearInterval(timer))
   padding: 2px 8px;
   border-radius: 5px;
   background: var(--warning-soft);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   text-align: center;
   color: var(--due);
 }
@@ -427,7 +426,7 @@ onBeforeUnmount(() => clearInterval(timer))
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
   color: var(--ink-2);
@@ -449,15 +448,15 @@ onBeforeUnmount(() => clearInterval(timer))
   border-radius: var(--r-xs);
   background: var(--accent-soft);
   font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
+  font-size: 12px;
+  font-weight: 700; /* 數字標籤一律加粗 */
   line-height: 1.6;
   text-align: center;
   color: var(--ink-2);
 }
 
 /* 「全部」與狀態類的分頁籤：顏色同清單頁、同狀態標籤（全部灰、待核准與送審中琥珀、待修正紅、草稿草稿藍）；
-   職務類的分頁籤（待交貨、待採購…）之後另外定職務色 */
+   職務類的分頁籤（待交貨、待採購…）用職務色（紫），見下方 */
 .tab.all .tab-count {
   background: #eef1f3;
   color: #5f7482;
@@ -495,13 +494,13 @@ onBeforeUnmount(() => clearInterval(timer))
 
 .section-empty {
   padding: 18px 20px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
 .empty {
   padding: 36px 20px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -539,7 +538,7 @@ onBeforeUnmount(() => clearInterval(timer))
 .period {
   flex: none;
   margin: 6px 0 10px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--ink-3);
 }
@@ -565,7 +564,7 @@ onBeforeUnmount(() => clearInterval(timer))
   align-items: center;
   gap: 8px;
   padding-bottom: 4px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--accent-strong);
 }
@@ -579,7 +578,7 @@ onBeforeUnmount(() => clearInterval(timer))
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
   color: var(--ink-2);
@@ -594,6 +593,15 @@ onBeforeUnmount(() => clearInterval(timer))
   color: var(--accent-strong);
 }
 
+/* 職務色（紫）：追蹤事項分頁籤與日期旁的筆數、待辦事項裡職務類分頁籤的筆數 */
+.panel-tab .tab-count,
+.day-head .tab-count,
+.tab:is(.planning, .delivery, .arrival, .receiving, .picking, .shipping, .confirming, .collection)
+  .tab-count {
+  background: var(--role-soft);
+  color: var(--role);
+}
+
 .event-list {
   margin: 0;
   padding: 0;
@@ -604,7 +612,7 @@ onBeforeUnmount(() => clearInterval(timer))
 .agenda-empty {
   padding: 12px 0 4px;
   border-top: 1px solid var(--line-soft);
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.8;
   color: var(--ink-3);
 }
@@ -679,7 +687,7 @@ onBeforeUnmount(() => clearInterval(timer))
     border: 0;
     border-radius: var(--r-xs);
     background: transparent;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
     color: var(--ink-3);
   }

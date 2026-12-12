@@ -34,12 +34,11 @@ export const companyItemsList = {
     { label: '已退回', status: 'RETURNED' },
   ],
   columns: [
-    // 單位緊接在品名後面、字靠右；多出來的寬度給最後的狀態欄（標籤靠右，位置和其他清單一樣）
-    { key: 'itemCode', label: '公司料號', type: 'doc', width: '160px' },
+    // 單位緊接在品名後面、字靠右
+    { key: 'itemCode', label: '公司料號', type: 'doc', width: '156px' },
     { key: 'name', label: '品名', type: 'text', width: '300px' },
     { key: 'baseUnitText', label: '庫存基準單位', type: 'text', align: 'right', width: '120px' },
-    // width: 'auto' 蓋掉清單元件給狀態欄的預設 96px，這一欄才會拿剩下的寬度
-    { key: 'status', label: '狀態', type: 'status', width: 'auto' },
+    { key: 'status', label: '狀態', type: 'status', width: '100px' },
   ],
   rowLink: (row) => ({ name: 'companyItemDetail', params: { id: row.id } }),
 }

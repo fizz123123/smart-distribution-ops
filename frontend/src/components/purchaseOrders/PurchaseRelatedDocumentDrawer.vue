@@ -432,13 +432,13 @@ defineExpose({ open })
 }
 
 .document-facts dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
 .document-facts dd {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -447,12 +447,12 @@ defineExpose({ open })
 .date,
 .numeric {
   font-family: var(--font-mono);
-  font-size: 13.5px;
+  font-size: 14.5px;
 }
 
 .secondary {
   margin-left: 8px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -465,7 +465,7 @@ defineExpose({ open })
 }
 
 .section-heading h3 {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -477,14 +477,14 @@ defineExpose({ open })
   padding: 2px 8px;
   border-radius: var(--r-xs);
   background: var(--accent-soft);
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
 }
 
 .line-count {
   margin-left: auto;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -494,7 +494,7 @@ defineExpose({ open })
   align-items: center;
   gap: 6px;
   margin: 8px 0;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -510,14 +510,14 @@ defineExpose({ open })
 
 .preview-table th {
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--ink-2);
 }
 
 .preview-table td {
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .preview-table .line-no {
@@ -551,7 +551,7 @@ defineExpose({ open })
   padding: 1px 6px;
   border-radius: var(--r-xs);
   background: var(--accent);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: #fff;
 }
@@ -577,14 +577,14 @@ defineExpose({ open })
   padding: 12px 16px;
   border-radius: var(--r-md);
   background: var(--subtle);
-  font-size: 13.5px;
+  font-size: 14.5px;
   line-height: 1.6;
   color: var(--ink);
 }
 
 .document-note h3 {
   margin-bottom: 4px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -601,7 +601,7 @@ defineExpose({ open })
   padding: 7px 14px;
   border-radius: var(--r-md);
   background: var(--accent-strong);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: #fff;
   text-decoration: none;

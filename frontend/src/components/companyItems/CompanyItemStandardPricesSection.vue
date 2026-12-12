@@ -106,7 +106,9 @@ const historyTo = (p) => {
       <el-tab-pane v-for="t in TABS" :key="t.key" :name="t.key">
         <template #label>
           {{ t.label
-          }}<span v-if="counts[t.key] !== undefined" class="tab-count">{{ counts[t.key] }}</span>
+          }}<span v-if="counts[t.key] !== undefined" class="tab-count" :class="`price-${t.key}`">{{
+            counts[t.key]
+          }}</span>
         </template>
       </el-tab-pane>
     </el-tabs>
@@ -280,7 +282,7 @@ const historyTo = (p) => {
 
 .unit-note,
 .head-note {
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -324,13 +326,13 @@ const historyTo = (p) => {
 }
 
 .table td.amount {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--ink);
 }
 
 .note-cell {
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -348,7 +350,7 @@ const historyTo = (p) => {
 .btn-quiet.sm {
   padding: 4px 12px;
   border: 1px solid var(--line);
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--danger);
   white-space: nowrap;
 }

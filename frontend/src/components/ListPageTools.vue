@@ -83,7 +83,7 @@ const emit = defineEmits(['primary', 'sort-key-change', 'sort-direction-change']
   min-width: 0;
   border: 0;
   background: transparent;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .filter input:focus {
@@ -94,7 +94,7 @@ const emit = defineEmits(['primary', 'sort-key-change', 'sort-direction-change']
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 

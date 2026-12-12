@@ -7,7 +7,6 @@ import illustration from '@/assets/login-illustration.webp'
 
 <template>
   <div class="blobs" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
-
   <main class="auth-page">
     <div class="frame">
       <section class="brand">
@@ -23,7 +22,7 @@ import illustration from '@/assets/login-illustration.webp'
       <div class="panel">
         <section class="intro" aria-label="系統介紹">
           <div class="logo" aria-hidden="true">
-            <span class="logo-mark mono">TR</span>
+            <img class="logo-mark" src="@/assets/logo-mark.webp" alt="" />
             <span>THERMAL<em>ROLL</em></span>
           </div>
           <p class="headline">智慧營運系統</p>
@@ -102,16 +101,13 @@ import illustration from '@/assets/login-illustration.webp'
   margin-left: 6px;
 }
 
+/* 系統圖示（透明底深藍 TR，同左側選單） */
 .logo-mark {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--r-sm);
-  background: var(--accent-strong);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
+  display: block;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin: -5px 0;
 }
 
 .headline {
@@ -123,7 +119,7 @@ import illustration from '@/assets/login-illustration.webp'
 
 .lead {
   margin-top: 6px;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.7;
   color: var(--ink-2);
 }
@@ -142,7 +138,7 @@ import illustration from '@/assets/login-illustration.webp'
   position: relative;
   z-index: 1;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
   padding-bottom: 16px;
 }

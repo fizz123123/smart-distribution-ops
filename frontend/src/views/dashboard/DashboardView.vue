@@ -72,6 +72,8 @@ const period = computed(
 // 內容少的分頁籤：寬螢幕時把卡片拉長到和側邊選單的底部切齊
 const STRETCHED_TABS = ['customer-contribution', 'item-contribution', 'backlog']
 const isStretched = computed(() => STRETCHED_TABS.includes(activeTab.value))
+// 營運總覽：寬螢幕時整頁固定在畫面高度，下面的圖表吃掉剩下的高度，頁面不用捲動
+const isOverview = computed(() => activeTab.value === 'overview')
 const asOf = computed(
   () => currentState.value.data?.asOf ?? resources.overview.data?.asOf ?? todayDate(),
 )
@@ -92,7 +94,10 @@ const shortcuts = periodShortcuts(todayDate())
 const chartId = ref('trend')
 function ensureCurrent() {
   if (current.value?.resource) load(current.value.resource)
-  if (activeTab.value === 'overview') load(CHARTS.find((c) => c.id === chartId.value).resource)
+  if (activeTab.value === 'overview') {
+    load(CHARTS.find((c) => c.id === chartId.value).resource)
+    load('sales') // 未出貨卡的長條、缺料影響卡的圓環要用各供應狀態的金額
+  }
 }
 
 // 來源單據抽屜、檢視抽屜
@@ -158,7 +163,7 @@ const HELP_ITEMS = [
 </script>
 
 <template>
-  <div class="page static" :class="{ fill: isSummary, stretch: isStretched }">
+  <div class="page static" :class="{ fill: isSummary, stretch: isStretched, fit: isOverview }">
     <header class="page-head">
       <div>
         <h1>營運分析</h1>
@@ -229,6 +234,8 @@ const HELP_ITEMS = [
       <div v-if="activeTab === 'overview'" class="overview">
         <OverviewCards
           :cards="resources.overview.data.cards"
+          :pending="resources.overview.data.pending"
+          :supply-statuses="resources.sales.data?.backlog.bySupplyStatus ?? null"
           :tabs="tabIds"
           @navigate="selectTab"
         />
@@ -236,6 +243,7 @@ const HELP_ITEMS = [
           v-model:chart-id="chartId"
           :data="resources.overview.data"
           :resources="resources"
+          fill
           @navigate="selectTab"
           @retry="load($event, true)"
         />
@@ -313,25 +321,48 @@ const HELP_ITEMS = [
   }
 }
 
+@media (min-width: 1101px) {
+  .page.fit {
+    height: calc(100vh - 28px);
+    min-height: 966px; /* 圖表最矮 180px 時的頁面高度；畫面更矮時不再壓縮，改成整頁捲動 */
+  }
+
+  .page.fit > .page-head,
+  .page.fit > .nav-card {
+    flex: none;
+  }
+
+  .page.fit > .overview {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .page.fit .overview > .featured {
+    flex: 1;
+    min-height: 0;
+  }
+}
+
 .page-head {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-end; /* 標題和詳情頁的標題（客戶名稱、單號）同一個高度 */
   justify-content: space-between;
   gap: 16px;
-  min-height: var(--bar-h);
-  padding: 4px var(--tools-w) 0 4px;
+  min-height: calc(var(--bar-h) + var(--title-space)); /* 上面留和詳情頁「頁面位置」一樣的高度 */
+  margin-bottom: var(--head-gap);
+  padding: 0 var(--tools-w) 0 4px;
 }
 
 .page-head h1 {
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   letter-spacing: 0.5px;
   color: var(--accent-strong);
 }
 
 .desc {
   margin-top: 4px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink-2);
 }
 
@@ -358,7 +389,7 @@ const HELP_ITEMS = [
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -369,7 +400,7 @@ const HELP_ITEMS = [
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 20px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink-2);
 }
 
@@ -413,14 +444,14 @@ const HELP_ITEMS = [
 }
 
 .help-list dt {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
 }
 
 .help-list dd {
   margin: 2px 0 0;
-  font-size: 13.5px;
+  font-size: 14.5px;
   line-height: 1.7;
   color: var(--ink-2);
 }

@@ -34,7 +34,7 @@ const filled = computed(() => {
 <style scoped>
 .text {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--ink-2);
   white-space: nowrap;
 }

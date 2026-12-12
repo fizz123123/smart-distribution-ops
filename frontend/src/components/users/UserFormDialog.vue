@@ -141,7 +141,7 @@ defineExpose({ openCreate, openEdit })
 .help {
   width: 100%;
   margin-top: 4px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -149,7 +149,7 @@ defineExpose({ openCreate, openEdit })
   padding: 10px 12px;
   border-radius: var(--r-md);
   background: rgba(105, 176, 172, 0.14);
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-2);
 }
 
@@ -159,7 +159,7 @@ defineExpose({ openCreate, openEdit })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 </style>

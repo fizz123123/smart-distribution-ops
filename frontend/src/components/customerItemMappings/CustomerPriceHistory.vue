@@ -106,7 +106,7 @@ const expanded = ref(true)
 
 .history-toggle > .el-icon {
   flex: none;
-  font-size: 16px;
+  font-size: 16.5px;
 }
 
 .history-toggle > .el-icon:first-child {
@@ -143,7 +143,7 @@ h3 {
 }
 
 .table {
-  min-width: 1150px;
+  min-width: 1100px;
 }
 
 .table th {
@@ -172,7 +172,7 @@ h3 {
 
 .footnote {
   margin: 8px 0 0;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 

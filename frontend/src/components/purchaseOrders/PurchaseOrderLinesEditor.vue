@@ -143,7 +143,7 @@ const usesHistory = (row) =>
 /* 明細欄位標題：字級與粗細同表格標題列 */
 .row.head {
   margin-bottom: 4px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink-2);
 }
@@ -155,26 +155,26 @@ const usesHistory = (row) =>
 
 .fixed {
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--ink);
 }
 
 .sub {
   margin-left: 6px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
 .row-hint {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   text-align: right;
   color: var(--ink-3);
 }
 
 .row-error {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   text-align: right;
   color: var(--danger);
 }
@@ -205,7 +205,7 @@ const usesHistory = (row) =>
   padding: 0;
   border: 0;
   background: none;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--accent);
   cursor: pointer;

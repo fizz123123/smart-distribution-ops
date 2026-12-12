@@ -410,15 +410,15 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   padding: 0 var(--tools-w) 0 4px;
 }
 
-/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
+/* 頁面位置：和右上角的重新整理、通知同一個高度；下面緊接標題，卡片和清單頁的卡片同高 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: 36px;
   padding-top: 12px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink-3);
 }
 
@@ -437,9 +437,8 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 8px;
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   color: var(--accent-strong);
 }
 
@@ -448,19 +447,11 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   position: relative;
 }
 
-.title-row {
-  margin-top: 8px;
-}
-
-.page-head .title-row h1 {
-  margin-top: 0;
-}
-
 .title-row .btn {
   position: absolute;
   right: 0;
   bottom: 0;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -478,7 +469,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -489,7 +480,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 .closure {
   margin-top: 4px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--ink-2);
 }
 
@@ -505,7 +496,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .section-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -576,7 +567,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   border: 2px solid var(--line);
   border-radius: 50%;
   background: var(--card);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--ink-3);
 }
@@ -603,7 +594,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .step-name {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -621,7 +612,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .step-time {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -637,7 +628,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 .sheet {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .sheet th,
@@ -687,13 +678,13 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 .head-note {
   margin: 16px 0 6px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
 .sub {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--ink-3);
 }

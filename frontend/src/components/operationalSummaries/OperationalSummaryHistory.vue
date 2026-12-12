@@ -101,8 +101,8 @@ const emit = defineEmits(['select', 'new', 'more', 'reload', 'close'])
   padding: 0 5px;
   border-radius: 4px;
   background: var(--accent-soft);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   text-align: center;
   color: var(--accent-strong);
 }
@@ -123,7 +123,7 @@ const emit = defineEmits(['select', 'new', 'more', 'reload', 'close'])
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   background: #fff;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--accent-strong);
 }
@@ -174,7 +174,7 @@ const emit = defineEmits(['select', 'new', 'more', 'reload', 'close'])
 }
 
 .item-top {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
   color: var(--accent-strong);
@@ -193,20 +193,20 @@ const emit = defineEmits(['select', 'new', 'more', 'reload', 'close'])
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.6;
   color: var(--ink-2);
 }
 
 .item-by {
   min-width: 0;
-  font-size: 12.5px;
+  font-size: 12.5px; /* 比其他小字小一點，人名、日期與時間才放得進同一行 */
   color: var(--ink-3);
 }
 
 .state {
   padding: 8px;
-  font-size: 14.5px;
+  font-size: 15.5px;
   line-height: 1.7;
   color: var(--ink-3);
 }
@@ -222,7 +222,7 @@ const emit = defineEmits(['select', 'new', 'more', 'reload', 'close'])
   padding: 8px;
   border: 0;
   background: none;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--accent);
 }
 

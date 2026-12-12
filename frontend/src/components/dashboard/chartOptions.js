@@ -23,15 +23,15 @@ function base(c) {
   return {
     animationDuration: 400,
     color: [c.main, c.second, c.muted, c.danger],
-    textStyle: { fontFamily: token('--font-sans'), fontSize: 13, color: c.text },
-    tooltip: { trigger: 'axis', confine: true, textStyle: { fontSize: 13 } },
+    textStyle: { fontFamily: token('--font-sans'), fontSize: 14, color: c.text },
+    tooltip: { trigger: 'axis', confine: true, textStyle: { fontSize: 14 } },
     grid: { left: 12, right: 20, top: 46, bottom: 16, containLabel: true },
     legend: {
       top: 0,
       right: 8,
       itemWidth: 12,
       itemHeight: 8,
-      textStyle: { color: c.text, fontSize: 13 },
+      textStyle: { color: c.text, fontSize: 14 },
     },
   }
 }
@@ -39,14 +39,15 @@ function base(c) {
 const axisOf = (c) => ({
   axisLine: { show: false },
   axisTick: { show: false },
-  axisLabel: { color: c.text, fontSize: 13, hideOverlap: true },
+  axisLabel: { color: c.text, fontSize: 14, hideOverlap: true },
   splitLine: { lineStyle: { color: c.grid } },
 })
 
-// 金額軸：一萬以上用「萬」當單位，刻度比較短
+// 金額軸：一萬以上用「萬」當單位，刻度比較短；刻度最多約 4 格，圖表矮的時候字不會擠在一起
 const moneyAxis = (c) => ({
   ...axisOf(c),
   type: 'value',
+  splitNumber: 4,
   axisLabel: {
     ...axisOf(c).axisLabel,
     formatter: (v) => (Math.abs(v) >= 10000 ? `${formatNumber(v / 10000, 1)} 萬` : formatNumber(v)),

@@ -53,7 +53,9 @@ html:root {
   --el-border-radius-small: var(--r-sm);
   --el-border-radius-round: 999px;
   --el-font-family: var(--font-sans);
-  --el-font-size-base: 14px;
+  --el-font-size-base: 15px;
+  --el-font-size-small: 14px;
+  --el-font-size-extra-small: 13px;
   --el-box-shadow-light: var(--shadow-card);
   --el-box-shadow: var(--shadow-pop);
 

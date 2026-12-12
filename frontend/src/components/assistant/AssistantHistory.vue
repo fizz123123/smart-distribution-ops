@@ -109,8 +109,8 @@ const groups = computed(() => {
   padding: 0 5px;
   border-radius: 4px;
   background: var(--accent-soft);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
   text-align: center;
   color: var(--accent-strong);
 }
@@ -130,7 +130,7 @@ const groups = computed(() => {
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   background: #fff;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--accent-strong);
 }
@@ -158,7 +158,7 @@ const groups = computed(() => {
 .group-label {
   margin: 10px 0 4px;
   padding: 0 8px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -193,19 +193,19 @@ const groups = computed(() => {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow-wrap: anywhere;
-  font-size: 14.5px;
+  font-size: 15.5px;
   font-weight: 600;
   line-height: 1.55;
 }
 
 .item time {
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
 .state {
   padding: 8px;
-  font-size: 14.5px;
+  font-size: 15.5px;
   line-height: 1.7;
   color: var(--ink-3);
 }
@@ -221,7 +221,7 @@ const groups = computed(() => {
   padding: 8px;
   border: 0;
   background: none;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--accent);
 }
 

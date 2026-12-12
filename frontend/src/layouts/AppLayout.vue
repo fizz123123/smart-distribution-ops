@@ -12,7 +12,6 @@ const { isCollapsed } = useSidebar()
   <div class="blobs" aria-hidden="true">
     <i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i>
   </div>
-
   <a class="skip" href="#main">跳至主要內容</a>
 
   <!-- 兩區版面：左側（Logo＋選單＋狀態），右側（工作區）。
@@ -146,9 +145,9 @@ const { isCollapsed } = useSidebar()
     z-index: -1;
     top: -14px;
     right: 155px;
-    width: min(752px, calc(100% - 155px - 220px));
-    height: 88px;
-    background: url('@/assets/page-decoration.webp') no-repeat right top / 752px auto;
+    width: min(819px, calc(100% - 155px - 220px));
+    height: 96px;
+    background: url('@/assets/page-decoration.webp') no-repeat right top / 819px auto;
     mask-image: linear-gradient(to right, transparent, #000 25%);
     pointer-events: none;
   }

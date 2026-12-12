@@ -226,7 +226,7 @@ const columns = computed(() => {
 
 .drawer-lead {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--ink-3);
 }

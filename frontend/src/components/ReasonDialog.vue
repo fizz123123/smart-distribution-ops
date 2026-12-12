@@ -81,7 +81,7 @@ function confirm() {
 <style scoped>
 .desc {
   margin-bottom: 14px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--ink-2);
 }
@@ -92,7 +92,7 @@ function confirm() {
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 

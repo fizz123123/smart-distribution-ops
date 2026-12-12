@@ -300,7 +300,7 @@ defineExpose({ open: openDialog })
 
 .lead {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -318,13 +318,13 @@ defineExpose({ open: openDialog })
 }
 
 .facts dt {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
 .facts dd {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -338,12 +338,12 @@ defineExpose({ open: openDialog })
   border-radius: var(--r-md);
 }
 
-/* 欄位標題（實收、合格、損壞…）：字級與粗細同清單頁的標題列，預設的 10.5px 太小 */
+/* 欄位標題（實收、合格、損壞…）：字級與粗細同清單頁的標題列 */
 .entry thead th,
 .review thead th {
   padding-block: 10px;
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--ink-2);
@@ -382,7 +382,7 @@ defineExpose({ open: openDialog })
 }
 
 .unit {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -392,7 +392,7 @@ defineExpose({ open: openDialog })
 
 .sub {
   margin-left: 8px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -412,7 +412,7 @@ defineExpose({ open: openDialog })
 
 .row-error {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--danger);
 }
@@ -422,7 +422,7 @@ defineExpose({ open: openDialog })
   align-items: flex-start;
   gap: 6px;
   margin-bottom: 10px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   line-height: 1.5;
   text-align: left;
 }
@@ -442,7 +442,7 @@ defineExpose({ open: openDialog })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 </style>

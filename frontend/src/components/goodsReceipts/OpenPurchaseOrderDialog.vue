@@ -180,7 +180,7 @@ defineExpose({ open: openDialog })
 }
 
 .title .code {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -199,7 +199,7 @@ defineExpose({ open: openDialog })
 }
 
 .pairs dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -209,7 +209,7 @@ defineExpose({ open: openDialog })
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -236,7 +236,7 @@ defineExpose({ open: openDialog })
 
 .sub {
   margin-left: 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -252,7 +252,7 @@ defineExpose({ open: openDialog })
 
 .sub-title {
   margin: 18px 0 8px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -264,7 +264,7 @@ defineExpose({ open: openDialog })
 }
 
 .load-error {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--danger);
 }
 </style>

@@ -272,7 +272,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   background: #fff;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--accent-strong);
 }
 
@@ -290,7 +290,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
   flex: none;
   padding: 8px 22px;
   background: var(--danger-soft);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--danger);
 }
 
@@ -316,7 +316,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
 }
 
 .state {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.7;
   color: var(--ink-3);
 }
@@ -341,7 +341,7 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink-2);
 }
 
@@ -352,12 +352,12 @@ onBeforeUnmount(() => media.removeEventListener('change', onMediaChange))
 }
 
 .new-period .mono {
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink);
 }
 
 .new-hint {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink-3);
 }
 

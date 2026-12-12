@@ -4,7 +4,7 @@ import { useCountUp } from '@/composables/useCountUp'
 import { formatNumber } from '@/utils/analyticsFormat'
 
 // 分析分頁籤上方的數字卡：標題、大數字、較前期的變化（有給 metric 時）或說明（slot），最下面一行小字。
-// tone：數字的顏色，negative 紅、warning 橘，不給就是一般。
+// tone：數字的顏色，positive 綠、negative 紅、warning 橘，不給就是一般。
 const props = defineProps({
   title: { type: String, required: true },
   value: { type: [Number, String], default: null },
@@ -45,7 +45,7 @@ const countedValue = useCountUp(() => (props.animate ? props.value : null))
 }
 
 h3 {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink-2);
 }
@@ -53,13 +53,17 @@ h3 {
 .value {
   font-size: 24px;
   font-weight: 700;
+}
+
+/* 沒有指定 tone 才用一般的字色，有指定時用 analytics.css 的 ana- 顏色 */
+.value:not(.ana-positive, .ana-negative, .ana-warning) {
   color: var(--ink);
 }
 
 .unit {
   margin-left: 4px;
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -69,13 +73,13 @@ h3 {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .metric-foot {
   margin-top: auto;
   padding-top: 4px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.5;
   color: var(--ink-3);
 }

@@ -92,7 +92,7 @@ const { credentials, rules, isSubmitting, loginError, canSubmit, submitLogin } =
 
 .login-card > .sub {
   margin: 4px 0 24px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .error {
@@ -104,7 +104,7 @@ const { credentials, rules, isSubmitting, loginError, canSubmit, submitLogin } =
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .submit {
@@ -116,7 +116,7 @@ const { credentials, rules, isSubmitting, loginError, canSubmit, submitLogin } =
   margin-top: 20px;
   padding-top: 16px;
   border-top: 1px solid var(--line-soft);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
   text-align: center;
 }

@@ -176,7 +176,7 @@ defineExpose({ open: openDialog })
 
 .code {
   margin-left: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -189,7 +189,7 @@ defineExpose({ open: openDialog })
   padding: 12px 14px;
   border-radius: var(--r-lg);
   background: var(--subtle);
-  font-size: 13.5px;
+  font-size: 14.5px;
 }
 
 .facts > div {
@@ -224,7 +224,7 @@ defineExpose({ open: openDialog })
 }
 
 .label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -249,7 +249,7 @@ defineExpose({ open: openDialog })
 
 .field-error {
   max-width: 220px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--danger);
 }
@@ -260,6 +260,6 @@ defineExpose({ open: openDialog })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
 }
 </style>

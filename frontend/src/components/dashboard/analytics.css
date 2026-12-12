@@ -21,7 +21,7 @@
 .ana-sub {
   display: block;
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -49,7 +49,7 @@
   border: 0;
   border-radius: var(--r-xs);
   background: none;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   white-space: nowrap;
   color: var(--accent);
@@ -62,7 +62,7 @@
 /* 圖表、表格下面的說明 */
 .ana-footnote {
   margin-top: 8px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.6;
   color: var(--ink-3);
 }
@@ -78,7 +78,7 @@
 }
 
 .ana-section-heading :is(h2, h3) {
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -114,14 +114,14 @@
 }
 
 .ana-facts dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
 .ana-facts dd {
   margin: 2px 0 0;
   font-family: var(--font-mono);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -129,7 +129,7 @@
 .ana-facts dd small {
   margin-left: 4px;
   font-family: var(--font-sans);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -140,7 +140,7 @@
 
 .ana-following-section > h3 {
   margin-bottom: 10px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--ink);
 }

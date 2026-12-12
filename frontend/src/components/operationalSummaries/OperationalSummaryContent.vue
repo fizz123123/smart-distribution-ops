@@ -142,7 +142,7 @@ const sourceText = (source) => [source.code, source.name].filter(Boolean).join('
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 16px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -159,7 +159,7 @@ const sourceText = (source) => [source.code, source.name].filter(Boolean).join('
   justify-content: center;
   gap: 12px;
   min-height: 320px;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .generating .spin {
@@ -193,13 +193,13 @@ const sourceText = (source) => [source.code, source.name].filter(Boolean).join('
 
 .executive h3 {
   margin-bottom: 4px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--accent-strong);
 }
 
 .executive p {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.8;
   color: var(--ink);
 }
@@ -210,7 +210,7 @@ const sourceText = (source) => [source.code, source.name].filter(Boolean).join('
 
 .group > h3 {
   margin-bottom: 4px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -229,25 +229,25 @@ const sourceText = (source) => [source.code, source.name].filter(Boolean).join('
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 10px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink);
 }
 
 .owner {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
 .description {
   margin-top: 4px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   line-height: 1.7;
   color: var(--ink-2);
 }
 
 .evidence {
   margin-top: 4px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.6;
   color: var(--ink-3);
 }
@@ -263,7 +263,7 @@ const sourceText = (source) => [source.code, source.name].filter(Boolean).join('
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--accent-soft);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--accent);
   text-decoration: none;
@@ -281,7 +281,7 @@ const sourceText = (source) => [source.code, source.name].filter(Boolean).join('
 .limitations {
   margin: 0;
   padding-left: 18px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.7;
   color: var(--ink-3);
 }

@@ -47,7 +47,7 @@ const description = computed(() => chartDescription(props.option, props.label, p
   height: 100%;
   border-radius: var(--r-md);
   background: var(--subtle);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 </style>

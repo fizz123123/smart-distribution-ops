@@ -362,14 +362,14 @@ defineExpose({ open: openDialog })
 
 .code {
   margin-left: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
 
 .lead {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -379,14 +379,14 @@ defineExpose({ open: openDialog })
 }
 
 .field-label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
 }
 
 .help {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--ink-3);
 }
@@ -397,7 +397,7 @@ defineExpose({ open: openDialog })
   padding: 0 8px;
   border-radius: var(--r-xs);
   background: var(--accent-soft);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--accent-strong);
 }
@@ -412,7 +412,7 @@ defineExpose({ open: openDialog })
 
 .sub {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -440,7 +440,7 @@ defineExpose({ open: openDialog })
   margin: 6px 0 0 24px;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -456,7 +456,7 @@ defineExpose({ open: openDialog })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 </style>

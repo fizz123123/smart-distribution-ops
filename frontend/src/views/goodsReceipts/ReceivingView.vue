@@ -13,7 +13,7 @@ import { notify } from '@/utils/notify'
 
 // 待收貨（WH-01）：GET /goods-receipts/open-purchase-orders，只做收貨；已過帳的紀錄在「收貨單」頁。
 // 後端沒有搜尋與篩選，可以依預計到貨日或 PO 編號排序。
-// 點 PO 編號看待收明細；倉管按［驗收入庫］一次收一張採購單，過帳後重新載入。
+// 點 PO 編號看待收明細；倉管按操作欄的［驗收入庫］圖示一次收一張採購單，過帳後重新載入。
 const authStore = useAuthStore()
 
 const listPage = ref(null)
@@ -24,8 +24,10 @@ const { data: units } = useAsync(fetchUnits)
 
 const config = {
   ...openPurchaseOrdersList,
-  rowAction: authStore.hasPermission('GOODS_RECEIPT_POST') ? '驗收入庫' : null,
-  rowActionPrimary: true,
+  directActions: true,
+  rowMenu: authStore.hasPermission('GOODS_RECEIPT_POST')
+    ? () => [{ key: 'receive', label: '驗收入庫', icon: 'inspect' }]
+    : null,
 }
 
 async function loadOpenPurchaseOrders({ page, size, sort }) {
@@ -49,7 +51,7 @@ function handlePosted(receipt, po) {
     :config="config"
     :load="loadOpenPurchaseOrders"
     @open-row="detailDialog.open($event)"
-    @row-action="formDialog.open($event)"
+    @menu-select="(key, row) => formDialog.open(row)"
   />
   <OpenPurchaseOrderDialog
     ref="detailDialog"

@@ -38,14 +38,13 @@ export const deliveryOrdersList = {
   ],
   defaultSort: { key: 'plannedText', direction: 'asc' }, // 最急的排最前面
   columns: [
-    { key: 'doNumber', label: 'DO 編號', type: 'doc', width: '160px' },
-    { key: 'soNumber', label: 'SO 編號', type: 'mono', width: '150px' },
-    // 除了兩個編號，其他欄平均分配剩下的寬度，客戶稍寬一點，避免某一欄特別空
-    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '24%' },
-    { key: 'plannedText', label: '預計出貨日', type: 'mono' },
-    { key: 'actualText', label: '實際出貨日', type: 'mono' },
-    { key: 'creatorText', label: '通知人', type: 'text' },
-    { key: 'status', label: '狀態', type: 'status', width: '110px' },
+    { key: 'doNumber', label: 'DO 編號', type: 'doc', width: '156px' },
+    { key: 'soNumber', label: 'SO 編號', type: 'mono', width: '126px' },
+    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '230px' },
+    { key: 'plannedText', label: '預計出貨日', type: 'mono', width: '130px' },
+    { key: 'actualText', label: '實際出貨日', type: 'mono', width: '130px' },
+    { key: 'creatorText', label: '通知人', type: 'text', width: '110px' },
+    { key: 'status', label: '狀態', type: 'status', width: '100px' },
   ],
   rowLink: (row) => ({ name: 'deliveryOrderDetail', params: { id: row.id } }),
 }

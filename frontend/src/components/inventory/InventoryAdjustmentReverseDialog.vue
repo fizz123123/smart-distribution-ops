@@ -150,13 +150,13 @@ defineExpose({ open })
 
 .sub {
   margin-left: 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
 .note {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 </style>

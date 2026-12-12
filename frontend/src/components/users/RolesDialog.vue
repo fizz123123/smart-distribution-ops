@@ -79,13 +79,13 @@ function confirm() {
 <style scoped>
 .desc {
   margin-bottom: 12px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
 .field-error {
   margin: 6px 0 10px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--danger);
 }
 
@@ -94,7 +94,7 @@ function confirm() {
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 </style>

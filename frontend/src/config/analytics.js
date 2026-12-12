@@ -22,11 +22,11 @@ export function formatChangeRate(rate) {
 }
 
 // 變化額加上正負號：「+141,700.00」
-export function formatSignedMoney(value) {
+export function formatSignedMoney(value, fractionDigits = 2) {
   if (value === null || value === undefined) {
     return formatMoney(value)
   }
-  return `${Number(value) > 0 ? '+' : ''}${formatMoney(value)}`
+  return `${Number(value) > 0 ? '+' : ''}${formatMoney(value, fractionDigits)}`
 }
 
 // 比較的方向，決定顏色與箭頭：up、down、flat

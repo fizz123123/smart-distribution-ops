@@ -32,6 +32,8 @@ export const receivablesList = {
   modern: true,
   keepPaginationVisible: true,
   minTableWidth: '1120px',
+  // 這頁欄位最多：螢幕窄時右邊少留一點，才不會左右捲動；1700px 以上狀態和其他清單對齊
+  actionsSpace: 'clamp(40px, 40px + (100vw - 1440px) * 0.23, 100px)',
   tabs: [
     { label: '全部' },
     // 逾期、即將到期不是應收狀態，筆數顏色直接給，同清單警示欄的顏色
@@ -50,22 +52,29 @@ export const receivablesList = {
   ],
   defaultSort: { key: 'dueText', direction: 'asc' }, // 最該收的排最前面
   columns: [
-    { key: 'receivableNumber', label: '應收編號', type: 'doc', sub: 'invoiceText', width: '150px' },
-    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '20%' },
-    { key: 'doNumber', label: 'DO 編號', type: 'mono', sub: 'soText', width: '150px' },
-    { key: 'shipText', label: '出貨日', type: 'mono', align: 'right', width: '112px' },
+    { key: 'receivableNumber', label: '應收編號', type: 'doc', sub: 'invoiceText', width: '156px' },
+    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '186px' },
+    {
+      key: 'doNumber',
+      label: 'DO 編號',
+      type: 'mono',
+      sub: 'soText',
+      width: 'calc(112px + clamp(0px, (100vw - 1440px) * 0.09, 24px))',
+      grow: false,
+    },
+    { key: 'shipText', label: '出貨日', type: 'mono', align: 'right', width: '116px' },
     {
       key: 'dueText',
       label: '收款期限',
       type: 'mono',
       align: 'right',
-      width: '112px',
+      width: '116px',
       tone: (row) => DUE_TONES[row.dueStatus],
     },
-    { key: 'totalAmount', label: '含稅金額', type: 'money', width: '120px' },
-    { key: 'balance', label: '未收餘額', type: 'money', width: '120px' },
-    { key: 'flags', label: '警示', type: 'flags' },
-    { key: 'status', label: '狀態', type: 'status', width: '110px' },
+    { key: 'totalAmount', label: '含稅金額', type: 'money', width: '122px' },
+    { key: 'balance', label: '未收餘額', type: 'money', width: '122px', grow: false },
+    { key: 'flags', label: '警示', type: 'flags', width: '96px' },
+    { key: 'status', label: '狀態', type: 'status', width: '96px' },
   ],
   rowLink: (row) => ({ name: 'receivableDetail', params: { id: row.id } }),
 }

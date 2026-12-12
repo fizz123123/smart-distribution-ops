@@ -236,7 +236,7 @@ defineExpose({ open: openDialog })
 
 .code {
   margin-left: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -249,7 +249,7 @@ defineExpose({ open: openDialog })
   padding: 10px 14px;
   border-radius: var(--r-lg);
   background: rgba(105, 176, 172, 0.14);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -273,7 +273,7 @@ defineExpose({ open: openDialog })
 
 .base-qty {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -293,7 +293,7 @@ defineExpose({ open: openDialog })
 
 .unit {
   min-width: 24px;
-  font-size: 13px;
+  font-size: 14px;
   text-align: left;
   color: var(--ink-2);
 }
@@ -304,13 +304,13 @@ defineExpose({ open: openDialog })
 
 .hint {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
 .field-error {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--danger);
 }
 
@@ -324,6 +324,6 @@ defineExpose({ open: openDialog })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
 }
 </style>

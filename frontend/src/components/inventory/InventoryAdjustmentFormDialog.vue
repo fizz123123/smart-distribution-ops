@@ -394,7 +394,7 @@ defineExpose({ open: openDialog })
 
 .lead {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -408,7 +408,7 @@ defineExpose({ open: openDialog })
   align-items: flex-start;
   width: 100%;
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--accent-strong);
 }
@@ -435,7 +435,7 @@ defineExpose({ open: openDialog })
 
 .row.head {
   margin-bottom: 4px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
   color: var(--ink-3);
 }
@@ -449,20 +449,20 @@ defineExpose({ open: openDialog })
 }
 
 .unit {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
 .row-hint {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--ink-3);
 }
 
 .row-error {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--danger);
 }
@@ -474,7 +474,7 @@ defineExpose({ open: openDialog })
 
 .fixed-item {
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--ink);
 }
 
@@ -491,7 +491,7 @@ defineExpose({ open: openDialog })
 .load-error {
   width: 100%;
   margin: 0 0 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--danger);
 }
 
@@ -522,7 +522,7 @@ defineExpose({ open: openDialog })
   padding: 0;
   border: 0;
   background: none;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--accent);
   cursor: pointer;
@@ -544,7 +544,7 @@ defineExpose({ open: openDialog })
   align-items: flex-start;
   gap: 6px;
   margin-bottom: 10px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   line-height: 1.5;
   text-align: left;
 }
@@ -563,13 +563,13 @@ defineExpose({ open: openDialog })
 }
 
 .facts dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
 .facts dd {
   margin: 2px 0 0;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink);
 }
 
@@ -596,7 +596,7 @@ defineExpose({ open: openDialog })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 

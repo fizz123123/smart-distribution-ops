@@ -33,14 +33,14 @@ export const suppliersList = {
     { label: '已退回', status: 'RETURNED' },
   ],
   columns: [
-    { key: 'supplierCode', label: '供應商編號', type: 'doc', width: '160px' },
-    // 聯絡人、電話各自一欄（後端清單就有），短的欄位固定寬度，名稱和 Email 分配剩下的空間
-    { key: 'name', label: '名稱', type: 'text', width: '24%' },
-    { key: 'taxIdText', label: '統一編號', type: 'mono', width: '120px' },
-    { key: 'contactText', label: '聯絡人', type: 'text', width: '120px' },
-    { key: 'phoneText', label: '電話', type: 'mono', width: '150px' },
-    { key: 'emailText', label: 'Email', type: 'mono' },
-    { key: 'status', label: '狀態', type: 'status', width: '110px' },
+    { key: 'supplierCode', label: '供應商編號', type: 'doc', width: '156px' },
+    // 聯絡人、電話各自一欄（後端清單就有）
+    { key: 'name', label: '名稱', type: 'text', width: '230px' },
+    { key: 'taxIdText', label: '統一編號', type: 'mono', width: '112px' },
+    { key: 'contactText', label: '聯絡人', type: 'text', width: '90px' },
+    { key: 'phoneText', label: '電話', type: 'mono', width: '148px' },
+    { key: 'emailText', label: 'Email', type: 'mono', width: '190px' },
+    { key: 'status', label: '狀態', type: 'status', width: '100px' },
   ],
   rowLink: (row) => ({ name: 'supplierDetail', params: { id: row.id } }),
 }

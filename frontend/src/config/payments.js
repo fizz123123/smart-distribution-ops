@@ -45,12 +45,12 @@ export const paymentsList = {
   ],
   defaultSort: { key: 'receivedText', direction: 'desc' },
   columns: [
-    { key: 'paymentNumber', label: '收款編號', type: 'doc', sub: 'referenceText', width: '180px' },
-    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '26%' },
-    { key: 'receivedText', label: '收款日', type: 'mono', align: 'right', width: '130px' },
-    { key: 'methodText', label: '收款方式', type: 'text', align: 'right' },
-    { key: 'amount', label: '金額', type: 'money', width: '150px' },
-    { key: 'status', label: '狀態', type: 'status', width: '110px' },
+    { key: 'paymentNumber', label: '收款編號', type: 'doc', sub: 'referenceText', width: '156px' },
+    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '250px' },
+    { key: 'receivedText', label: '收款日', type: 'mono', align: 'right', width: '126px' },
+    { key: 'methodText', label: '收款方式', type: 'text', align: 'right', width: '104px' },
+    { key: 'amount', label: '金額', type: 'money', width: '136px' },
+    { key: 'status', label: '狀態', type: 'status', width: '100px' },
   ],
   rowLink: (row) => ({ name: 'paymentDetail', params: { id: row.id } }),
 }
