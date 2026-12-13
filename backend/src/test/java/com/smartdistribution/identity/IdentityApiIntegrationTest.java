@@ -27,6 +27,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -457,6 +458,72 @@ class IdentityApiIntegrationTest {
                 .andExpect(jsonPath("$.roles[0].roleCode").value("SALES"))
                 .andExpect(jsonPath("$.permissionGrants").isEmpty())
                 .andExpect(jsonPath("$.version").value(updatedUser.version()));
+    }
+
+    @Test
+    void replacingRolesOnlyChangesTheDifference() throws Exception {
+        String accessToken = login(ADMIN_EMAIL, ADMIN_PASSWORD);
+        UserVersion user = createUser(accessToken, testEmail("role-diff"), "整合測試角色異動");
+        user = replaceRoles(accessToken, user, "SALES", TEST_REASON_PREFIX + "role-diff-1");
+
+        //保留 SALES、加上 PURCHASING
+        MvcResult both = mockMvc.perform(put("/api/v1/users/{userId}/roles", user.id())
+                        .header("Authorization", bearer(accessToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "roleCodes": ["SALES", "PURCHASING"],
+                                  "reason": "IT-role-diff-2",
+                                  "version": %d
+                                }
+                                """.formatted(user.version())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles[*].roleCode", containsInAnyOrder("SALES", "PURCHASING")))
+                .andReturn();
+
+        //拿掉 SALES，只留 PURCHASING
+        user = replaceRoles(accessToken, readUserVersion(both), "PURCHASING", TEST_REASON_PREFIX + "role-diff-3");
+
+        //不存在的角色
+        mockMvc.perform(put("/api/v1/users/{userId}/roles", user.id())
+                        .header("Authorization", bearer(accessToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(roleRequest("NO_SUCH_ROLE", TEST_REASON_PREFIX + "role-diff-4", user.version())))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ROLE_NOT_FOUND"));
+    }
+
+    @Test
+    void permissionGrantsCanBeClearedButUnknownCodesAreRejected() throws Exception {
+        String accessToken = login(ADMIN_EMAIL, ADMIN_PASSWORD);
+        UserVersion user = createUser(accessToken, testEmail("grant-clear"), "整合測試清除授權");
+        user = replacePermissionGrants(accessToken, user);
+
+        mockMvc.perform(put("/api/v1/users/{userId}/permission-grants", user.id())
+                        .header("Authorization", bearer(accessToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(grantsRequest(List.of("NO_SUCH_PERMISSION"), user.version())))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("PERMISSION_NOT_FOUND"));
+
+        //空清單代表收回全部個別授權
+        mockMvc.perform(put("/api/v1/users/{userId}/permission-grants", user.id())
+                        .header("Authorization", bearer(accessToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(grantsRequest(List.of(), user.version())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.permissionGrants").isEmpty());
+    }
+
+    @Test
+    void pageBeyondTheLastUserIsEmpty() throws Exception {
+        String accessToken = login(ADMIN_EMAIL, ADMIN_PASSWORD);
+
+        mockMvc.perform(get("/api/v1/users")
+                        .header("Authorization", bearer(accessToken))
+                        .param("page", "100000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isEmpty());
     }
 
     private String login(String email, String password) throws Exception {

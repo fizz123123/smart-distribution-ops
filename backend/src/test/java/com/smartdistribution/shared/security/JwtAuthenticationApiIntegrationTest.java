@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * JWT 驗證的例外路徑：不是 Bearer 的標頭、登入後帳號被停用
+ * JWT 驗證的例外路徑：不是 Bearer 的標頭、登入後帳號被停用（token 失效，也不能再登入）
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -96,6 +96,18 @@ class JwtAuthenticationApiIntegrationTest {
 
         mockMvc.perform(get("/api/v1/users/me")
                         .header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("USER_DISABLED"));
+
+        //停用的帳號也不能重新登入；提示是停用，不是待啟用
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "%s",
+                                  "password": "%s"
+                                }
+                                """.formatted(user.getEmail(), PASSWORD)))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("USER_DISABLED"));
     }
