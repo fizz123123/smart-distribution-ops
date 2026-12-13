@@ -250,6 +250,28 @@
                             <goal>report</goal>
                         </goals>
                     </execution>
+                    <!-- 品質關卡：./mvnw verify 時，branch coverage 低於 90% 就讓建置失敗 -->
+                    <execution>
+                        <id>check</id>
+                        <phase>verify</phase>
+                        <goals>
+                            <goal>check</goal>
+                        </goals>
+                        <configuration>
+                            <rules>
+                                <rule>
+                                    <element>BUNDLE</element>
+                                    <limits>
+                                        <limit>
+                                            <counter>BRANCH</counter>
+                                            <value>COVEREDRATIO</value>
+                                            <minimum>0.90</minimum>
+                                        </limit>
+                                    </limits>
+                                </rule>
+                            </rules>
+                        </configuration>
+                    </execution>
                 </executions>
             </plugin>
             <!-- 靜態程式碼檢查：./mvnw pmd:pmd 產生報告；只檢查正式程式碼，不檢查測試，也不讓建置失敗 -->
