@@ -34,6 +34,10 @@
         <!-- 跟著 springdoc 3.2.0 使用的 swagger-core 版本；升級 springdoc 時一起更新 -->
         <swagger-core.version>2.2.55</swagger-core.version>
         <aws-sdk.version>2.60.0</aws-sdk.version>
+        <jacoco.version>0.8.15</jacoco.version>
+        <maven-pmd-plugin.version>3.28.0</maven-pmd-plugin.version>
+        <!-- plugin 內建的 PMD 7.17 讀不了 Java 26 的類別檔；用 JDK 26 執行 Maven 時需要較新的 PMD -->
+        <pmd.version>7.25.0</pmd.version>
         <!-- 平常跑測試時排除會呼叫真 OpenAI 的手動驗收（@Tag("ai-eval")）；要跑時加 -DexcludedGroups= -->
         <excludedGroups>ai-eval</excludedGroups>
     </properties>
@@ -219,6 +223,59 @@
                         </configuration>
                     </execution>
                 </executions>
+            </plugin>
+            <!-- 測試覆蓋率：跑測試時收集，測試結束後產生 target/site/jacoco/index.html -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>${jacoco.version}</version>
+                <configuration>
+                    <!-- 不列入覆蓋率：demo 是建立展示資料的工具，不屬於產品功能；S3 實作需要真的 AWS，部署時手動驗證 -->
+                    <excludes>
+                        <exclude>com/smartdistribution/demo/**</exclude>
+                        <exclude>com/smartdistribution/document/storage/S3DocumentStorage.class</exclude>
+                    </excludes>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>prepare-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>report</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <!-- 靜態程式碼檢查：./mvnw pmd:pmd 產生報告；只檢查正式程式碼，不檢查測試，也不讓建置失敗 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-pmd-plugin</artifactId>
+                <version>${maven-pmd-plugin.version}</version>
+                <configuration>
+                    <rulesets>
+                        <ruleset>/rulesets/java/quickstart.xml</ruleset>
+                    </rulesets>
+                    <targetJdk>${java.version}</targetJdk>
+                    <linkXRef>false</linkXRef>
+                </configuration>
+                <dependencies>
+                    <dependency>
+                        <groupId>net.sourceforge.pmd</groupId>
+                        <artifactId>pmd-core</artifactId>
+                        <version>${pmd.version}</version>
+                    </dependency>
+                    <dependency>
+                        <groupId>net.sourceforge.pmd</groupId>
+                        <artifactId>pmd-java</artifactId>
+                        <version>${pmd.version}</version>
+                    </dependency>
+                </dependencies>
             </plugin>
         </plugins>
     </build>
