@@ -168,10 +168,10 @@ smart-distribution-documents
 - Web Bucket 由 CloudFront OAC 唯讀存取，不開放直接公開讀取。
 - Document Bucket 只允許後端 IAM Instance Profile 存取。
 - MySQL 的 `document_file` 只保存文件類型、來源單據 ID、object key、檔案大小、SHA-256、建立時間及作廢資訊；每次下載都重算雜湊比對（D-061、D-065）。
-- PDF 下載須先通過後端權限檢查，並在應用程式 log 記錄下載連結核發（D-067），再由後端產生 3 分鐘有效的 S3 Presigned URL，以 `302 Redirect` 導向 S3 下載。短效網址不得保存於資料庫或寫入 Log；如需證明使用者確實完成下載，須另行啟用 S3 存取紀錄，不以連結核發紀錄代替。
+- PDF 下載須先通過後端權限檢查，並在應用程式 log 記錄下載（D-067），再由後端從 S3 讀檔、比對雜湊後回傳；不導向 Presigned URL，前端不直接連 S3（D-105）。
 - 作廢的 PDF 仍可下載，原始檔不變，下載檔名加上 `-voided`（D-061）。
 
-**開發環境**：文件透過 `DocumentStorage` 介面保存，目前的實作存在本機目錄（設定 `app.document.local-dir`，預設為後端目錄下的 `storage/documents`，不提交版本控制），object key 與上方 S3 的路徑相同。開發環境的下載 API 直接回傳檔案；部署階段新增 S3 實作並改為 `302` 導向 Presigned URL，前端與 `document_file` 不需要調整。
+**開發環境與部署環境**：文件透過 `DocumentStorage` 介面保存，由設定 `app.document.storage` 選擇實作。開發與測試用 `local`，存在本機目錄（設定 `app.document.local-dir`，預設為後端目錄下的 `storage/documents`，不提交版本控制）；部署環境用 `s3`，bucket 與 region 由環境變數 `APP_DOCUMENT_S3_BUCKET`、`APP_DOCUMENT_S3_REGION` 提供。兩者的 object key 相同，下載 API 的行為也相同（D-105）。
 
 ## 5. 後端模組化單體
 
