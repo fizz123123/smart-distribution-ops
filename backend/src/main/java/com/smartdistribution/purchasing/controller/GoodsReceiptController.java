@@ -5,8 +5,10 @@ import com.smartdistribution.purchasing.dto.response.GoodsReceiptResponse;
 import com.smartdistribution.purchasing.dto.response.GoodsReceiptSummaryResponse;
 import com.smartdistribution.purchasing.dto.response.OpenPurchaseOrderResponse;
 import com.smartdistribution.purchasing.service.GoodsReceiptService;
+import com.smartdistribution.shared.openapi.ApiTags;
 import com.smartdistribution.shared.web.response.PageResponse;
 import com.smartdistribution.shared.web.sort.SortWhitelist;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = ApiTags.GOODS_RECEIPT)
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
 public class GoodsReceiptController {

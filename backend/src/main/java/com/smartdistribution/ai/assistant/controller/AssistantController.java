@@ -5,8 +5,10 @@ import com.smartdistribution.ai.assistant.dto.response.ConversationListItemRespo
 import com.smartdistribution.ai.assistant.dto.response.ConversationResponse;
 import com.smartdistribution.ai.assistant.dto.response.TurnResponse;
 import com.smartdistribution.ai.assistant.service.AssistantService;
+import com.smartdistribution.shared.openapi.ApiTags;
 import com.smartdistribution.shared.web.response.PageResponse;
 import com.smartdistribution.shared.web.sort.SortWhitelist;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = ApiTags.AI_ASSISTANT)
 @RequestMapping("/api/v1/ai/assistant/conversations")
 @RequiredArgsConstructor
 public class AssistantController {

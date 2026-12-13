@@ -6,8 +6,10 @@ import com.smartdistribution.pricing.dto.response.StandardPriceResponse;
 import com.smartdistribution.pricing.entity.PriceStatus;
 import com.smartdistribution.pricing.service.PriceEffectiveState;
 import com.smartdistribution.pricing.service.StandardPriceService;
+import com.smartdistribution.shared.openapi.ApiTags;
 import com.smartdistribution.shared.web.response.PageResponse;
 import com.smartdistribution.shared.web.sort.SortWhitelist;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = ApiTags.STANDARD_PRICE)
 @RequestMapping("/api/v1/standard-prices")
 @RequiredArgsConstructor
 public class StandardPriceController {

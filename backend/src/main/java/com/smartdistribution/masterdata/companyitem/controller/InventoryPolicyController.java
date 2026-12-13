@@ -3,6 +3,8 @@ package com.smartdistribution.masterdata.companyitem.controller;
 import com.smartdistribution.masterdata.companyitem.dto.request.UpdateInventoryPolicyRequest;
 import com.smartdistribution.masterdata.companyitem.dto.response.InventoryPolicyResponse;
 import com.smartdistribution.masterdata.companyitem.service.InventoryPolicyService;
+import com.smartdistribution.shared.openapi.ApiTags;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = ApiTags.INVENTORY_POLICY)
 @RequestMapping("/api/v1/company-items/{companyItemId}/inventory-policy")
 @RequiredArgsConstructor
 public class InventoryPolicyController {

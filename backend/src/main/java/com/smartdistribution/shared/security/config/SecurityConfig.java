@@ -72,6 +72,8 @@ public class SecurityConfig {
                                 HttpMethod.POST,
                                 "/api/v1/integrations/line/webhook"
                         ).permitAll()
+                        //Swagger 頁面與 API 文件；部署環境關閉 springdoc 後這些路徑會是 404
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated()

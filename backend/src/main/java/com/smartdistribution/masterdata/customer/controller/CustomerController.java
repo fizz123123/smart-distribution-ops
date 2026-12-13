@@ -6,10 +6,12 @@ import com.smartdistribution.masterdata.customer.dto.request.CreateCustomerReque
 import com.smartdistribution.masterdata.customer.dto.request.UpdateCustomerRequest;
 import com.smartdistribution.masterdata.customer.dto.response.CustomerResponse;
 import com.smartdistribution.masterdata.customer.service.CustomerService;
+import com.smartdistribution.shared.openapi.ApiTags;
 import com.smartdistribution.shared.web.request.ReasonRequest;
 import com.smartdistribution.shared.web.request.VersionRequest;
 import com.smartdistribution.shared.web.response.PageResponse;
 import com.smartdistribution.shared.web.sort.SortWhitelist;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = ApiTags.CUSTOMER)
 @RequestMapping("/api/v1/customers")
 @RequiredArgsConstructor
 public class CustomerController {

@@ -2,6 +2,8 @@ package com.smartdistribution.analytics.overview.controller;
 
 import com.smartdistribution.analytics.overview.dto.response.OverviewAnalysisResponse;
 import com.smartdistribution.analytics.overview.service.OverviewAnalyticsService;
+import com.smartdistribution.shared.openapi.ApiTags;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 
 @RestController
+@Tag(name = ApiTags.ANALYTICS_OVERVIEW)
 @RequestMapping("/api/v1/analytics")
 @RequiredArgsConstructor
 public class OverviewAnalyticsController {

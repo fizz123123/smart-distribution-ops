@@ -4,7 +4,9 @@ import com.smartdistribution.sales.dto.request.CreateSalesOrderCancellationReque
 import com.smartdistribution.sales.dto.request.UpdateSalesOrderCancellationRequest;
 import com.smartdistribution.sales.dto.response.SalesOrderCancellationResponse;
 import com.smartdistribution.sales.service.SalesOrderCancellationService;
+import com.smartdistribution.shared.openapi.ApiTags;
 import com.smartdistribution.shared.web.request.VersionRequest;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,6 +26,7 @@ import java.util.List;
  * 核准與退回走共用核准 API
  */
 @RestController
+@Tag(name = ApiTags.SALES_ORDER_CANCELLATION)
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
 public class SalesOrderCancellationController {

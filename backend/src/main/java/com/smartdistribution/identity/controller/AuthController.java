@@ -4,6 +4,8 @@ import com.smartdistribution.identity.dto.request.LoginRequest;
 import com.smartdistribution.identity.dto.request.SetPasswordRequest;
 import com.smartdistribution.identity.dto.response.LoginResponse;
 import com.smartdistribution.identity.service.AuthService;
+import com.smartdistribution.shared.openapi.ApiTags;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = ApiTags.AUTH)
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
 public class AuthController {
