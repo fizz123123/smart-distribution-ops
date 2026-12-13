@@ -42,16 +42,18 @@ public class PdfRenderer {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         Document document = new Document(PageSize.A4, 40, 40, 50, 50);
 
+        //只在內容寫完時才關閉：內容出錯時文件還沒有頁面，關閉會再丟一個例外，蓋掉真正的原因
+        //PDF 寫在記憶體裡，出錯時不關閉也沒有資源要釋放
         try {
             PdfWriter.getInstance(document, output);
             document.open();
             content.write(document);
-        } catch (Exception exception) {
-            throw new IllegalStateException("產生 PDF 失敗", exception);
-        } finally {
+            //內容自己關掉的不用再關
             if (document.isOpen()) {
                 document.close();
             }
+        } catch (Exception exception) {
+            throw new IllegalStateException("產生 PDF 失敗", exception);
         }
 
         return output.toByteArray();
