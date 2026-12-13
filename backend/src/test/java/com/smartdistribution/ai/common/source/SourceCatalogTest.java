@@ -51,6 +51,17 @@ class SourceCatalogTest {
     void recordWithoutCodeCannotBeASource() {
         assertThatThrownBy(() -> new SourceCatalog().register(SourceType.CUSTOMER, 12L, null, "冠宇"))
                 .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new SourceCatalog().register(SourceType.CUSTOMER, 12L, " ", "冠宇"))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void sameCodeForAnotherRecordOfTheSameTypeFails() {
+        SourceCatalog catalog = new SourceCatalog();
+        catalog.register(SourceType.CUSTOMER, 12L, "CUS-000012", "冠宇冷凍空調工程行");
+
+        assertThatThrownBy(() -> catalog.register(SourceType.CUSTOMER, 13L, "CUS-000012", "另一個客戶"))
+                .isInstanceOf(SourceCodeConflictException.class);
     }
 
     @Test
