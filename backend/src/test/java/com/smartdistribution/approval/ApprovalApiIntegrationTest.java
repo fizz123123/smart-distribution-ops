@@ -33,6 +33,8 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -498,16 +500,21 @@ class ApprovalApiIntegrationTest {
                 submitter.getId()
         );
 
+        //資料庫可能已有其他待核准的申請（例如 demo 資料），只確認這一筆在不在清單裡
         mockMvc.perform(get("/api/v1/approval-requests/my-pending")
+                        .param("size", "100")
                         .header("Authorization", bearer(login(approver.getEmail()))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(1))
-                .andExpect(jsonPath("$.content[0].id").value(approvalRequestId));
+                .andExpect(jsonPath("$.content[*].id", hasItem(approvalRequestId.intValue())));
 
+        //送審者不會看到自己送審的申請
         mockMvc.perform(get("/api/v1/approval-requests/my-pending")
+                        .param("size", "100")
                         .header("Authorization", bearer(login(submitter.getEmail()))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(0));
+                .andExpect(jsonPath("$.content[*].id", not(hasItem(approvalRequestId.intValue()))));
+
+        //倉管沒有任何核准權限，清單一定是空的
 
         mockMvc.perform(get("/api/v1/approval-requests/my-pending")
                         .header("Authorization", bearer(login(warehouse.getEmail()))))

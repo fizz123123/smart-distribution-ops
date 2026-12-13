@@ -8,8 +8,10 @@ import com.smartdistribution.receivable.dto.response.ReceivableSummaryResponse;
 import com.smartdistribution.receivable.entity.ReceivableStatus;
 import com.smartdistribution.receivable.service.DueStatus;
 import com.smartdistribution.receivable.service.ReceivableService;
+import com.smartdistribution.shared.openapi.ApiTags;
 import com.smartdistribution.shared.web.response.PageResponse;
 import com.smartdistribution.shared.web.sort.SortWhitelist;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -28,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
+@Tag(name = ApiTags.RECEIVABLE)
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
 public class ReceivableController {

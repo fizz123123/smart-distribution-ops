@@ -8,10 +8,12 @@ import com.smartdistribution.fulfillment.dto.response.DeliveryOrderDetailRespons
 import com.smartdistribution.fulfillment.dto.response.DeliveryOrderSummaryResponse;
 import com.smartdistribution.fulfillment.entity.DeliveryOrderStatus;
 import com.smartdistribution.fulfillment.service.DeliveryOrderService;
+import com.smartdistribution.shared.openapi.ApiTags;
 import com.smartdistribution.shared.web.request.ReasonRequest;
 import com.smartdistribution.shared.web.request.VersionRequest;
 import com.smartdistribution.shared.web.response.PageResponse;
 import com.smartdistribution.shared.web.sort.SortWhitelist;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -31,6 +33,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = ApiTags.DELIVERY_ORDER)
 @RequestMapping("/api/v1")
 @RequiredArgsConstructor
 public class DeliveryOrderController {

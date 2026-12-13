@@ -5,10 +5,12 @@ import com.smartdistribution.masterdata.customeritemmapping.dto.request.CreateCu
 import com.smartdistribution.masterdata.customeritemmapping.dto.request.UpdateCustomerItemMappingRequest;
 import com.smartdistribution.masterdata.customeritemmapping.dto.response.CustomerItemMappingResponse;
 import com.smartdistribution.masterdata.customeritemmapping.service.CustomerItemMappingService;
+import com.smartdistribution.shared.openapi.ApiTags;
 import com.smartdistribution.shared.web.request.ReasonRequest;
 import com.smartdistribution.shared.web.request.VersionRequest;
 import com.smartdistribution.shared.web.response.PageResponse;
 import com.smartdistribution.shared.web.sort.SortWhitelist;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = ApiTags.CUSTOMER_ITEM_MAPPING)
 @RequestMapping("/api/v1/customer-item-mappings")
 @RequiredArgsConstructor
 public class CustomerItemMappingController {

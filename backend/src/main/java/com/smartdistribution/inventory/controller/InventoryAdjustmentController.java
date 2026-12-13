@@ -4,6 +4,8 @@ import com.smartdistribution.inventory.dto.request.PostInventoryAdjustmentReques
 import com.smartdistribution.inventory.dto.request.ReverseInventoryAdjustmentRequest;
 import com.smartdistribution.inventory.dto.response.InventoryAdjustmentResponse;
 import com.smartdistribution.inventory.service.InventoryAdjustmentService;
+import com.smartdistribution.shared.openapi.ApiTags;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = ApiTags.INVENTORY_ADJUSTMENT)
 @RequestMapping("/api/v1/inventory/adjustments")
 @RequiredArgsConstructor
 public class InventoryAdjustmentController {

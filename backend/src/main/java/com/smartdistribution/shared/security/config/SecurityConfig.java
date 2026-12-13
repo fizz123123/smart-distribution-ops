@@ -72,6 +72,8 @@ public class SecurityConfig {
                                 HttpMethod.POST,
                                 "/api/v1/integrations/line/webhook"
                         ).permitAll()
+                        //Swagger 頁面與 API 文件；部署環境關閉 springdoc 後這些路徑會是 404
+                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated()
@@ -116,7 +118,8 @@ public class SecurityConfig {
         );
 
         configuration.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
-        configuration.setExposedHeaders(List.of(RequestIdFilter.TRACE_ID_HEADER));
+        //開放 Content-Disposition，前端下載 PDF 時才讀得到後端給的檔名（例如作廢的 -voided）
+        configuration.setExposedHeaders(List.of(RequestIdFilter.TRACE_ID_HEADER, HttpHeaders.CONTENT_DISPOSITION));
         configuration.setAllowCredentials(false);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);

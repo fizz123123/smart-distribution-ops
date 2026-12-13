@@ -2,6 +2,8 @@ package com.smartdistribution.analytics.shortage.controller;
 
 import com.smartdistribution.analytics.shortage.dto.response.ShortageAnalysisResponse;
 import com.smartdistribution.analytics.shortage.service.ShortageAnalyticsService;
+import com.smartdistribution.shared.openapi.ApiTags;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = ApiTags.ANALYTICS_SHORTAGE)
 @RequestMapping("/api/v1/analytics")
 @RequiredArgsConstructor
 public class ShortageAnalyticsController {

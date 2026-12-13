@@ -5,8 +5,10 @@ import com.smartdistribution.inventory.dto.response.InventoryConsistencyResponse
 import com.smartdistribution.inventory.dto.response.InventoryReservationResponse;
 import com.smartdistribution.inventory.dto.response.InventoryTransactionResponse;
 import com.smartdistribution.inventory.service.InventoryQueryService;
+import com.smartdistribution.shared.openapi.ApiTags;
 import com.smartdistribution.shared.web.response.PageResponse;
 import com.smartdistribution.shared.web.sort.SortWhitelist;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
+@Tag(name = ApiTags.INVENTORY)
 @RequestMapping("/api/v1/inventory")
 @RequiredArgsConstructor
 public class InventoryController {

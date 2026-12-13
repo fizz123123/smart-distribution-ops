@@ -71,6 +71,8 @@ flowchart LR
     APP -->|應用程式紀錄| LOG
 ```
 
+> 圖中的 LINE 本次不交付（D-106）。
+
 ### 3.1 元件責任
 
 | 元件 | 主要責任 | 不負責的事項 |
@@ -129,6 +131,8 @@ flowchart TB
     EB -->|HTTPS Reply| LINE
 ```
 
+> 圖中的 LINE 本次不交付（D-106）。
+
 ### 4.1 公開入口與網域
 
 | 入口 | 目標 | 原則 |
@@ -168,10 +172,10 @@ smart-distribution-documents
 - Web Bucket 由 CloudFront OAC 唯讀存取，不開放直接公開讀取。
 - Document Bucket 只允許後端 IAM Instance Profile 存取。
 - MySQL 的 `document_file` 只保存文件類型、來源單據 ID、object key、檔案大小、SHA-256、建立時間及作廢資訊；每次下載都重算雜湊比對（D-061、D-065）。
-- PDF 下載須先通過後端權限檢查，並在應用程式 log 記錄下載連結核發（D-067），再由後端產生 3 分鐘有效的 S3 Presigned URL，以 `302 Redirect` 導向 S3 下載。短效網址不得保存於資料庫或寫入 Log；如需證明使用者確實完成下載，須另行啟用 S3 存取紀錄，不以連結核發紀錄代替。
+- PDF 下載須先通過後端權限檢查，並在應用程式 log 記錄下載（D-067），再由後端從 S3 讀檔、比對雜湊後回傳；不導向 Presigned URL，前端不直接連 S3（D-105）。
 - 作廢的 PDF 仍可下載，原始檔不變，下載檔名加上 `-voided`（D-061）。
 
-**開發環境**：文件透過 `DocumentStorage` 介面保存，目前的實作存在本機目錄（設定 `app.document.local-dir`，預設為後端目錄下的 `storage/documents`，不提交版本控制），object key 與上方 S3 的路徑相同。開發環境的下載 API 直接回傳檔案；部署階段新增 S3 實作並改為 `302` 導向 Presigned URL，前端與 `document_file` 不需要調整。
+**開發環境與部署環境**：文件透過 `DocumentStorage` 介面保存，由設定 `app.document.storage` 選擇實作。開發與測試用 `local`，存在本機目錄（設定 `app.document.local-dir`，預設為後端目錄下的 `storage/documents`，不提交版本控制）；部署環境用 `s3`，bucket 與 region 由環境變數 `APP_DOCUMENT_S3_BUCKET`、`APP_DOCUMENT_S3_REGION` 提供。兩者的 object key 相同，下載 API 的行為也相同（D-105）。
 
 ## 5. 後端模組化單體
 
@@ -189,7 +193,7 @@ smart-distribution-documents
 | `receivable` | 客戶應收、外部發票資料、收款及核銷；不含供應商應付與付款。透過 `SalesOrderBillingService` 取得 SO 的付款條件與單價快照；過帳時需要的 DO 資料由 `fulfillment` 傳入並存成快照，不讀出貨模組（D-076、D-077） |
 | `analytics` | 儀表板指標、風險規則、趨勢及來源下鑽；沒有自己的資料表，以唯讀 SQL 讀其他模組的表，尚待規劃與供應狀態透過 `SalesOrderSupplyService` 取得（D-082） |
 | `ai` | AI 營運摘要：依權限決定區塊、把分析結果整理成 AI 輸入、在背景呼叫 OpenAI、檢查來源並保存紀錄（D-090～D-093）。AI 營運助理：以唯讀工具呼叫分析、客戶、料號與 SO 的查詢服務，同步回答並保存每一輪（D-095～D-098）。只呼叫其他模組的 service，不讀其他模組的表。`ai/common` 放 AI 功能共用的來源檢查、分析輸入格式、輸出格式與呼叫結果。LINE 解析尚未實作 |
-| `integration.line` | LINE 綁定碼、帳號綁定、Webhook、簽章、event ID 防重與確認流程 |
+| `integration.line` | LINE 綁定碼、帳號綁定、Webhook、簽章、event ID 防重與確認流程（本次不交付，D-106） |
 | `document` | PO／DO PDF 產生、檔案儲存（開發環境為本機，部署為 S3）及文件狀態；以文件類型加來源 ID 對應單據，不認得各種單據 |
 | `audit` | 重要操作、授權異動及資料前後值紀錄 |
 
@@ -324,6 +328,8 @@ sequenceDiagram
 ```
 
 ### 6.2 LINE AI 建立 SO 草稿
+
+> 本次不交付，列為後續擴充（D-106）。
 
 ```mermaid
 sequenceDiagram

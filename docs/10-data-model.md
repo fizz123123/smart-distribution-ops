@@ -309,6 +309,8 @@ PDF 檔案本身存放於檔案儲存空間，不直接存入一般關聯資料�
 
 ## 9. LINE AI、營運摘要與營運助理資料
 
+> LINE AI 本次不交付（D-106），`line_account_binding`、`line_binding_code`、`line_inbound_event`、`line_ai_request` 四張表本次沒有建立。
+
 | 實體 | 主要資料 | 關係與限制 |
 | --- | --- | --- |
 | `line_account_binding` | 系統使用者、LINE user ID、狀態、綁定與解除時間 | 一個有效 LINE 身分只能綁定一個系統帳號；綁定由本人透過一次性驗證完成 |

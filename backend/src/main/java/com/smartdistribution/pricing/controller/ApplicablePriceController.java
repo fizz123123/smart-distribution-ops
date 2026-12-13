@@ -3,6 +3,8 @@ package com.smartdistribution.pricing.controller;
 import com.smartdistribution.masterdata.common.UnitOfMeasure;
 import com.smartdistribution.pricing.dto.response.ApplicablePriceResponse;
 import com.smartdistribution.pricing.service.ApplicablePriceService;
+import com.smartdistribution.shared.openapi.ApiTags;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 
 @RestController
+@Tag(name = ApiTags.APPLICABLE_PRICE)
 @RequestMapping("/api/v1/prices")
 @RequiredArgsConstructor
 public class ApplicablePriceController {

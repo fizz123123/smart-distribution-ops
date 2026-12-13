@@ -49,6 +49,7 @@ public class DocumentServiceImpl implements DocumentService {
                 + "/" + documentNumber + ".pdf";
 
         //先登記再寫檔：登記違反唯一約束時不會留下檔案；寫檔失敗時登記隨交易回滾
+        //寫檔成功但外層交易之後失敗時，檔案會留著但沒有登記，不會被下載到；重新產生時會覆蓋同一個位置
         documentFileRepository.saveAndFlush(new DocumentFile(
                 documentType,
                 sourceId,

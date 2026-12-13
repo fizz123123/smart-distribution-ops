@@ -10,10 +10,12 @@ import com.smartdistribution.purchasing.dto.response.PurchaseOrderDetailResponse
 import com.smartdistribution.purchasing.dto.response.PurchaseOrderSummaryResponse;
 import com.smartdistribution.purchasing.entity.PurchaseOrderStatus;
 import com.smartdistribution.purchasing.service.PurchaseOrderService;
+import com.smartdistribution.shared.openapi.ApiTags;
 import com.smartdistribution.shared.web.request.ReasonRequest;
 import com.smartdistribution.shared.web.request.VersionRequest;
 import com.smartdistribution.shared.web.response.PageResponse;
 import com.smartdistribution.shared.web.sort.SortWhitelist;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -36,6 +38,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
+@Tag(name = ApiTags.PURCHASE_ORDER)
 @RequestMapping("/api/v1/purchase-orders")
 @RequiredArgsConstructor
 public class PurchaseOrderController {

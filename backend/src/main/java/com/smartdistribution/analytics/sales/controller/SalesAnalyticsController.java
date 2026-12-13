@@ -7,7 +7,9 @@ import com.smartdistribution.analytics.sales.dto.response.NewOrderSourceResponse
 import com.smartdistribution.analytics.sales.dto.response.RevenueSourceResponse;
 import com.smartdistribution.analytics.sales.dto.response.SalesAnalysisResponse;
 import com.smartdistribution.analytics.sales.service.SalesAnalyticsService;
+import com.smartdistribution.shared.openapi.ApiTags;
 import com.smartdistribution.shared.web.response.PageResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDate;
 
 @RestController
+@Tag(name = ApiTags.ANALYTICS_SALES)
 @RequestMapping("/api/v1/analytics")
 @RequiredArgsConstructor
 public class SalesAnalyticsController {

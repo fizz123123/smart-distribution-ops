@@ -10,6 +10,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -167,17 +168,9 @@ class ReceivableConfirmationApiIntegrationTest extends ReceivableTestSupport {
         listByDueStatus(finance, "DUE_SOON", overdue)
                 .andExpect(jsonPath("$.content.length()").value(0));
 
-        //清單預設依到期日，先到期的在前
-        MvcResult list = mockMvc.perform(get("/api/v1/receivables")
-                        .param("size", "100")
-                        .header("Authorization", bearer(finance)))
-                .andExpect(status().isOk())
-                .andReturn();
-        List<Long> ids = JsonPath.<List<Number>>read(list.getResponse().getContentAsString(), "$.content[*].id")
-                .stream()
-                .map(Number::longValue)
-                .toList();
-        assertThat(ids).containsSubsequence(overdue, dueToday, dueOnDaySeven, dueOnDayEight);
+        //清單預設依到期日，先到期的在前；資料庫可能已有很多應收（例如 demo 資料），讀完所有分頁再看這四筆的順序
+        assertThat(receivableIdsInListOrder(finance))
+                .containsSubsequence(overdue, dueToday, dueOnDaySeven, dueOnDayEight);
 
         //清單上也帶著到期狀態與應收狀態，分得出是不是草稿
         mockMvc.perform(get("/api/v1/receivables")
@@ -197,6 +190,24 @@ class ReceivableConfirmationApiIntegrationTest extends ReceivableTestSupport {
     ) throws Exception {
         MainOrder order = createMainOrder(warehouseManager, salesManager, paymentTerm);
         return findReceivableId(shipAndPost(order, warehouse, "10", "5", shippedOn));
+    }
+
+    //依清單預設的排序讀完所有分頁
+    private List<Long> receivableIdsInListOrder(String token) throws Exception {
+        List<Long> ids = new ArrayList<>();
+        int totalPages = 1;
+        for (int page = 0; page < totalPages; page++) {
+            MvcResult result = mockMvc.perform(get("/api/v1/receivables")
+                            .param("page", String.valueOf(page))
+                            .param("size", "100")
+                            .header("Authorization", bearer(token)))
+                    .andExpect(status().isOk())
+                    .andReturn();
+            String body = result.getResponse().getContentAsString();
+            JsonPath.<List<Number>>read(body, "$.content[*].id").forEach(id -> ids.add(id.longValue()));
+            totalPages = JsonPath.<Integer>read(body, "$.totalPages");
+        }
+        return ids;
     }
 
     //用應收編號鎖定這一筆，避免開發資料庫裡的其他應收影響結果

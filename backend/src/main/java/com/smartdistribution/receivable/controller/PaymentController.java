@@ -6,9 +6,11 @@ import com.smartdistribution.receivable.dto.response.PaymentSummaryResponse;
 import com.smartdistribution.receivable.entity.PaymentStatus;
 import com.smartdistribution.receivable.service.PaymentService.ConfirmedPayment;
 import com.smartdistribution.receivable.service.PaymentService;
+import com.smartdistribution.shared.openapi.ApiTags;
 import com.smartdistribution.shared.web.request.ReasonRequest;
 import com.smartdistribution.shared.web.response.PageResponse;
 import com.smartdistribution.shared.web.sort.SortWhitelist;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = ApiTags.PAYMENT)
 @RequestMapping("/api/v1/payments")
 @RequiredArgsConstructor
 public class PaymentController {

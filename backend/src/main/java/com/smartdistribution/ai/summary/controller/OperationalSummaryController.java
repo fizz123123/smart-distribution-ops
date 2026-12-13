@@ -4,8 +4,10 @@ import com.smartdistribution.ai.summary.dto.request.GenerateOperationalSummaryRe
 import com.smartdistribution.ai.summary.dto.response.OperationalSummaryListItemResponse;
 import com.smartdistribution.ai.summary.dto.response.OperationalSummaryResponse;
 import com.smartdistribution.ai.summary.service.OperationalSummaryService;
+import com.smartdistribution.shared.openapi.ApiTags;
 import com.smartdistribution.shared.web.response.PageResponse;
 import com.smartdistribution.shared.web.sort.SortWhitelist;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = ApiTags.AI_SUMMARY)
 @RequestMapping("/api/v1/ai/operational-summaries")
 @RequiredArgsConstructor
 public class OperationalSummaryController {

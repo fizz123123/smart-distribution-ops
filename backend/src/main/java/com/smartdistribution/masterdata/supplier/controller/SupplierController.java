@@ -5,10 +5,12 @@ import com.smartdistribution.masterdata.supplier.dto.request.CreateSupplierReque
 import com.smartdistribution.masterdata.supplier.dto.request.UpdateSupplierRequest;
 import com.smartdistribution.masterdata.supplier.dto.response.SupplierResponse;
 import com.smartdistribution.masterdata.supplier.service.SupplierService;
+import com.smartdistribution.shared.openapi.ApiTags;
 import com.smartdistribution.shared.web.request.ReasonRequest;
 import com.smartdistribution.shared.web.request.VersionRequest;
 import com.smartdistribution.shared.web.response.PageResponse;
 import com.smartdistribution.shared.web.sort.SortWhitelist;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -26,6 +28,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = ApiTags.SUPPLIER)
 @RequestMapping("/api/v1/suppliers")
 @RequiredArgsConstructor
 public class SupplierController {

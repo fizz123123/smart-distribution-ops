@@ -1,6 +1,7 @@
 package com.smartdistribution.document.storage;
 
 import com.smartdistribution.document.config.DocumentProperties;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -9,9 +10,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
- * 把正式文件存在本機資料夾，開發與測試使用
+ * 把正式文件存在本機資料夾，開發與測試使用；app.document.storage 沒設定時也用這個
  */
 @Component
+@ConditionalOnProperty(prefix = "app.document", name = "storage", havingValue = "local", matchIfMissing = true)
 public class LocalDocumentStorage implements DocumentStorage {
 
     private final Path rootDir;

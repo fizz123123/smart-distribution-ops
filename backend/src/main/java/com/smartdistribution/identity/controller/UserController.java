@@ -11,9 +11,11 @@ import com.smartdistribution.identity.dto.response.UserDetailResponse;
 import com.smartdistribution.identity.dto.response.UserSummaryResponse;
 import com.smartdistribution.identity.service.AuthService;
 import com.smartdistribution.identity.service.UserManagementService;
+import com.smartdistribution.shared.openapi.ApiTags;
 import com.smartdistribution.shared.web.request.ReasonRequest;
 import com.smartdistribution.shared.web.response.PageResponse;
 import com.smartdistribution.shared.web.sort.SortWhitelist;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
@@ -30,6 +32,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Tag(name = ApiTags.USER)
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
 public class UserController {
