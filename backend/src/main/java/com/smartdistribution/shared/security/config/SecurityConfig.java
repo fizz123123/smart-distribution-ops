@@ -118,7 +118,8 @@ public class SecurityConfig {
         );
 
         configuration.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
-        configuration.setExposedHeaders(List.of(RequestIdFilter.TRACE_ID_HEADER));
+        //開放 Content-Disposition，前端下載 PDF 時才讀得到後端給的檔名（例如作廢的 -voided）
+        configuration.setExposedHeaders(List.of(RequestIdFilter.TRACE_ID_HEADER, HttpHeaders.CONTENT_DISPOSITION));
         configuration.setAllowCredentials(false);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", configuration);

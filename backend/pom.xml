@@ -33,6 +33,7 @@
         <springdoc.version>3.2.0</springdoc.version>
         <!-- 跟著 springdoc 3.2.0 使用的 swagger-core 版本；升級 springdoc 時一起更新 -->
         <swagger-core.version>2.2.55</swagger-core.version>
+        <aws-sdk.version>2.60.0</aws-sdk.version>
         <!-- 平常跑測試時排除會呼叫真 OpenAI 的手動驗收（@Tag("ai-eval")）；要跑時加 -DexcludedGroups= -->
         <excludedGroups>ai-eval</excludedGroups>
     </properties>
@@ -42,6 +43,13 @@
                 <groupId>org.springframework.ai</groupId>
                 <artifactId>spring-ai-bom</artifactId>
                 <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${aws-sdk.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
@@ -156,6 +164,17 @@
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
             <version>${springdoc.version}</version>
+        </dependency>
+        <!-- AWS S3 -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>s3</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>software.amazon.awssdk</groupId>
+                    <artifactId>netty-nio-client</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
     </dependencies>
 
