@@ -344,6 +344,55 @@ class CustomerApiIntegrationTest {
                 """.formatted(paymentTerm, version);
     }
 
+    @Test
+    void draftUpdateChecksTaxIdOnlyWhenItChanges() throws Exception {
+        String creator = login(createUser("draft-tax-id", "SALES"));
+        String usedTaxId = randomTaxId();
+        createCustomer(creator, usedTaxId);
+        String ownTaxId = randomTaxId();
+        CustomerVersion customer = createCustomer(creator, ownTaxId);
+
+        //統編沒變，不必檢查重複
+        Long version = updateDraft(creator, customer, ownTaxId, customer.version());
+        //清空統編：統編是選填
+        version = updateDraft(creator, customer, null, version);
+        //改成新的統編
+        version = updateDraft(creator, customer, randomTaxId(), version);
+
+        //改成別人已使用的統編
+        mockMvc.perform(put("/api/v1/customers/{id}", customer.id())
+                        .header("Authorization", bearer(creator))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody(customer.name(), usedTaxId, null, version)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("MASTER_DATA_TAX_ID_ALREADY_EXISTS"));
+    }
+
+    @Test
+    void staleVersionIsRejected() throws Exception {
+        String creator = login(createUser("stale-version", "SALES"));
+        CustomerVersion customer = createCustomer(creator, null);
+
+        mockMvc.perform(put("/api/v1/customers/{id}", customer.id())
+                        .header("Authorization", bearer(creator))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody(customer.name(), null, null, customer.version() + 1)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("VERSION_CONFLICT"));
+    }
+
+    private Long updateDraft(String token, CustomerVersion customer, String taxId, Long version) throws Exception {
+        MvcResult result = mockMvc.perform(put("/api/v1/customers/{id}", customer.id())
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody(customer.name(), taxId, null, version)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andReturn();
+
+        return readVersion(result);
+    }
+
     private CustomerVersion createActiveCustomer(
             String creatorToken,
             String approverToken,

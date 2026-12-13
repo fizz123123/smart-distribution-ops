@@ -7,6 +7,7 @@ import com.smartdistribution.identity.entity.UserRole;
 import com.smartdistribution.identity.repository.AppUserRepository;
 import com.smartdistribution.identity.repository.RoleRepository;
 import com.smartdistribution.identity.repository.UserRoleRepository;
+import com.smartdistribution.masterdata.common.UnitOfMeasure;
 import com.smartdistribution.masterdata.supplier.entity.Supplier;
 import com.smartdistribution.masterdata.supplier.repository.SupplierRepository;
 import org.junit.jupiter.api.AfterEach;
@@ -21,12 +22,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -348,6 +351,140 @@ class CompanyItemApiIntegrationTest {
                         .content(reasonBody(version)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("INACTIVE"));
+    }
+
+    @Test
+    void draftUpdateChecksCodeBaseUnitAndPreferredSupplier() throws Exception {
+        String purchasing = login(createUser("draft-update", "PURCHASING"));
+        ItemVersion other = createItem(purchasing, randomCode(), "STICK");
+        ItemVersion item = createItem(purchasing, randomCode(), "STICK");
+        Supplier activeSupplier = createActiveSupplier();
+        Supplier draftSupplier = supplierRepository.saveAndFlush(new Supplier(
+                SUPPLIER_NAME_PREFIX + UUID.randomUUID(), null, null, null, null, null, 1L));
+
+        //改成其他料號已使用的代碼；大小寫不同也算重複
+        updateItem(purchasing, item.id(), updateBody(
+                other.code().toLowerCase(Locale.ROOT), ITEM_NAME, "STICK", null, item.version()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("COMPANY_ITEM_CODE_ALREADY_EXISTS"));
+
+        //偏好供應商不存在，或還沒啟用
+        updateItem(purchasing, item.id(), updateBody(item.code(), ITEM_NAME, "STICK", Long.MAX_VALUE, item.version()))
+                .andExpect(jsonPath("$.code").value("COMPANY_ITEM_PREFERRED_SUPPLIER_INVALID"));
+        updateItem(purchasing, item.id(), updateBody(
+                item.code(), ITEM_NAME, "STICK", draftSupplier.getId(), item.version()))
+                .andExpect(jsonPath("$.code").value("COMPANY_ITEM_PREFERRED_SUPPLIER_INVALID"));
+
+        //還沒有單位換算時可以改基準單位；同時改成新代碼與啟用中的供應商
+        String newCode = randomCode();
+        MvcResult updated = updateItem(purchasing, item.id(), updateBody(
+                newCode, ITEM_NAME, "PCS", activeSupplier.getId(), item.version()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.itemCode").value(newCode))
+                .andExpect(jsonPath("$.preferredSupplier.id").value(activeSupplier.getId()))
+                .andReturn();
+        assertThat(readLong(updated, "$.version")).isGreaterThan(item.version());
+
+        //用舊版本再改一次
+        updateItem(purchasing, item.id(), updateBody(newCode, ITEM_NAME, "PCS", null, item.version()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("VERSION_CONFLICT"));
+    }
+
+    @Test
+    void pendingItemCannotBeUpdatedAndActiveItemCanKeepItsSupplier() throws Exception {
+        String purchasing = login(createUser("status-update", "PURCHASING"));
+        String purchasingManager = login(createUser("status-approver", "PURCHASING_MANAGER"));
+
+        ItemVersion pending = submit(purchasing, createItem(purchasing, randomCode(), "STICK"));
+        updateItem(purchasing, pending.id(), updateBody(pending.code(), ITEM_NAME, "STICK", null, pending.version()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("MASTER_DATA_STATUS_CONFLICT"));
+
+        //啟用中送出相同內容：偏好供應商沒變，不必檢查供應商
+        ItemVersion active = createActiveItem(purchasing, purchasingManager);
+        updateItem(purchasing, active.id(), updateBody(active.code(), ITEM_NAME, "STICK", null, active.version()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+    }
+
+    @Test
+    void duplicateConversionUnitIsRejected() throws Exception {
+        String purchasing = login(createUser("conversion-duplicate", "PURCHASING"));
+        ItemVersion item = createItem(purchasing, randomCode(), "STICK");
+
+        mockMvc.perform(put("/api/v1/company-items/{id}/unit-conversions", item.id())
+                        .header("Authorization", bearer(purchasing))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(conversionsBody(
+                                "{\"unit\": \"BOX\", \"factor\": 10}, {\"unit\": \"BOX\", \"factor\": 20}",
+                                item.version()
+                        )))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMPANY_ITEM_UNIT_CONVERSION_INVALID"));
+    }
+
+    @Test
+    void stalePolicyVersionIsRejected() throws Exception {
+        String purchasing = login(createUser("policy-stale", "PURCHASING"));
+        String purchasingManager = login(createUser("policy-stale-manager", "PURCHASING_MANAGER"));
+        ItemVersion item = createItem(purchasing, randomCode(), "STICK");
+
+        MvcResult policy = mockMvc.perform(
+                        get("/api/v1/company-items/{id}/inventory-policy", item.id())
+                                .header("Authorization", bearer(purchasingManager)))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        mockMvc.perform(put("/api/v1/company-items/{id}/inventory-policy", item.id())
+                        .header("Authorization", bearer(purchasingManager))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(policyBody("50", readLong(policy, "$.version") + 1)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("VERSION_CONFLICT"));
+    }
+
+    @Test
+    void listSearchesByTrimmedKeyword() throws Exception {
+        String purchasing = login(createUser("search", "PURCHASING"));
+        ItemVersion item = createItem(purchasing, randomCode(), "STICK");
+
+        mockMvc.perform(get("/api/v1/company-items")
+                        .header("Authorization", bearer(purchasing))
+                        .param("keyword", "  " + item.code() + "  ")
+                        .param("size", "100"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].id", hasItem(item.id().intValue())));
+
+        //空白關鍵字等於不篩選
+        mockMvc.perform(get("/api/v1/company-items")
+                        .header("Authorization", bearer(purchasing))
+                        .param("keyword", " "))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/company-items")
+                        .header("Authorization", bearer(purchasing)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void unitsListEveryUnitOfMeasure() throws Exception {
+        String purchasing = login(createUser("units", "PURCHASING"));
+
+        mockMvc.perform(get("/api/v1/units")
+                        .header("Authorization", bearer(purchasing)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(UnitOfMeasure.values().length));
+    }
+
+    private ResultActions updateItem(
+            String token,
+            Long itemId,
+            String body
+    ) throws Exception {
+        return mockMvc.perform(put("/api/v1/company-items/{id}", itemId)
+                .header("Authorization", bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
     }
 
     private ItemVersion createActiveItem(String creatorToken, String approverToken) throws Exception {
