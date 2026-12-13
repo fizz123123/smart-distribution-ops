@@ -315,6 +315,8 @@ AT-105 與回答是否選對工具、有沒有亂編，是模型的行為，同�
 
 ## 14. LINE AI 建立 SO 草稿
 
+> AT-080～087 本次不驗收：LINE AI 本次不交付（D-106）。
+
 | 編號 | 等級 | 情境 | 預期結果 |
 |---|---|---|---|
 | AT-080 | HIGH | 使用一次性驗證碼綁定 LINE | 驗證碼只可使用一次且逾期失效；一個 LINE userId 只保留一個有效綁定 |
@@ -334,7 +336,7 @@ AT-105 與回答是否選對工具、有沒有亂編，是模型的行為，同�
 | AT-091 | HIGH | 有權限使用者下載正式 PDF | 後端從 S3 讀檔、比對雜湊後回傳，下載的檔名與單號相同（D-105） |
 | AT-092 | CRITICAL | 無權限、檔案被替換或文件已作廢 | 無權限時回 `403`；S3 上的檔案被替換或損毀時雜湊不一致，拒絕下載（`DOCUMENT_INTEGRITY_FAILED`）；已作廢的文件仍可下載，檔名標示 `-voided`（D-061） |
 | AT-093 | HIGH | 從 CloudFront 前端操作 API | 前端至後端使用 HTTPS，CORS 與 JWT 正常；RDS 與 S3 不對外公開 |
-| AT-094 | HIGH | LINE webhook 呼叫後端 | 經 HTTPS ALB 入口並驗證簽章；金鑰由環境變數或 Secrets Manager 提供 |
+| AT-094 | HIGH | LINE webhook 呼叫後端 | 經 HTTPS ALB 入口並驗證簽章；金鑰由環境變數或 Secrets Manager 提供（本次不驗收，D-106） |
 
 ## 16. 主端到端驗收腳本
 

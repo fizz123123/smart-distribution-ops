@@ -71,6 +71,8 @@ flowchart LR
     APP -->|應用程式紀錄| LOG
 ```
 
+> 圖中的 LINE 本次不交付（D-106）。
+
 ### 3.1 元件責任
 
 | 元件 | 主要責任 | 不負責的事項 |
@@ -128,6 +130,8 @@ flowchart TB
     LINE -->|HTTPS Webhook| ALB
     EB -->|HTTPS Reply| LINE
 ```
+
+> 圖中的 LINE 本次不交付（D-106）。
 
 ### 4.1 公開入口與網域
 
@@ -189,7 +193,7 @@ smart-distribution-documents
 | `receivable` | 客戶應收、外部發票資料、收款及核銷；不含供應商應付與付款。透過 `SalesOrderBillingService` 取得 SO 的付款條件與單價快照；過帳時需要的 DO 資料由 `fulfillment` 傳入並存成快照，不讀出貨模組（D-076、D-077） |
 | `analytics` | 儀表板指標、風險規則、趨勢及來源下鑽；沒有自己的資料表，以唯讀 SQL 讀其他模組的表，尚待規劃與供應狀態透過 `SalesOrderSupplyService` 取得（D-082） |
 | `ai` | AI 營運摘要：依權限決定區塊、把分析結果整理成 AI 輸入、在背景呼叫 OpenAI、檢查來源並保存紀錄（D-090～D-093）。AI 營運助理：以唯讀工具呼叫分析、客戶、料號與 SO 的查詢服務，同步回答並保存每一輪（D-095～D-098）。只呼叫其他模組的 service，不讀其他模組的表。`ai/common` 放 AI 功能共用的來源檢查、分析輸入格式、輸出格式與呼叫結果。LINE 解析尚未實作 |
-| `integration.line` | LINE 綁定碼、帳號綁定、Webhook、簽章、event ID 防重與確認流程 |
+| `integration.line` | LINE 綁定碼、帳號綁定、Webhook、簽章、event ID 防重與確認流程（本次不交付，D-106） |
 | `document` | PO／DO PDF 產生、檔案儲存（開發環境為本機，部署為 S3）及文件狀態；以文件類型加來源 ID 對應單據，不認得各種單據 |
 | `audit` | 重要操作、授權異動及資料前後值紀錄 |
 
@@ -324,6 +328,8 @@ sequenceDiagram
 ```
 
 ### 6.2 LINE AI 建立 SO 草稿
+
+> 本次不交付，列為後續擴充（D-106）。
 
 ```mermaid
 sequenceDiagram

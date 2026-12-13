@@ -2177,3 +2177,27 @@ code review 時重新比較：ChatMemory 適合本身不保存對話的應用。
 - 修訂 D-029 的下載方式，以及 D-061「換成 S3 之後改為 `302`」的部分；Presigned URL 不再使用。D-067 的下載紀錄不變。
 - AT-091、AT-092 改為驗證後端回傳檔案；「URL 逾期」的情境不再適用。
 - S3 寫入成功但外層交易之後失敗時，會留下沒有登記的檔案；這個檔案不會被下載到，重新產生時會覆蓋同一個位置。
+
+## D-106　LINE AI 建單本次不交付，列為後續擴充
+
+- **狀態**：已採用
+- **決策日期**：2026-12-14
+
+### 決策
+
+- LINE AI 建立 SO 草稿（本人綁定、單輪解析、預覽確認、建立草稿）本次不交付，列為後續擴充。
+- 保留擴充用的接口：`SecurityConfig` 對 `/api/v1/integrations/line/webhook` 的公開設定、`SalesOrderChannel.LINE_AI`，以及前端的 `CHANNEL_LABELS.LINE_AI`。
+- 之後實作 webhook 時，必須先驗證 LINE 簽章才處理事件，因為這個路徑不經過 JWT。
+
+### 理由
+
+- 時程優先給核心交易流程、儀表板、AI 營運摘要與營運助理，這些已經完成並展示過。
+- LINE 需要 Messaging API 帳號、對外的 HTTPS webhook 與另一組金鑰，牽涉的外部設定與驗收成本在收尾階段不划算。
+- LINE 建單只是另一個輸入管道，呼叫和 Web 相同的建立 SO 服務；不做也不影響其他功能的規則與驗收。
+
+### 影響
+
+- 01、03、07、08、10、12、13、14、15 的 LINE 專屬段落標註本次不交付；02、04、05、11 裡「Web 或 LINE AI 建立」這類順帶提到的說法維持原樣，描述的是擴充後的設計。
+- AT-080～087、AT-094 本次不驗收。驗收計畫 §17 要求未完成的 HIGH 案例須經正式範圍決策，本則即為該決策。
+- `line_account_binding`、`line_binding_code`、`line_inbound_event`、`line_ai_request` 四張表本次沒有建立；部署不需要 LINE Channel Secret。
+
