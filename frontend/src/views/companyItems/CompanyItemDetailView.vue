@@ -127,7 +127,7 @@ async function reloadPrices() {
 // 有新增權限但商品還沒啟用時，說明為什麼沒有按鈕（後端 STANDARD_PRICE_ITEM_INACTIVE）
 const priceAddHint = computed(() =>
   !actions.value.addStandardPrice && authStore.hasPermission('STANDARD_PRICE_CREATE')
-    ? '商品啟用後才能新增價格'
+    ? '商品啟用後即可新增價格'
     : '',
 )
 
@@ -138,11 +138,11 @@ const conversions = computed(() => (item.value?.unitConversions ?? []).filter((c
 const statusNotice = computed(() => {
   switch (item.value?.status) {
     case 'DRAFT':
-      return '這是草稿，資料確認後請送審。'
+      return '此為草稿，確認資料後請送審。'
     case 'PENDING_APPROVAL':
-      return '等待採購主管核准。核准前不能修改，核准後才能在訂單與採購單中使用。'
+      return '等待採購主管核准。核准前無法修改，核准後即可在訂單與採購單中使用。'
     case 'INACTIVE':
-      return '已停用：新的訂單與採購單不能選用這項商品，舊單據與歷史資料都保留。'
+      return '已停用：新的訂單與採購單無法選用此商品，既有單據與歷史資料均保留。'
     default:
       return ''
   }
@@ -226,7 +226,7 @@ function handleConfirm(name, reason) {
 function handleSaved(saved, { conversionFailure } = {}) {
   item.value = saved
   if (conversionFailure) {
-    notify.error(`基本資料已更新，但單位換算沒有存成功：${conversionFailure.message}`)
+    notify.error(`基本資料已更新，但單位換算未能儲存：${conversionFailure.message}`)
   } else {
     notify.success('商品資料已更新')
   }
@@ -405,7 +405,7 @@ function openEdit() {
             </h3>
             <table v-if="conversions.length" class="conv-table">
               <caption class="sr-only">
-                這項商品可以交易的單位與換算
+                此商品可交易的單位與換算
               </caption>
               <thead>
                 <tr>
@@ -423,7 +423,7 @@ function openEdit() {
                 </tr>
               </tbody>
             </table>
-            <p v-else class="muted conv-empty">只用基準單位（{{ baseUnitText }}）交易</p>
+            <p v-else class="muted conv-empty">僅以基準單位（{{ baseUnitText }}）交易</p>
           </section>
         </div>
 
@@ -501,7 +501,7 @@ function openEdit() {
               :target-id="selectedPrice.id"
               :created-at="selectedPrice.createdAt"
             />
-            <p v-else-if="approvalKind === 'price'" class="state">還沒有價格可以查看核准紀錄</p>
+            <p v-else-if="approvalKind === 'price'" class="state">尚無價格可查看核准紀錄</p>
           </div>
         </div>
       </section>
@@ -529,7 +529,9 @@ function openEdit() {
       />
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 
   <CompanyItemFormDialog ref="formDialog" :units="units ?? []" @saved="handleSaved" />
@@ -557,7 +559,7 @@ function openEdit() {
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 
@@ -566,15 +568,15 @@ function openEdit() {
   padding: 0 var(--tools-w) 0 4px;
 }
 
-/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
+/* 頁面位置：和右上角的重新整理、通知同一個高度；下面緊接標題，卡片和清單頁的卡片同高 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: 36px;
   padding-top: 12px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink-3);
 }
 
@@ -593,14 +595,13 @@ function openEdit() {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 8px;
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   color: var(--accent-strong);
 }
 
 .page-head h1 .code {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -610,7 +611,7 @@ function openEdit() {
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -668,15 +669,15 @@ function openEdit() {
 
 .group-title {
   margin-bottom: 12px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
 }
 
 .group-count {
   margin-left: 8px;
-  font-size: 12.5px;
-  font-weight: 500;
+  font-size: 13.5px;
+  font-weight: 700;
   color: var(--ink-3);
 }
 
@@ -684,16 +685,16 @@ function openEdit() {
 .conv-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .conv-table th {
   padding: 0 8px 6px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 12px;
-  font-weight: 400;
+  font-size: 14px;
+  font-weight: 600;
   text-align: left;
-  color: var(--ink-3);
+  color: var(--ink-2);
 }
 
 .conv-table td {
@@ -707,7 +708,7 @@ function openEdit() {
 }
 
 .conv-empty {
-  font-size: 13.5px;
+  font-size: 14.5px;
 }
 
 .pairs {
@@ -718,19 +719,19 @@ function openEdit() {
 
 .pairs > div {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-columns: 90px minmax(0, 1fr);
   align-items: baseline;
   gap: 12px;
 }
 
 .pairs dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
 .pairs dd {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 400;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -747,7 +748,7 @@ function openEdit() {
 
 .subject-note {
   margin-left: 12px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -819,7 +820,7 @@ function openEdit() {
   padding: 0;
   border: 0;
   background: none;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
   cursor: pointer;

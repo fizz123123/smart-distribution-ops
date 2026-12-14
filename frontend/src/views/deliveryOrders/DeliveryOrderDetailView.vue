@@ -48,9 +48,9 @@ const statusNotice = computed(() => {
     case 'DRAFT':
       return '業務已通知出貨，等待倉管揀貨並回報實際數量。'
     case 'READY':
-      return '已完成揀貨，三聯出貨單已產生；貨交給司機時請出貨過帳。'
+      return '已完成揀貨，三聯出貨單已產生；貨物交付司機時請執行出貨過帳。'
     case 'POSTED':
-      return '已出貨過帳，庫存已扣減並產生應收。'
+      return '已出貨過帳，庫存已扣減並產生應收帳款。'
     default:
       return ''
   }
@@ -150,9 +150,12 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           <span aria-hidden="true">›</span>
           <span class="mono" aria-current="page">{{ deliveryOrder.doNumber }}</span>
         </nav>
-        <h1>
-          <span class="mono">{{ deliveryOrder.doNumber }}</span>
-          <StatusTag map="do" :code="deliveryOrder.status" />
+        <div class="title-row">
+          <h1>
+            <span class="mono">{{ deliveryOrder.doNumber }}</span>
+            <StatusTag map="do" :code="deliveryOrder.status" />
+          </h1>
+          <!-- 匯出 PDF 的按鈕統一放在標題區的右下角，貼近下面的進度條 -->
           <button
             v-if="actions.document"
             type="button"
@@ -161,12 +164,12 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
             @click="downloadDocument"
           >
             <span class="lead">
-              <AppIcon name="doc" :size="15" />{{
-                deliveryOrder.status === 'VOIDED' ? '下載出貨單 PDF（已作廢）' : '下載出貨單 PDF'
+              <AppIcon name="download" :size="15" />{{
+                deliveryOrder.status === 'VOIDED' ? '匯出出貨單（已作廢）' : '匯出出貨單'
               }}
             </span>
           </button>
-        </h1>
+        </div>
         <p v-if="statusNotice" class="notice" role="status">
           <AppIcon name="info" :size="15" />{{ statusNotice }}
         </p>
@@ -247,7 +250,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           </colgroup>
           <tbody>
             <tr>
-              <th scope="row">銷售單</th>
+              <th scope="row">銷售訂單</th>
               <td>
                 <RouterLink
                   v-if="canViewOrders"
@@ -318,7 +321,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           </tbody>
         </table>
 
-        <p class="head-note">數量為銷售單的單位；實際出貨在完成揀貨後才有</p>
+        <p class="head-note">數量以銷售訂單單位顯示；實際出貨數量於揀貨完成後顯示</p>
         <div class="sheet-wrap">
           <table class="sheet">
             <caption class="sr-only">
@@ -359,7 +362,9 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
       </section>
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 
   <DeliveryOrderReadyDialog ref="readyDialog" :units="units ?? []" @saved="handleReady" />
@@ -367,7 +372,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   <ConfirmDialog
     :open="openDialog === 'withdraw'"
     title="撤回通知"
-    :description="`撤回後「${deliveryOrder?.doNumber ?? ''}」會作廢，數量回到銷售單的預留，可以重新通知出貨。`"
+    :description="`撤回後「${deliveryOrder?.doNumber ?? ''}」將作廢，數量回到銷售訂單的預留，可重新通知出貨。`"
     confirm-label="確認撤回"
     :is-submitting="isSubmitting"
     :error="commandError"
@@ -379,11 +384,11 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
     :title="`作廢 ${deliveryOrder?.doNumber ?? ''}`"
     :description="
       deliveryOrder?.status === 'READY'
-        ? '作廢後這張出貨單不會出貨，三聯出貨單 PDF 一起作廢；數量回到銷售單的預留。'
-        : '作廢後這張出貨單不會出貨，數量回到銷售單的預留。'
+        ? '作廢後此出貨單將不會出貨，三聯出貨單 PDF 一併作廢；數量回到銷售訂單的預留。'
+        : '作廢後此出貨單將不會出貨，數量回到銷售訂單的預留。'
     "
     confirm-label="確認作廢"
-    placeholder="請說明為什麼要作廢，例如客戶改期"
+    placeholder="請說明作廢原因，例如：客戶改期"
     danger
     :is-submitting="isSubmitting"
     :error="commandError"
@@ -396,7 +401,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 
@@ -405,15 +410,15 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   padding: 0 var(--tools-w) 0 4px;
 }
 
-/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
+/* 頁面位置：和右上角的重新整理、通知同一個高度；下面緊接標題，卡片和清單頁的卡片同高 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: 36px;
   padding-top: 12px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink-3);
 }
 
@@ -432,15 +437,30 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 8px;
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   color: var(--accent-strong);
 }
 
-.page-head h1 .btn {
-  font-size: 13px;
+/* 匯出 PDF 的按鈕放在標題區的右下角：靠最右邊、貼近下面的進度條卡片（和它只隔一個卡片間距） */
+.page-head {
+  position: relative;
+}
+
+.title-row .btn {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  font-size: 14px;
   font-weight: 600;
+}
+
+/* 窄螢幕：按鈕回到標題下面，不疊在文字上 */
+@media (max-width: 900px) {
+  .title-row .btn {
+    position: static;
+    margin-top: 8px;
+  }
 }
 
 .notice {
@@ -449,7 +469,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -460,7 +480,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 .closure {
   margin-top: 4px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--ink-2);
 }
 
@@ -476,7 +496,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .section-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -547,7 +567,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   border: 2px solid var(--line);
   border-radius: 50%;
   background: var(--card);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--ink-3);
 }
@@ -574,7 +594,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .step-name {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -592,7 +612,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .step-time {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -608,7 +628,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 .sheet {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .sheet th,
@@ -658,13 +678,13 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 .head-note {
   margin: 16px 0 6px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
 .sub {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--ink-3);
 }

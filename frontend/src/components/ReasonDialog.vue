@@ -14,6 +14,8 @@ const props = defineProps({
   isSubmitting: { type: Boolean, default: false },
   error: { type: Object, default: null },
   maxlength: { type: Number, default: 500 }, // 後端原因欄位多為 500 字
+  confirmDisabled: { type: Boolean, default: false }, // 插槽裡的選項還沒選好時，不能確認
+  width: { type: String, default: '480px' }, // 插槽放表格時可以加寬
 })
 
 const emit = defineEmits(['confirm'])
@@ -26,7 +28,9 @@ watch(open, (isOpen) => {
   if (isOpen) reason.value = ''
 })
 
-const canConfirm = computed(() => reason.value.trim() !== '' && !props.isSubmitting)
+const canConfirm = computed(
+  () => reason.value.trim() !== '' && !props.isSubmitting && !props.confirmDisabled,
+)
 
 function confirm() {
   if (canConfirm.value) emit('confirm', reason.value.trim())
@@ -37,7 +41,7 @@ function confirm() {
   <el-dialog
     v-model="open"
     :title="title"
-    width="480px"
+    :width="width"
     :close-on-click-modal="!isSubmitting"
     :close-on-press-escape="!isSubmitting"
     :show-close="!isSubmitting"
@@ -77,7 +81,7 @@ function confirm() {
 <style scoped>
 .desc {
   margin-bottom: 14px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--ink-2);
 }
@@ -88,7 +92,7 @@ function confirm() {
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 

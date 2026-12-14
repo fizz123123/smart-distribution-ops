@@ -39,7 +39,7 @@ const {
     <div v-else class="table-wrap" :aria-busy="isLoading">
       <table class="table">
         <caption class="sr-only">
-          對應到這項商品的客戶料號
+          對應到此商品的客戶料號
         </caption>
         <thead>
           <tr>
@@ -50,7 +50,7 @@ const {
         </thead>
         <tbody>
           <tr v-if="isLoading && !mappings">
-            <td colspan="3" class="state">載入中…</td>
+            <td colspan="3" class="state loading-hint">載入中…</td>
           </tr>
           <tr v-for="m in mappings ?? []" :key="m.id">
             <td>
@@ -68,7 +68,7 @@ const {
             <td><StatusTag map="master" :code="m.status" /></td>
           </tr>
           <tr v-if="!isLoading && mappings && !mappings.length">
-            <td colspan="3" class="state">還沒有客戶對應到這項商品</td>
+            <td colspan="3" class="state">尚無客戶對應到此商品</td>
           </tr>
         </tbody>
       </table>
@@ -79,14 +79,14 @@ const {
 <style scoped>
 .count {
   margin-left: 4px;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--ink-3);
 }
 
 .sub {
   margin-left: 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 

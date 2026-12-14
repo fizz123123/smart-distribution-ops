@@ -2,10 +2,16 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
+import { fetchApprovalHistory } from '@/api/approvals'
 import { fetchCustomers } from '@/api/customers'
 import { fetchDeliveryOrders } from '@/api/deliveryOrders'
 import { fetchSalesOrderCancellations } from '@/api/salesOrderCancellations'
-import { cancelSalesOrder, fetchSalesOrder, submitSalesOrder } from '@/api/salesOrders'
+import {
+  cancelSalesOrder,
+  downloadSalesOrderConfirmation,
+  fetchSalesOrder,
+  submitSalesOrder,
+} from '@/api/salesOrders'
 import { fetchUnits } from '@/api/units'
 import AppIcon from '@/components/AppIcon.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -24,7 +30,6 @@ import {
   DELIVERY_METHOD_LABELS,
   SUPPLY_COLUMNS,
   salesOrderActions,
-  amountsAfterCancellation,
   cancelledRows,
   salesOrderSteps,
 } from '@/config/salesOrders'
@@ -45,10 +50,52 @@ const historySection = ref(null)
 const { data: units } = useAsync(fetchUnits)
 
 const actions = computed(() => salesOrderActions(order.value, authStore))
+
+// 訂單確認單：後端直接回傳 PDF，用瀏覽器下載。
+// 讀不到後端檔名時用「SO 編號-confirmation.pdf」；版次由後端決定，前端不自己算
+const isDownloading = ref(false)
+async function downloadConfirmation() {
+  isDownloading.value = true
+  try {
+    const { blob, filename } = await downloadSalesOrderConfirmation(
+      orderId.value,
+      `${order.value.soNumber}-confirmation.pdf`,
+    )
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = filename
+    link.click()
+    URL.revokeObjectURL(url)
+  } catch (e) {
+    notify.error(e.message)
+  } finally {
+    isDownloading.value = false
+  }
+}
 const isDraftLike = computed(() => ['DRAFT', 'RETURNED'].includes(order.value?.status))
 const hasSupply = computed(() => order.value?.lines.some((l) => l.supply))
 const isPickup = computed(() => order.value?.deliveryMethod === 'CUSTOMER_PICKUP')
-const steps = computed(() => (order.value ? salesOrderSteps(order.value) : []))
+// 已退回時，進度條的「已退回」顯示最近一次退回的時間（核准紀錄裡的退回動作）
+const returnedAt = ref(null)
+watch(
+  () => (order.value?.status === 'RETURNED' ? order.value.id : null),
+  async (id) => {
+    returnedAt.value = null
+    if (!id) return
+    try {
+      const history = await fetchApprovalHistory('SALES_ORDER', id)
+      const returns = (history.entries ?? []).filter((e) => e.actionType === 'RETURN')
+      returnedAt.value = returns.at(-1)?.createdAt ?? null
+    } catch {
+      // 查不到核准紀錄時只是不顯示時間，退回原因由上方的提示另外查
+    }
+  },
+  { immediate: true },
+)
+const steps = computed(() =>
+  order.value ? salesOrderSteps(order.value, { returnedAt: returnedAt.value }) : [],
+)
 
 // 餘量取消：核准後才可能有
 const { data: cancellations, reload: loadCancellations } = useAsync(
@@ -62,12 +109,12 @@ const canRequestCancellation = computed(
     cancellations.value &&
     !cancellations.value.some((c) => c.status === 'PENDING_APPROVAL'),
 )
-// 已核准的取消用紅字列在明細下面，合計改成扣掉取消後的金額
+// 已核准的取消用紅字列在明細下面，合計改成後端的有效金額（扣掉已核准取消，送審後才有值）
 const cancelled = computed(() =>
   order.value ? cancelledRows(order.value, cancellations.value) : [],
 )
-const afterCancel = computed(() =>
-  cancelled.value.length ? amountsAfterCancellation(order.value, cancelled.value) : null,
+const hasEffectiveAmounts = computed(
+  () => cancelled.value.length > 0 && order.value.effectiveUntaxedAmount != null,
 )
 
 // 餘量取消紀錄：每筆申請可以展開看取消了哪幾行。數量照後端回傳的訂購單位與基準數量顯示，
@@ -140,15 +187,15 @@ function openEdit() {
 const statusNotice = computed(() => {
   switch (order.value?.status) {
     case 'DRAFT':
-      return '這是草稿，資料確認後請送審。'
+      return '此為草稿，確認資料後請送審。'
     case 'PENDING_APPROVAL':
-      return '等待業務主管核准；核准後才會預留庫存。'
+      return '等待業務主管核准；核准後將預留庫存。'
     case 'APPROVED':
-      return '已核准並依可用量預留庫存；開始出貨後，未出貨的部分可以申請餘量取消。'
+      return '已核准並依可用量預留庫存；開始出貨後，未出貨的部分可申請餘量取消。'
     case 'CLOSED':
-      return '已結案：每筆明細都已出貨或取消。'
+      return '已結案：所有明細均已出貨或取消。'
     case 'CANCELLED':
-      return '已放棄，不能再修改或送審。'
+      return '已放棄，無法再修改或送審。'
     default:
       return ''
   }
@@ -191,7 +238,7 @@ async function openCancellation() {
 function handleCancellationSaved(saved, { submitFailure }) {
   const number = saved.cancellationNumber
   if (submitFailure) {
-    notify.error(`${number} 送審失敗：${submitFailure.message}。請再按一次申請。`)
+    notify.error(`${number} 送審失敗：${submitFailure.message}。請重新申請。`)
   } else {
     notify.success(`${number} 已送審，等待業務主管核准`)
   }
@@ -274,10 +321,22 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           <span aria-hidden="true">›</span>
           <span class="mono" aria-current="page">{{ order.soNumber }}</span>
         </nav>
-        <h1>
-          <span class="mono">{{ order.soNumber }}</span>
-          <StatusTag map="so" :code="order.status" />
-        </h1>
+        <div class="title-row">
+          <h1>
+            <span class="mono">{{ order.soNumber }}</span>
+            <StatusTag map="so" :code="order.status" />
+          </h1>
+          <!-- 匯出 PDF 的按鈕統一放在標題區的右下角，貼近下面的進度條 -->
+          <button
+            v-if="actions.confirmation"
+            type="button"
+            class="btn"
+            :disabled="isDownloading"
+            @click="downloadConfirmation"
+          >
+            <span class="lead"><AppIcon name="download" :size="15" />匯出訂單確認單</span>
+          </button>
+        </div>
         <!-- 狀態提示用一行彩色字，不用底色框；退回時附上核准紀錄裡最新的退回原因 -->
         <ApprovalReturnNotice
           v-if="order.status === 'RETURNED'"
@@ -311,7 +370,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           >・{{ c.reason }}
           <ul class="cancel-lines">
             <li v-for="l in c.lines" :key="l.id">
-              第 {{ l.lineNo }} 行 <span class="mono">{{ l.customerItemCode }}</span> 取消
+              <span class="mono">#{{ l.lineNo }} {{ l.customerItemCode }}</span> 取消
               <b class="mono">{{ qty(l.quantity) }}</b> {{ unitLabel(units, l.unit) }}
             </li>
           </ul>
@@ -393,7 +452,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
               </td>
             </tr>
             <tr>
-              <th scope="row">客戶訂單編號</th>
+              <th scope="row">客戶單號</th>
               <td class="mono">{{ order.customerOrderNumber || '—' }}</td>
               <th scope="row">交貨方式</th>
               <td>{{ DELIVERY_METHOD_LABELS[order.deliveryMethod] ?? '—' }}</td>
@@ -426,7 +485,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
         <!-- 明細上方：左邊是價格說明，右邊（未稅金額那一側）是查看每一行交期的按鈕 -->
         <div class="lines-head">
           <p class="head-note">
-            {{ isDraftLike ? '價格與金額依訂單日期試算' : '價格與金額為送審時的快照' }}
+            {{ isDraftLike ? '價格與金額依訂單日期試算' : '價格與金額為送審當時的紀錄' }}
           </p>
           <button type="button" class="btn-quiet" @click="isDeliveryDatesOpen = true">
             <AppIcon name="cal" :size="15" />預計交期
@@ -474,7 +533,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
                 </td>
               </tr>
               <tr v-if="!order.lines.length">
-                <td colspan="7" class="state">還沒有明細</td>
+                <td colspan="7" class="state">尚無明細</td>
               </tr>
               <tr v-for="c in cancelled" :key="c.key" class="cancelled">
                 <td class="no mono">{{ c.lineNo }}</td>
@@ -494,30 +553,26 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
                 <td class="num mono">
                   {{ c.unitPrice == null ? '—' : formatMoney(c.unitPrice) }}
                 </td>
-                <td class="num mono">{{ c.amount == null ? '—' : `−${formatMoney(c.amount)}` }}</td>
+                <td></td>
               </tr>
             </tbody>
-            <!-- 有已核准的取消時：原始 → 已取消 → 有效金額，稅額與含稅依有效金額試算 -->
-            <tfoot v-if="afterCancel">
+            <!-- 有已核准的取消時：原始未稅合計 → 後端算好的有效金額（未稅、稅額、含稅） -->
+            <tfoot v-if="hasEffectiveAmounts">
               <tr>
                 <th scope="row" colspan="6">原始未稅合計</th>
                 <td class="num mono">{{ formatMoney(order.untaxedAmount) }}</td>
               </tr>
-              <tr class="cancelled">
-                <th scope="row" colspan="6">已取消</th>
-                <td class="num mono">−{{ formatMoney(afterCancel.cancelled) }}</td>
-              </tr>
               <tr>
-                <th scope="row" colspan="6">有效未稅合計</th>
-                <td class="num mono">{{ formatMoney(afterCancel.untaxed) }}</td>
+                <th scope="row" colspan="6">扣除取消後未稅合計</th>
+                <td class="num mono">{{ formatMoney(order.effectiveUntaxedAmount) }}</td>
               </tr>
               <tr>
                 <th scope="row" colspan="6">稅額</th>
-                <td class="num mono">{{ formatMoney(afterCancel.tax) }}</td>
+                <td class="num mono">{{ formatMoney(order.effectiveTaxAmount) }}</td>
               </tr>
               <tr class="grand">
                 <th scope="row" colspan="6">含稅總額</th>
-                <td class="num mono">{{ formatMoney(afterCancel.total) }}</td>
+                <td class="num mono">{{ formatMoney(order.effectiveTotalAmount) }}</td>
               </tr>
             </tfoot>
             <tfoot v-else>
@@ -610,7 +665,10 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           </table>
         </div>
         <p class="supply-note">
-          <AppIcon name="info" :size="14" />排定出貨已包含在庫存預留中；已取消只計入核准的數量。
+          <AppIcon
+            name="info"
+            :size="14"
+          />排定出貨的數量已算在庫存預留內，兩欄不可相加；已取消只計入主管核准的餘量取消。
         </p>
       </section>
 
@@ -622,15 +680,15 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
         <div class="table-wrap">
           <table class="table cancellation-table">
             <caption class="sr-only">
-              這張訂單的餘量取消申請
+              此訂單的餘量取消申請
             </caption>
             <thead>
               <tr>
                 <th scope="col">申請編號</th>
-                <th scope="col">取消內容</th>
                 <th scope="col">原因</th>
                 <th scope="col">狀態</th>
                 <th scope="col">申請日期</th>
+                <th scope="col">核准日期</th>
                 <th scope="col" class="toggle-cell"><span class="sr-only">明細</span></th>
               </tr>
             </thead>
@@ -638,32 +696,23 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
               <template v-for="c in cancellationRecords" :key="c.id">
                 <tr>
                   <td class="mono">{{ c.cancellationNumber }}</td>
+                  <!-- 原因完整顯示，太長就換行；取消了哪些明細展開後看 -->
                   <td>
-                    <template v-if="c.lines.length">
-                      <span class="mono">{{ c.lines[0].customerItemCode }}</span>
-                      <b class="mono cancel-qty">{{ qty(c.lines[0].quantity) }}</b>
-                      {{ unitLabel(units, c.lines[0].unit) }}
-                      <div v-if="c.lines.length > 1" class="sub">
-                        另 {{ c.lines.length - 1 }} 筆明細
-                      </div>
-                    </template>
-                    <template v-else>—</template>
-                  </td>
-                  <td>
-                    <p class="reason-short" :title="c.reason">{{ c.reason || '—' }}</p>
+                    <p class="reason-full">{{ c.reason || '—' }}</p>
                   </td>
                   <td><StatusTag map="soCancellation" :code="c.status" /></td>
                   <td class="mono">{{ formatDate(c.createdAt) }}</td>
+                  <td class="mono">{{ c.approvedAt ? formatDate(c.approvedAt) : '—' }}</td>
                   <td class="toggle-cell">
                     <button
                       type="button"
                       class="link-toggle"
                       :aria-expanded="isCancellationOpen(c.id)"
                       :aria-controls="`cancellation-details-${c.id}`"
-                      :aria-label="`${isCancellationOpen(c.id) ? '收合' : '查看'} ${c.cancellationNumber} 的取消內容`"
+                      :aria-label="`${isCancellationOpen(c.id) ? '收合' : '查看'} ${c.cancellationNumber} 的取消明細`"
                       @click="toggleCancellation(c.id)"
                     >
-                      {{ isCancellationOpen(c.id) ? '收合' : '查看' }}
+                      {{ isCancellationOpen(c.id) ? '收合' : '明細' }}
                       <AppIcon name="chevron" :size="14" />
                     </button>
                   </td>
@@ -676,16 +725,6 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
                       role="region"
                       :aria-label="`${c.cancellationNumber} 的取消內容`"
                     >
-                      <dl class="cancellation-meta">
-                        <div>
-                          <dt>申請日期</dt>
-                          <dd class="mono">{{ formatDate(c.createdAt) }}</dd>
-                        </div>
-                        <div>
-                          <dt>核准日期</dt>
-                          <dd class="mono">{{ c.approvedAt ? formatDate(c.approvedAt) : '—' }}</dd>
-                        </div>
-                      </dl>
                       <table class="table cancellation-lines">
                         <caption class="sr-only">
                           {{
@@ -697,34 +736,28 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
                           <tr>
                             <th scope="col">訂單行號</th>
                             <th scope="col">客戶料號</th>
-                            <th scope="col" class="num">申請取消數量</th>
-                            <th scope="col" class="num">換算基準數量</th>
+                            <th scope="col" class="num">取消數量</th>
                           </tr>
                         </thead>
                         <tbody>
                           <tr v-for="line in c.lines" :key="line.id">
                             <td class="mono">{{ line.lineNo }}</td>
                             <td class="mono">{{ line.customerItemCode }}</td>
+                            <!-- 訂購單位和庫存基準單位不同時，後面附上後端換算的基準數量 -->
                             <td class="num">
                               <span class="mono">{{ qty(line.quantity) }}</span>
                               {{ unitLabel(units, line.unit) }}
-                            </td>
-                            <td class="num">
-                              <span class="mono">{{ qty(line.baseQty) }}</span>
-                              {{ unitLabel(units, line.baseUnit) }}
+                              <span v-if="line.unit !== line.baseUnit" class="base-qty">
+                                ＝<span class="mono">{{ qty(line.baseQty) }}</span>
+                                {{ unitLabel(units, line.baseUnit) }}
+                              </span>
                             </td>
                           </tr>
                           <tr v-if="!c.lines.length">
-                            <td colspan="4" class="state">沒有取消明細</td>
+                            <td colspan="3" class="state">無取消明細</td>
                           </tr>
                         </tbody>
                       </table>
-                      <dl class="cancellation-meta reason-full">
-                        <div>
-                          <dt>取消原因</dt>
-                          <dd>{{ c.reason || '—' }}</dd>
-                        </div>
-                      </dl>
                     </div>
                   </td>
                 </tr>
@@ -790,7 +823,9 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
       </section>
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 
   <!-- 預計交期：每一行的交期。行自己有填交期的標「自訂」，沒填的沿用表頭的要求交期 -->
@@ -809,7 +844,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
         整張訂單的要求交期：<span class="mono">{{
           order?.requestedDeliveryDate ? formatDate(order.requestedDeliveryDate) : '未填'
         }}</span
-        >。明細沒有另外填交期時沿用這個日期。
+        >。未另填交期的明細沿用此日期。
       </p>
     </template>
     <table v-if="order" class="table delivery-dates">
@@ -836,11 +871,11 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           </td>
           <td>
             <span class="mono">{{ l.deliveryDate ? formatDate(l.deliveryDate) : '未填' }}</span>
-            <div class="sub">{{ l.requestedDeliveryDate ? '這一行自訂' : '沿用表頭' }}</div>
+            <div class="sub">{{ l.requestedDeliveryDate ? '此行自訂' : '沿用訂單交期' }}</div>
           </td>
         </tr>
         <tr v-if="!order.lines.length">
-          <td colspan="4" class="state">還沒有明細</td>
+          <td colspan="4" class="state">尚無明細</td>
         </tr>
       </tbody>
     </table>
@@ -878,7 +913,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   <ConfirmDialog
     :open="openDialog === 'cancel'"
     title="放棄草稿"
-    :description="`放棄後「${order?.soNumber ?? ''}」會變成已放棄，不能再修改或送審；資料會保留在「已放棄」分頁。`"
+    :description="`放棄後「${order?.soNumber ?? ''}」將改為已放棄，無法再修改或送審；資料將保留於「已放棄」分頁。`"
     confirm-label="確認放棄"
     :is-submitting="isSubmitting"
     :error="commandError"
@@ -891,7 +926,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 
@@ -900,15 +935,15 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   padding: 0 var(--tools-w) 0 4px;
 }
 
-/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
+/* 頁面位置：和右上角的重新整理、通知同一個高度；下面緊接標題，卡片和清單頁的卡片同高 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: 36px;
   padding-top: 12px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink-3);
 }
 
@@ -927,10 +962,30 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 8px;
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   color: var(--accent-strong);
+}
+
+/* 匯出 PDF 的按鈕放在標題區的右下角：靠最右邊、貼近下面的進度條卡片（和它只隔一個卡片間距） */
+.page-head {
+  position: relative;
+}
+
+.title-row .btn {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* 窄螢幕：按鈕回到標題下面，不疊在文字上 */
+@media (max-width: 900px) {
+  .title-row .btn {
+    position: static;
+    margin-top: 8px;
+  }
 }
 
 .notice {
@@ -939,7 +994,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -956,7 +1011,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   margin: 6px 0 0;
   padding: 0;
   list-style: none;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 400;
   color: var(--ink-2);
 }
@@ -972,7 +1027,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   margin: 0;
   padding: 0 4px;
   list-style: none;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--danger);
 }
@@ -998,7 +1053,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .section-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -1069,7 +1124,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   border: 2px solid var(--line);
   border-radius: 50%;
   background: var(--card);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--ink-3);
 }
@@ -1096,7 +1151,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .step-name {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -1114,7 +1169,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .step-time {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -1134,7 +1189,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 .sheet {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .sheet th,
@@ -1208,13 +1263,13 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 .sub {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--ink-3);
 }
 
 .head-note {
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -1233,7 +1288,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .missing {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--danger);
 }
@@ -1251,7 +1306,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   gap: 6px;
   margin: 0;
   padding: 8px 20px 12px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -1261,7 +1316,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 /* 標題旁的小字說明 */
 .head-caption {
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -1280,15 +1335,11 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   width: 170px;
 }
 
-.cancellation-table > thead > tr > th:nth-child(2) {
-  width: 26%;
-}
-
-.cancellation-table > thead > tr > th:nth-child(4) {
+.cancellation-table > thead > tr > th:nth-child(3) {
   width: 110px;
 }
 
-.cancellation-table > thead > tr > th:nth-child(5) {
+.cancellation-table > thead > tr > th:is(:nth-child(4), :nth-child(5)) {
   width: 130px;
 }
 
@@ -1298,15 +1349,9 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   white-space: nowrap;
 }
 
-.cancel-qty {
-  margin-left: 10px;
-  color: var(--danger);
-}
-
-.reason-short {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.reason-full {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .link-toggle {
@@ -1317,7 +1362,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   border: 0;
   border-radius: var(--r-xs);
   background: transparent;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -1330,53 +1375,32 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   transform: rotate(180deg);
 }
 
-/* 展開的明細：淡底色，和上面的申請列分開 */
+/* 展開的明細：白底，同卡片；裡面的明細表格有自己的表頭底色，看得出範圍 */
 .cancellation-table > tbody > tr.cancellation-expanded > td,
 .cancellation-table > tbody > tr.cancellation-expanded:hover > td {
   padding: 0;
-  background: var(--subtle);
+  background: var(--card);
 }
 
 .cancellation-details {
   padding: 14px 20px 16px;
 }
 
-.cancellation-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 28px;
-  margin: 0 0 10px;
-  font-size: 13px;
-}
-
-.cancellation-meta > div {
-  display: flex;
-  gap: 8px;
-}
-
-.cancellation-meta dt {
-  flex: none;
-  color: var(--ink-3);
-}
-
-.cancellation-meta dd {
-  margin: 0;
-  color: var(--ink);
-}
-
-.cancellation-meta.reason-full {
-  margin: 10px 0 0;
-}
-
-.cancellation-meta.reason-full dd {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
+/* 取消明細只有四欄：寬度跟著內容，不撐滿整列，欄位不會分得太開 */
 .cancellation-lines {
+  width: auto;
   border: 1px solid var(--line-soft);
   border-radius: var(--r-sm);
   background: #fff;
+}
+
+.cancellation-lines :is(th, td) {
+  padding-inline: 18px;
+}
+
+.cancellation-lines .base-qty {
+  margin-left: 8px;
+  color: var(--ink-3);
 }
 
 .head-tools {
@@ -1420,14 +1444,14 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 .drawer-code {
   margin-left: 8px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
 
 .drawer-lead {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--ink-3);
 }
@@ -1460,7 +1484,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 .delivery-dates th {
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.3px;
   color: var(--ink-2);
@@ -1468,7 +1492,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 .delivery-dates td {
   border-bottom: 1px solid var(--line);
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .delivery-dates tbody tr:last-child td {
@@ -1547,14 +1571,14 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .node-type {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink-2);
 }
 
 .node-meta {
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 

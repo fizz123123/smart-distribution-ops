@@ -135,9 +135,9 @@ const openCreate = () => reset(null)
 const openEdit = (target, editable) => reset(target, editable)
 
 const lead = computed(() => {
-  if (!item.value) return '商品將先儲存為草稿，送審並經採購主管核准後，即可在訂單與採購單中使用。'
+  if (!item.value) return '可先儲存為草稿，或直接送審；經採購主管核准後，即可在訂單與採購單中使用。'
   if (canEditBasic.value) return '修改完成後請送審，經採購主管核准後生效。'
-  return '商品已啟用，公司料號、品名、庫存基準單位不能修改；偏好供應商、單位換算的修改會寫入異動紀錄。'
+  return '商品已啟用，公司料號、品名、庫存基準單位無法修改；偏好供應商、單位換算的修改將記錄於異動紀錄。'
 })
 
 const payload = () => ({
@@ -301,12 +301,12 @@ defineExpose({ openCreate, openEdit })
           id="item-code"
           :model-value="form.itemCode"
           maxlength="50"
-          placeholder="例如 TR-80-80"
+          placeholder="例如：PEP-38-10"
           class="mono"
           :disabled="!canEditBasic"
           @update:model-value="form.itemCode = $event.toUpperCase()"
         />
-        <div class="help">全系統唯一，啟用後無法修改。</div>
+        <div class="help">料號不可與其他商品重複，啟用後無法修改。</div>
       </el-form-item>
 
       <el-form-item
@@ -327,7 +327,7 @@ defineExpose({ openCreate, openEdit })
         <div class="help">
           {{
             isBaseUnitLocked
-              ? '已設定單位換算，要改庫存基準單位請先清除換算並儲存。'
+              ? '已設定單位換算；如需修改庫存基準單位，請先清除換算設定並儲存。'
               : '庫存量、預留量與可用量皆以此單位計算。'
           }}
         </div>
@@ -364,7 +364,7 @@ defineExpose({ openCreate, openEdit })
           />
         </el-select>
         <el-input v-else id="item-supplier" :model-value="preferredSupplierText(item)" disabled />
-        <div class="help">作為建立採購單時的預設供應商，只能選啟用中的供應商。</div>
+        <div class="help">作為建立採購單時的預設供應商，僅能選擇啟用中的供應商。</div>
       </el-form-item>
 
       <el-form-item for="item-safety-stock">
@@ -374,7 +374,7 @@ defineExpose({ openCreate, openEdit })
           :model-value="formatFactor(item?.inventoryPolicy?.safetyStockBaseQty ?? 0)"
           disabled
         />
-        <div class="help">由採購主管在詳情頁設定</div>
+        <div class="help">由採購主管於詳情頁設定</div>
       </el-form-item>
 
       <el-form-item class="full">
@@ -416,14 +416,14 @@ defineExpose({ openCreate, openEdit })
 
 .code {
   margin-left: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
 
 .lead {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -439,7 +439,7 @@ defineExpose({ openCreate, openEdit })
 
 .opt {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -447,7 +447,7 @@ defineExpose({ openCreate, openEdit })
 .help {
   width: 100%;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--ink-3);
 }
@@ -459,7 +459,7 @@ defineExpose({ openCreate, openEdit })
 .field-error {
   width: 100%;
   margin-top: 6px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--danger);
 }
 
@@ -471,7 +471,7 @@ defineExpose({ openCreate, openEdit })
   padding: 12px 14px;
   border-radius: var(--r-lg);
   background: rgba(105, 176, 172, 0.14);
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.6;
   color: var(--ink-2);
 }
@@ -487,7 +487,7 @@ defineExpose({ openCreate, openEdit })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 

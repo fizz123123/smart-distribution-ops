@@ -40,8 +40,9 @@ export async function postInventoryAdjustment(body) {
 
 /**
  * 反向更正：POST /inventory/adjustments/{id}/reverse
- * 新增一張數量相反的調整，原調整變成 REVERSED；回傳的是新的那張
- * @param {{ reason: string, version: number }} body
+ * 只沖銷 lineIds 指定的原明細，新增一張數量相反的調整；回傳的是新的那張。
+ * 原調整全部明細都沖銷過是 REVERSED，只沖銷部分是 PARTIALLY_REVERSED
+ * @param {{ lineIds: number[], reason: string, version: number }} body
  */
 export async function reverseInventoryAdjustment(id, body) {
   const { data } = await http.post(`/inventory/adjustments/${id}/reverse`, body)

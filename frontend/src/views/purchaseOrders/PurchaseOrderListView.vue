@@ -86,11 +86,11 @@ async function handleMenu(key, row) {
 // 新增成功後直接進入詳情頁
 function handleSaved(saved, { submitted, submitFailure }) {
   if (submitFailure) {
-    notify.error(`${saved.poNumber} 已存成草稿，但送審失敗：${submitFailure.message}`)
+    notify.error(`${saved.poNumber} 已儲存為草稿，但送審失敗：${submitFailure.message}`)
   } else if (submitted) {
     notify.success(`${saved.poNumber} 已建立並送審`)
   } else {
-    notify.success(`${saved.poNumber} 已存成草稿`)
+    notify.success(`${saved.poNumber} 已儲存為草稿`)
   }
   router.push({ name: 'purchaseOrderDetail', params: { id: saved.id } })
 }
@@ -118,7 +118,7 @@ function confirmCancelDraft() {
   <ConfirmDialog
     :open="openDialog === 'cancelDraft'"
     title="放棄草稿"
-    :description="`放棄後「${target?.poNumber ?? ''}」會變成已取消，不能再修改或送審；關聯訂單的數量會回到尚待規劃。`"
+    :description="`放棄後「${target?.poNumber ?? ''}」將改為已取消，無法再修改或送審；關聯訂單的數量將回到尚待規劃。`"
     confirm-label="確認放棄"
     :is-submitting="isSubmitting"
     :error="commandError"

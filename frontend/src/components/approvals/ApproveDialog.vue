@@ -31,7 +31,7 @@ watch(open, (isOpen) => {
     :show-close="!isSubmitting"
     append-to-body
   >
-    <p class="desc">核准「{{ targetLabel }}」後，資料會立即生效。</p>
+    <p class="desc">核准「{{ targetLabel }}」後，資料將立即生效。</p>
     <el-form label-position="top" @submit.prevent="emit('confirm', comment.trim())">
       <el-form-item for="approve-comment">
         <template #label>意見<span class="opt">選填</span></template>
@@ -42,7 +42,7 @@ watch(open, (isOpen) => {
           :rows="3"
           maxlength="500"
           show-word-limit
-          placeholder="例如 資料確認無誤"
+          placeholder="例如：資料確認無誤"
         />
       </el-form-item>
     </el-form>
@@ -60,14 +60,14 @@ watch(open, (isOpen) => {
 <style scoped>
 .desc {
   margin-bottom: 14px;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
   color: var(--ink-2);
 }
 
 .opt {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -77,7 +77,7 @@ watch(open, (isOpen) => {
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 </style>

@@ -20,10 +20,10 @@ const result = ref(token ? '' : 'invalid')
 const rules = {
   newPassword: [
     { required: true, message: '請輸入新密碼', trigger: 'blur' },
-    { min: 8, max: 20, message: '密碼長度要 8～20 個字元', trigger: ['blur', 'change'] },
+    { min: 8, max: 20, message: '密碼長度須為 8～20 個字元', trigger: ['blur', 'change'] },
   ],
   confirmPassword: [
-    { required: true, message: '請再輸入一次新密碼', trigger: 'blur' },
+    { required: true, message: '請再次輸入新密碼', trigger: 'blur' },
     {
       validator: (_rule, value, callback) =>
         value && value !== form.newPassword
@@ -78,7 +78,7 @@ async function submit() {
 
       <template v-else>
         <h1 id="set-password-title">設定密碼</h1>
-        <p class="sub">請設定你的登入密碼，完成後即可登入。</p>
+        <p class="sub">請設定您的登入密碼，完成後即可登入。</p>
 
         <div v-if="error" class="error" role="alert">
           <b>{{ error.message }}</b>
@@ -112,7 +112,7 @@ async function submit() {
               autocomplete="new-password"
               show-password
               maxlength="20"
-              placeholder="再輸入一次新密碼"
+              placeholder="請再次輸入新密碼"
               size="large"
             />
           </el-form-item>
@@ -129,7 +129,7 @@ async function submit() {
         </el-form>
 
         <p class="help">
-          連結有問題？請聯絡系統管理員。
+          如連結無法使用，請聯絡系統管理員。
           <RouterLink :to="{ name: 'login' }">返回登入</RouterLink>
         </p>
       </template>
@@ -150,7 +150,7 @@ async function submit() {
 
 .sub {
   margin: 4px 0 24px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .error {
@@ -162,7 +162,7 @@ async function submit() {
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .submit {
@@ -174,7 +174,7 @@ async function submit() {
   margin-top: 20px;
   padding-top: 16px;
   border-top: 1px solid var(--line-soft);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink-3);
   text-align: center;
 }

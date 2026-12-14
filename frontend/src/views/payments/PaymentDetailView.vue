@@ -137,7 +137,9 @@ async function confirmVoid(reason) {
 
         <p class="head-note">
           {{
-            isVoided ? '收款單已作廢，以下沖銷已失效，應收的未收餘額已恢復' : '這張收款單沖銷的應收'
+            isVoided
+              ? '收款單已作廢，以下沖銷已失效，應收帳款的未收餘額已恢復'
+              : '此收款單沖銷的應收帳款'
           }}
         </p>
         <div class="sheet-wrap">
@@ -178,15 +180,17 @@ async function confirmVoid(reason) {
       </section>
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 
   <ReasonDialog
     v-model:open="isVoidOpen"
     :title="`作廢 ${payment?.paymentNumber ?? ''}`"
-    :description="`作廢後，這張收款單沖銷的 ${receivableNumbers} 會恢復未收餘額，不能復原。`"
+    :description="`作廢後，此收款單沖銷的 ${receivableNumbers} 將恢復未收餘額，且無法復原。`"
     confirm-label="確認作廢"
-    placeholder="請說明為什麼要作廢，例如金額登錄錯誤"
+    placeholder="請說明作廢原因，例如：金額登錄錯誤"
     danger
     :is-submitting="isSubmitting"
     :error="commandError"
@@ -198,7 +202,7 @@ async function confirmVoid(reason) {
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 
@@ -207,15 +211,15 @@ async function confirmVoid(reason) {
   padding: 0 var(--tools-w) 0 4px;
 }
 
-/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
+/* 頁面位置：和右上角的重新整理、通知同一個高度；下面緊接標題，卡片和清單頁的卡片同高 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: 36px;
   padding-top: 12px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink-3);
 }
 
@@ -234,15 +238,14 @@ async function confirmVoid(reason) {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 8px;
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   color: var(--accent-strong);
 }
 
 .closure {
   margin-top: 4px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--ink-2);
 }
 
@@ -258,7 +261,7 @@ async function confirmVoid(reason) {
 }
 
 .section-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -283,7 +286,7 @@ async function confirmVoid(reason) {
 .sheet {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .sheet th,
@@ -322,7 +325,7 @@ async function confirmVoid(reason) {
 }
 
 .head-sheet .amount {
-  font-size: 16px;
+  font-size: 16.5px;
   font-weight: 800;
 }
 
@@ -346,13 +349,13 @@ async function confirmVoid(reason) {
 
 .head-note {
   margin: 16px 0 6px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
 .sub {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--ink-3);
 }

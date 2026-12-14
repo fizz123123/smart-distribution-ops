@@ -50,7 +50,7 @@ const word = computed(() => {
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink-3);
 }

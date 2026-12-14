@@ -21,7 +21,6 @@ export const toCustomerRow = (customer) => ({
 
 export const customersList = {
   title: '客戶清單',
-  description: '建立客戶資料、送審，以及啟用或停用客戶。',
   searchPlaceholder: '編號或名稱',
   primaryAction: '新增客戶',
   statusMap: 'master',
@@ -44,13 +43,13 @@ export const customersList = {
     { label: '已退回', status: 'RETURNED' },
   ],
   columns: [
-    { key: 'customerCode', label: '客戶編號', type: 'mono', width: '136px' },
-    { key: 'name', label: '客戶名稱', type: 'doc', plainFont: true, width: '19%' },
-    { key: 'contactText', label: '聯絡人', type: 'text', width: '100px' },
-    { key: 'phoneText', label: '電話', type: 'mono', width: '136px' },
-    { key: 'taxIdText', label: '統編', type: 'mono', width: '100px' },
-    { key: 'addressText', label: '地址', type: 'text' },
-    { key: 'status', label: '狀態', type: 'status', width: '96px' },
+    { key: 'customerCode', label: '客戶編號', type: 'mono', width: '156px' },
+    { key: 'name', label: '客戶名稱', type: 'doc', plainFont: true, width: '228px' },
+    { key: 'contactText', label: '聯絡人', type: 'text', width: '90px' },
+    { key: 'phoneText', label: '電話', type: 'mono', width: '148px' },
+    { key: 'taxIdText', label: '統一編號', type: 'mono', width: '112px' },
+    { key: 'addressText', label: '地址', type: 'text', width: '216px' },
+    { key: 'status', label: '狀態', type: 'status', width: '100px' },
   ],
   rowLink: (row) => ({ name: 'customerDetail', params: { id: row.id } }),
 }

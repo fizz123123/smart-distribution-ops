@@ -13,7 +13,6 @@ export const toPurchaseOrderRow = (po) => ({
 // 分頁依 12 號文件 PUR-01「採購規劃、待核准、在途與結案」，「全部」放第一個（預設），其餘分組方式同客戶清單
 export const purchaseOrdersList = {
   title: '採購管理',
-  description: '採購單（PO）。採購主管核准後才產生正式 PDF，算是向供應商下單。',
   searchPlaceholder: 'PO 編號',
   statusMap: 'po',
   paged: true, // 分頁、搜尋、狀態交給後端（一個分頁籤一個狀態）
@@ -22,6 +21,12 @@ export const purchaseOrdersList = {
   directActions: true,
   keepPaginationVisible: true,
   minTableWidth: '1050px',
+  // 點欄位標題排序，由後端排。沒點時用後端預設：建立時間新的在前
+  sortPlacement: 'header',
+  sortFields: [
+    { key: 'poNumber', label: 'PO 編號' },
+    { key: 'arrivalText', label: '預計到貨', apiKey: 'expectedArrivalDate' },
+  ],
   tabs: [
     { label: '全部' },
     { label: '已下單', status: 'APPROVED', groupStart: true },
@@ -33,12 +38,12 @@ export const purchaseOrdersList = {
     { label: '待核准', status: 'PENDING_APPROVAL' },
   ],
   columns: [
-    { key: 'poNumber', label: 'PO 編號', type: 'doc', width: '170px' },
-    { key: 'supplierText', label: '供應商', type: 'text', sub: 'supplierCodeText', width: '28%' },
-    { key: 'creatorText', label: '建立人', type: 'text' },
-    { key: 'arrivalText', label: '預計到貨', type: 'mono', width: '130px' },
-    { key: 'untaxedAmount', label: '未稅總額', type: 'money', width: '140px' },
-    { key: 'status', label: '狀態', type: 'status', width: '110px' },
+    { key: 'poNumber', label: 'PO 編號', type: 'doc', width: '156px' },
+    { key: 'supplierText', label: '供應商', type: 'text', sub: 'supplierCodeText', width: '230px' },
+    { key: 'creatorText', label: '建立人', type: 'text', width: '110px' },
+    { key: 'arrivalText', label: '預計到貨', type: 'mono', align: 'right', width: '126px' },
+    { key: 'untaxedAmount', label: '未稅總額', type: 'money', width: '136px' },
+    { key: 'status', label: '狀態', type: 'status', width: '100px' },
   ],
   rowLink: (row) => ({ name: 'purchaseOrderDetail', params: { id: row.id } }),
 }
@@ -129,3 +134,17 @@ export const emptyPurchaseLine = () => ({
   unitPriceExcludingTax: undefined,
   historyPrice: null,
 })
+
+// 把明細加進現有草稿時要整份送出（PUT 是整份取代），原本的明細照原樣轉成送出格式；
+// 「轉採購單」（銷售訂單詳情）與採購需求的「加入現有草稿」共用
+export const purchaseLinesForUpdate = (po) =>
+  po.lines.map((l) => ({
+    companyItemId: l.companyItemId,
+    salesOrderLineId: l.source?.salesOrderLineId ?? null,
+    quantity: Number(l.quantity),
+    unit: l.unit,
+    unitPriceExcludingTax: l.unitPriceExcludingTax == null ? null : Number(l.unitPriceExcludingTax),
+  }))
+
+// 可以再加明細的採購單：草稿與已退回（後端只允許這兩種狀態修改）
+export const EDITABLE_PO_STATUSES = ['DRAFT', 'RETURNED']

@@ -134,7 +134,7 @@ defineExpose({ openCreate, openEdit })
         {{
           mapping
             ? '修改完成後請送審，經業務主管核准後生效。'
-            : '先存成草稿，送審並經業務主管核准後，才能設定價格並在訂單中使用。'
+            : '可先儲存為草稿，或直接送審；經業務主管核准後，即可設定價格並在訂單中使用。'
         }}
       </p>
     </template>
@@ -169,7 +169,7 @@ defineExpose({ openCreate, openEdit })
             :value="c.id"
           />
         </el-select>
-        <div class="help">只能選已啟用的客戶</div>
+        <div class="help">僅能選擇已啟用的客戶</div>
       </el-form-item>
 
       <el-form-item
@@ -193,7 +193,7 @@ defineExpose({ openCreate, openEdit })
             :value="i.id"
           />
         </el-select>
-        <div class="help">只能選已啟用的商品</div>
+        <div class="help">僅能選擇已啟用的商品</div>
       </el-form-item>
 
       <el-form-item
@@ -207,16 +207,16 @@ defineExpose({ openCreate, openEdit })
           id="mapping-code"
           v-model="form.customerItemCode"
           maxlength="50"
-          placeholder="客戶自己的料號，例如 DC-PIPE-50"
+          placeholder="客戶端使用的料號，例如：DC-PIPE-50"
           class="mono"
         />
-        <div class="help">客戶沒有自己的料號時可以不填，系統會使用公司料號。</div>
+        <div class="help">客戶無專屬料號時可不填，系統將使用公司料號。</div>
       </el-form-item>
     </el-form>
 
     <p v-if="!mapping" class="note" role="note">
       <AppIcon name="info" :size="16" />
-      <span>客戶料號啟用後就不能修改；如需更正，請停用後重新建立。</span>
+      <span>客戶料號啟用後即無法修改；如需更正，請停用後重新建立。</span>
     </p>
 
     <p v-if="error && !error.fieldErrors?.length" class="error" role="alert">
@@ -245,14 +245,14 @@ defineExpose({ openCreate, openEdit })
 
 .code {
   margin-left: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
 
 .lead {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -268,7 +268,7 @@ defineExpose({ openCreate, openEdit })
 
 .opt {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -276,7 +276,7 @@ defineExpose({ openCreate, openEdit })
 .help {
   width: 100%;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--ink-3);
 }
@@ -289,7 +289,7 @@ defineExpose({ openCreate, openEdit })
   padding: 12px 14px;
   border-radius: var(--r-lg);
   background: rgba(105, 176, 172, 0.14);
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.6;
   color: var(--ink-2);
 }
@@ -305,7 +305,7 @@ defineExpose({ openCreate, openEdit })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 

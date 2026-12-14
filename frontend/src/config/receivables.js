@@ -7,7 +7,7 @@ export const DUE_TONES = { OVERDUE: 'danger', DUE_SOON: 'warning' }
 
 // 外部發票號碼：2 個英文字母加 8 位數字，同後端檢查（ReceivableServiceImpl）
 export const INVOICE_NUMBER_PATTERN = /^[A-Z]{2}\d{8}$/
-export const INVOICE_NUMBER_HINT = '發票號碼須為 2 個英文字母加 8 位數字，例如 AB12345678。'
+export const INVOICE_NUMBER_HINT = '發票號碼須為 2 個英文字母加 8 位數字，例如：AB12345678。'
 
 // 清單用的顯示列；警示欄顯示後端的到期狀態（逾期、即將到期），逾期的列左側另畫紅線（ListPage 的 OVERDUE 標記）
 export const toReceivableRow = (receivable) => ({
@@ -25,7 +25,6 @@ export const toReceivableRow = (receivable) => ({
 // 分頁籤分兩組：到期狀態（後端 dueStatus）與應收狀態，一個分頁籤一個條件
 export const receivablesList = {
   title: '應收帳款',
-  description: '出貨過帳後自動產生。財務核對金額、填入外部發票後確認應收，並追蹤到期與收款。',
   searchPlaceholder: '應收編號、DO、SO 或發票號碼',
   statusMap: 'receivable',
   paged: true,
@@ -33,36 +32,49 @@ export const receivablesList = {
   modern: true,
   keepPaginationVisible: true,
   minTableWidth: '1120px',
+  // 這頁欄位最多：螢幕窄時右邊少留一點，才不會左右捲動；1700px 以上狀態和其他清單對齊
+  actionsSpace: 'clamp(40px, 40px + (100vw - 1440px) * 0.23, 100px)',
   tabs: [
     { label: '全部' },
-    { label: '逾期', params: { dueStatus: 'OVERDUE' }, groupStart: true },
-    { label: '即將到期', params: { dueStatus: 'DUE_SOON' } },
+    // 逾期、即將到期不是應收狀態，筆數顏色直接給，同清單警示欄的顏色
+    { label: '逾期', params: { dueStatus: 'OVERDUE' }, groupStart: true, tone: 'danger' },
+    { label: '即將到期', params: { dueStatus: 'DUE_SOON' }, tone: 'warning' },
     { label: '待確認', status: 'PENDING_CONFIRMATION', groupStart: true },
     { label: '未收款', status: 'OPEN' },
     { label: '部分收款', status: 'PARTIALLY_PAID' },
     { label: '已結清', status: 'PAID' },
   ],
+  // 點欄位標題排序，交給後端
+  sortPlacement: 'header',
   sortFields: [
-    { label: '到期日', key: 'dueDate', asc: '早→晚', desc: '晚→早' },
-    { label: '應收編號', key: 'receivableNumber', asc: '舊→新', desc: '新→舊' },
+    { key: 'receivableNumber', label: '應收編號' },
+    { key: 'dueText', label: '收款期限', apiKey: 'dueDate' },
   ],
-  defaultSort: { key: 'dueDate', direction: 'asc' }, // 最該收的排最前面
+  defaultSort: { key: 'dueText', direction: 'asc' }, // 最該收的排最前面
   columns: [
-    { key: 'receivableNumber', label: '應收編號', type: 'doc', sub: 'invoiceText', width: '150px' },
-    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '20%' },
-    { key: 'doNumber', label: 'DO 編號', type: 'mono', sub: 'soText', width: '150px' },
-    { key: 'shipText', label: '出貨日', type: 'mono', width: '112px' },
+    { key: 'receivableNumber', label: '應收編號', type: 'doc', sub: 'invoiceText', width: '156px' },
+    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '186px' },
+    {
+      key: 'doNumber',
+      label: 'DO 編號',
+      type: 'mono',
+      sub: 'soText',
+      width: 'calc(112px + clamp(0px, (100vw - 1440px) * 0.09, 24px))',
+      grow: false,
+    },
+    { key: 'shipText', label: '出貨日', type: 'mono', align: 'right', width: '116px' },
     {
       key: 'dueText',
-      label: '到期日',
+      label: '收款期限',
       type: 'mono',
-      width: '112px',
+      align: 'right',
+      width: '116px',
       tone: (row) => DUE_TONES[row.dueStatus],
     },
-    { key: 'totalAmount', label: '含稅金額', type: 'money', width: '120px' },
-    { key: 'balance', label: '未收餘額', type: 'money', width: '120px' },
-    { key: 'status', label: '狀態', type: 'status', width: '104px' },
-    { key: 'flags', label: '警示', type: 'flags' },
+    { key: 'totalAmount', label: '含稅金額', type: 'money', width: '122px' },
+    { key: 'balance', label: '未收餘額', type: 'money', width: '122px', grow: false },
+    { key: 'flags', label: '警示', type: 'flags', width: '96px' },
+    { key: 'status', label: '狀態', type: 'status', width: '96px' },
   ],
   rowLink: (row) => ({ name: 'receivableDetail', params: { id: row.id } }),
 }
@@ -96,7 +108,7 @@ export function receivableSteps(receivable) {
       ? { state: 'done' }
       : status === 'PENDING_CONFIRMATION'
         ? { state: 'todo' }
-        : { state: 'current', note: '收清後結清' }
+        : { state: 'current', note: '全數收款後結清' }
   return [
     { key: 'post', label: '出貨過帳', state: 'done', time: receivable.createdAt },
     { key: 'confirm', label: '確認應收', ...confirmStep },

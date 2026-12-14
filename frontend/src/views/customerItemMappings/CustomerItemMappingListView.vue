@@ -39,24 +39,13 @@ const canViewPrices = authStore.hasPermission('CUSTOMER_PRICE_VIEW')
 const canViewStandardPrice = authStore.hasPermission('STANDARD_PRICE_VIEW')
 
 const PRICE_COLUMNS = ['unit', 'unitPrice', 'priceReview']
-// 看得到價格時的欄寬（欄位多，品名與客戶要留寬一點）
-const PRICE_VIEW_WIDTHS = {
-  customerItemCode: '12%',
-  itemCode: '25%',
-  customerName: '23%',
-  unit: '6%',
-  unitPrice: '10%',
-  priceReview: '120px',
-  status: '76px',
-}
-
 // 沒有新增權限的人不顯示［新增］按鈕
 const config = {
   ...customerItemMappingsList,
   minTableWidth: canViewPrices ? '1140px' : '860px',
-  columns: customerItemMappingsList.columns
-    .filter((c) => canViewPrices || !PRICE_COLUMNS.includes(c.key))
-    .map((c) => (canViewPrices ? { ...c, width: PRICE_VIEW_WIDTHS[c.key] } : c)),
+  columns: customerItemMappingsList.columns.filter(
+    (c) => canViewPrices || !PRICE_COLUMNS.includes(c.key),
+  ),
   primaryAction: authStore.hasPermission('CUSTOMER_ITEM_MAPPING_CREATE')
     ? customerItemMappingsList.primaryAction
     : null,
@@ -87,7 +76,7 @@ async function loadMappings(params) {
   }
 }
 
-// 新增對話框的選項：只能選已啟用的客戶與公司料號
+// 新增對話框的選項：僅能選擇已啟用的客戶與公司料號
 const { data: customerPage } = useAsync(() =>
   fetchCustomers({ status: 'ACTIVE', page: 0, size: 100 }),
 )
@@ -153,11 +142,11 @@ function handleSaved(saved, { created, submitted, submitFailure }) {
     return
   }
   if (submitFailure) {
-    notify.error(`${saved.customerItemCode} 已存成草稿，但送審失敗：${submitFailure.message}`)
+    notify.error(`${saved.customerItemCode} 已儲存為草稿，但送審失敗：${submitFailure.message}`)
   } else if (submitted) {
     notify.success(`${saved.customerItemCode} 已建立並送審`)
   } else {
-    notify.success(`${saved.customerItemCode} 已存成草稿`)
+    notify.success(`${saved.customerItemCode} 已儲存為草稿`)
   }
   router.push({ name: 'customerItemMappingDetail', params: { id: saved.id } })
 }

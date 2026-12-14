@@ -3,7 +3,7 @@
 // 核准與退回不在這裡，走核准作業（/approval-requests）。
 import http from './http'
 
-// GET /sales-orders?keyword=&status=&customerId=&page=&size=：訂單清單（keyword 比對 SO 編號與客戶訂單編號）
+// GET /sales-orders?keyword=&status=&customerId=&page=&size=：訂單清單（keyword 比對 SO 編號與客戶單號）
 export async function fetchSalesOrders(params = { page: 0, size: 100 }) {
   const { data } = await http.get('/sales-orders', { params })
   return data
@@ -13,6 +13,13 @@ export async function fetchSalesOrders(params = { page: 0, size: 100 }) {
 // 有 SO_CREATE 或 SO_VIEW 就能查；回傳 [{ id, name }]
 export async function fetchResponsibleSalesOptions() {
   const { data } = await http.get('/sales-orders/responsible-sales-options')
+  return data
+}
+
+// GET /sales-orders/shortages?companyItemId=&preferredSupplierId=：採購需求（缺料清單）。
+// 已核准訂單中尚待規劃大於 0 的明細，不分頁；數量是庫存基準單位，附料號的偏好供應商，不含價格
+export async function fetchSalesOrderShortages(params = {}) {
+  const { data } = await http.get('/sales-orders/shortages', { params })
   return data
 }
 
@@ -30,6 +37,16 @@ export async function fetchSalesOrder(id) {
 export async function createSalesOrder(body) {
   const { data } = await http.post('/sales-orders', body)
   return data
+}
+
+// 下載訂單確認單：GET /sales-orders/{id}/confirmation（只限已核准、已結案）。
+// 後端檔名是「SO 編號-confirmation-v版次.pdf」，每核准一張餘量取消版次加 1；
+// 後端的 CORS 沒有開放 Content-Disposition 給瀏覽器讀，讀不到檔名時用 fallbackName
+export async function downloadSalesOrderConfirmation(id, fallbackName) {
+  const response = await http.get(`/sales-orders/${id}/confirmation`, { responseType: 'blob' })
+  const disposition = response.headers['content-disposition'] ?? ''
+  const filename = disposition.match(/filename="?([^";]+)"?/)?.[1] ?? fallbackName
+  return { blob: response.data, filename }
 }
 
 // 修改草稿：PUT /sales-orders/{id}（只限草稿與退回；整份取代，明細全部重新送出）

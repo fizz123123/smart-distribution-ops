@@ -136,7 +136,7 @@ defineExpose({ open: openDialog })
 
     <p class="note" role="note">
       <AppIcon name="info" :size="15" />
-      填寫要取消的數量，不取消的明細留空。已排定出貨的數量不能取消。
+      請僅填寫欲取消明細的數量；已排定出貨的數量不可取消。
     </p>
 
     <div class="table-wrap">
@@ -194,7 +194,7 @@ defineExpose({ open: openDialog })
       </table>
     </div>
     <p class="hint">已出貨、排定出貨、已取消為庫存基準單位；本次取消以訂購單位填寫。</p>
-    <p v-if="linesMissing" class="field-error" role="alert">請至少填一行取消數量</p>
+    <p v-if="linesMissing" class="field-error" role="alert">請至少填寫一行取消數量</p>
 
     <el-form
       ref="formRef"
@@ -236,7 +236,7 @@ defineExpose({ open: openDialog })
 
 .code {
   margin-left: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -249,7 +249,7 @@ defineExpose({ open: openDialog })
   padding: 10px 14px;
   border-radius: var(--r-lg);
   background: rgba(105, 176, 172, 0.14);
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -273,7 +273,7 @@ defineExpose({ open: openDialog })
 
 .base-qty {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -293,7 +293,7 @@ defineExpose({ open: openDialog })
 
 .unit {
   min-width: 24px;
-  font-size: 13px;
+  font-size: 14px;
   text-align: left;
   color: var(--ink-2);
 }
@@ -304,13 +304,13 @@ defineExpose({ open: openDialog })
 
 .hint {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
 .field-error {
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--danger);
 }
 
@@ -324,6 +324,6 @@ defineExpose({ open: openDialog })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
 }
 </style>

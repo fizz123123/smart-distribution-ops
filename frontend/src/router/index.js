@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 
-import { canAccess, findNavigationItem } from '@/config/navigation'
+import { canAccess, findNavigationItem, visibleNavigation } from '@/config/navigation'
 import AppLayout from '@/layouts/AppLayout.vue'
 import { useAuthStore } from '@/stores/auth'
 
@@ -34,18 +34,24 @@ const routes = [
     path: '/',
     component: AppLayout,
     children: [
-      // 登入後的第一頁：我的工作台（HOME-01），所有人都一樣
+      // 登入後的第一頁：我的工作台（HOME-01）；系統管理員沒有工作台，改進第一個看得到的頁面
       {
         path: '',
         name: 'home',
         component: () => import('@/views/HomeView.vue'),
-        meta: { title: '工作台' },
+        meta: { title: '工作台', navigation: findNavigationItem('HOME-01') },
       },
       {
         path: 'dashboard',
         name: 'dashboard',
         component: () => import('@/views/dashboard/DashboardView.vue'),
-        meta: { title: '營運儀表板', navigation: findNavigationItem('ANA-01') },
+        meta: { title: '營運分析', navigation: findNavigationItem('ANA-01') },
+      },
+      {
+        path: 'assistant',
+        name: 'assistant',
+        component: () => import('@/views/assistant/AssistantView.vue'),
+        meta: { title: '營運助理', navigation: findNavigationItem('AI-02') },
       },
       {
         path: 'approvals',
@@ -119,7 +125,7 @@ const routes = [
         path: 'sales-orders',
         name: 'salesOrders',
         component: () => import('@/views/salesOrders/SalesOrderListView.vue'),
-        meta: { title: '銷售管理', navigation: findNavigationItem('SAL-01') },
+        meta: { title: '銷售訂單', navigation: findNavigationItem('SAL-01') },
       },
       {
         path: 'sales-orders/:id(\\d+)',
@@ -132,6 +138,12 @@ const routes = [
         name: 'purchaseOrders',
         component: () => import('@/views/purchaseOrders/PurchaseOrderListView.vue'),
         meta: { title: '採購管理', navigation: findNavigationItem('PUR-01') },
+      },
+      {
+        path: 'purchase-demands',
+        name: 'purchaseDemands',
+        component: () => import('@/views/purchaseOrders/PurchaseDemandView.vue'),
+        meta: { title: '採購需求', navigation: findNavigationItem('PUR-01-DEMAND') },
       },
       {
         path: 'purchase-orders/:id(\\d+)',
@@ -258,6 +270,9 @@ router.beforeEach((to) => {
 
   const item = to.meta.navigation
   if (item && !canAccess(item, authStore)) {
+    // 首頁看不到工作台時（系統管理員），改進選單裡第一個看得到的頁面
+    const first = to.name === 'home' ? visibleNavigation(authStore)[0] : null
+    if (first) return first.to ?? first.children[0].to
     return FORBIDDEN_PATH
   }
 

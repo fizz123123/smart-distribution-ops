@@ -86,8 +86,21 @@ onBeforeUnmount(() => {
     <!-- 用 custom 避免 Logo 在首頁也被標成 aria-current -->
     <RouterLink v-slot="{ href, navigate }" to="/" custom>
       <a :href="href" class="logo" aria-label="THERMAL ROLL，回到我的工作台" @click="navigate">
-        <span class="logo-mark mono" aria-hidden="true">TR</span>
-        <span class="logo-text" aria-hidden="true">THERMAL<em>ROLL</em></span>
+        <!-- 展開時放橫式標誌（TR 圖示＋名稱），收合時只放 TR 圖示 -->
+        <img
+          v-if="isCollapsed"
+          class="logo-mark"
+          src="@/assets/logo-mark.webp"
+          alt=""
+          aria-hidden="true"
+        />
+        <img
+          v-else
+          class="logo-wordmark"
+          src="@/assets/logo-wordmark.webp"
+          alt=""
+          aria-hidden="true"
+        />
       </a>
     </RouterLink>
 
@@ -211,35 +224,29 @@ onBeforeUnmount(() => {
   margin-bottom: 10px;
   border-bottom: 1px solid var(--line-soft);
   font-weight: 800;
-  font-size: 15px;
+  font-size: 16px;
   letter-spacing: 0.3px;
   color: var(--ink);
 }
 
+/* 系統圖示（透明底深藍 TR），收合時用 */
 .logo-mark {
-  display: grid;
-  place-items: center;
+  display: block;
   flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: var(--r-xs);
-  background: var(--accent-strong);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0;
 }
 
-.logo-text em {
-  font-style: normal;
-  color: var(--accent);
-  margin-left: 6px;
+/* 橫式標誌（TR＋THERMAL ROLL＋SMART OPERATIONS SYSTEM），展開時用；寬度撐滿選單 */
+.logo-wordmark {
+  display: block;
+  width: 100%;
+  max-width: 190px;
+  height: auto;
 }
 
 h6 {
   margin: 0;
   padding: 0 18px 8px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 500;
   letter-spacing: 1.5px;
   color: var(--ink-3);
@@ -263,6 +270,16 @@ h6 {
 }
 
 /* 選單項目（展開） */
+/* 選單項目：滑鼠移過時顏色用 0.12 秒漸變 */
+.link,
+.sub-link,
+.toggle,
+.flyout-link {
+  transition:
+    background-color 0.12s ease-out,
+    color 0.12s ease-out;
+}
+
 .link {
   position: relative;
   display: grid;
@@ -275,7 +292,7 @@ h6 {
   border-radius: var(--r-lg);
   background: transparent;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 15px;
   text-align: left;
 }
 
@@ -313,7 +330,7 @@ h6 {
 }
 
 .badge {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   padding: 0 6px;
   border-radius: var(--r-xs);
@@ -330,7 +347,7 @@ h6 {
   margin: 1px 10px 1px 40px;
   padding: 7px 12px;
   border-radius: var(--r-md);
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--ink-2);
 }
 
@@ -366,7 +383,7 @@ h6 {
   border-radius: var(--r-md);
   background: rgba(255, 255, 255, 0.85);
   color: var(--ink-2);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .toggle .icon {
@@ -381,7 +398,7 @@ h6 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-3);
 }
 
@@ -410,14 +427,12 @@ h6 {
 }
 
 .collapsed .logo-mark {
-  width: 48px;
+  width: 44px;
   height: 44px;
   border-radius: var(--r-lg);
-  font-size: 14px;
 }
 
 .collapsed .label,
-.collapsed .logo-text,
 .collapsed .chev {
   position: absolute;
   width: 1px;
@@ -458,7 +473,7 @@ h6 {
   padding: 0 4px;
   line-height: 16px;
   border-radius: 8px;
-  font-size: 9px;
+  font-size: 10px;
   text-align: center;
   background: var(--warning-strong);
   color: #fff;
@@ -477,7 +492,7 @@ h6 {
   border-radius: var(--r-sm);
   background: var(--ink);
   color: #fff;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
@@ -502,7 +517,7 @@ h6 {
 
 .flyout-title {
   padding: 6px 10px 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 1px;
   color: var(--ink-3);
@@ -512,7 +527,7 @@ h6 {
   display: block;
   padding: 8px 10px;
   border-radius: var(--r-sm);
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink-2);
 }
 

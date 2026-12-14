@@ -44,11 +44,11 @@ const historySection = ref(null)
 const statusNotice = computed(() => {
   switch (customer.value?.status) {
     case 'DRAFT':
-      return '這是草稿，資料確認後請送審。'
+      return '此為草稿，確認資料後請送審。'
     case 'PENDING_APPROVAL':
-      return '等待業務主管核准。核准前不能修改，核准後才能在訂單中選用。'
+      return '等待業務主管核准。核准前無法修改，核准後即可在訂單中選用。'
     case 'INACTIVE':
-      return '已停用：新訂單不能選用這位客戶，舊訂單與歷史資料都保留。'
+      return '已停用：新訂單無法選用此客戶，既有訂單與歷史資料均保留。'
     default:
       return ''
   }
@@ -292,7 +292,9 @@ function handleSaved(saved) {
       </section>
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 
   <CustomerFormDialog ref="formDialog" @saved="handleSaved" />
@@ -311,7 +313,7 @@ function handleSaved(saved) {
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 
@@ -320,15 +322,15 @@ function handleSaved(saved) {
   padding: 0 var(--tools-w) 0 4px;
 }
 
-/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
+/* 頁面位置：和右上角的重新整理、通知同一個高度；下面緊接標題，卡片和清單頁的卡片同高 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: 36px;
   padding-top: 12px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink-3);
 }
 
@@ -347,14 +349,13 @@ function handleSaved(saved) {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 8px;
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   color: var(--accent-strong);
 }
 
 .page-head h1 .code {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -364,7 +365,7 @@ function handleSaved(saved) {
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -421,7 +422,7 @@ function handleSaved(saved) {
 
 .group-title {
   margin-bottom: 12px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -440,13 +441,13 @@ function handleSaved(saved) {
 }
 
 .pairs dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
 .pairs dd {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 400;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -466,7 +467,7 @@ function handleSaved(saved) {
   padding: 0;
   border: 0;
   background: none;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--accent);
   cursor: pointer;

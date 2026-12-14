@@ -37,7 +37,7 @@ const emit = defineEmits(['confirm'])
 
 <style scoped>
 .desc {
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.7;
   color: var(--ink-2);
   overflow-wrap: anywhere;
@@ -49,7 +49,7 @@ const emit = defineEmits(['confirm'])
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 </style>

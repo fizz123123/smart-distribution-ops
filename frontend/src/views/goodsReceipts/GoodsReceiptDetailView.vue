@@ -46,7 +46,7 @@ const qty = (value) => formatFactor(value ?? 0)
           <span class="mono">{{ receipt.receiptNumber }}</span>
         </h1>
         <p class="notice" role="status">
-          <AppIcon name="info" :size="15" />已過帳，收貨紀錄不能修改或刪除；只有合格數量入庫。
+          <AppIcon name="info" :size="15" />已過帳，收貨紀錄無法修改或刪除；僅合格數量入庫。
         </p>
       </header>
 
@@ -96,7 +96,7 @@ const qty = (value) => formatFactor(value ?? 0)
           </tbody>
         </table>
 
-        <p class="head-note">數量為採購單的單位</p>
+        <p class="head-note">數量以採購單單位顯示</p>
         <div class="sheet-wrap">
           <table class="sheet">
             <caption class="sr-only">
@@ -144,7 +144,9 @@ const qty = (value) => formatFactor(value ?? 0)
       </section>
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 </template>
 
@@ -152,7 +154,7 @@ const qty = (value) => formatFactor(value ?? 0)
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 
@@ -161,15 +163,15 @@ const qty = (value) => formatFactor(value ?? 0)
   padding: 0 var(--tools-w) 0 4px;
 }
 
-/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
+/* 頁面位置：和右上角的重新整理、通知同一個高度；下面緊接標題，卡片和清單頁的卡片同高 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: 36px;
   padding-top: 12px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink-3);
 }
 
@@ -188,9 +190,8 @@ const qty = (value) => formatFactor(value ?? 0)
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 8px;
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   color: var(--accent-strong);
 }
 
@@ -200,7 +201,7 @@ const qty = (value) => formatFactor(value ?? 0)
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -221,7 +222,7 @@ const qty = (value) => formatFactor(value ?? 0)
 }
 
 .section-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -238,7 +239,7 @@ const qty = (value) => formatFactor(value ?? 0)
 .sheet {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .sheet th,
@@ -298,13 +299,13 @@ const qty = (value) => formatFactor(value ?? 0)
 
 .head-note {
   margin: 16px 0 6px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
 .sub {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--ink-3);
 }

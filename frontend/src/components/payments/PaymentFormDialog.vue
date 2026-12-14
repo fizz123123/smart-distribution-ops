@@ -11,7 +11,7 @@ import { formatDate, formatMoney, todayDate } from '@/utils/format'
 
 // 登錄收款對話框（FIN-02，財務）。父元件用 ref 呼叫 open()，成功後收到 saved 事件。
 // 做法參考一般收款單：先選客戶，列出這位客戶還沒收清的應收（後端依到期日排序），
-// 勾選要沖銷的應收；勾選時「本次沖帳」帶入後端的未收餘額，部分收款再自己改。
+// 勾選欲沖銷的應收帳款；勾選時「本次沖銷」帶入後端的未收餘額，部分收款再自己改。
 // 收款金額由財務照實際收到的錢填寫，不自動帶入。下方顯示已分配加總和收款金額是否相符
 // （前端加總，使用者同意的例外）；每筆不超過未收餘額、加總等於收款金額，後端仍會再驗證。
 // 收款建立即確認、不能修改，所以分兩步：先填寫，再確認一次才送出。
@@ -66,7 +66,7 @@ const isBalanced = computed(() => hasAmount.value && difference.value === 0)
 
 function rowError(row) {
   if (!row.checked) return ''
-  if (!(Number(row.allocated) > 0)) return '請填本次沖帳金額'
+  if (!(Number(row.allocated) > 0)) return '請填寫本次沖銷金額'
   if (Number(row.allocated) > Number(row.receivable.balance)) return '超過未收餘額'
   return ''
 }
@@ -79,16 +79,17 @@ const fieldErrors = computed(() => {
     customer: customerId.value ? '' : '請選擇客戶',
     receivedDate: receivedDate.value ? '' : '請選擇收款日',
     method: method.value ? '' : '請選擇收款方式',
-    amount: hasAmount.value ? '' : '請填收款金額',
+    amount: hasAmount.value ? '' : '請填寫收款金額',
   }
 })
 
 const formError = computed(() => {
   if (!tried.value || !customerId.value) return ''
-  if (!picked.value.length) return '請至少勾選一筆要沖銷的應收'
-  if (picked.value.length > MAX_ALLOCATIONS) return `一張收款單最多沖銷 ${MAX_ALLOCATIONS} 筆應收`
+  if (!picked.value.length) return '請至少勾選一筆欲沖銷的應收帳款'
+  if (picked.value.length > MAX_ALLOCATIONS)
+    return `每張收款單最多可沖銷 ${MAX_ALLOCATIONS} 筆應收帳款`
   if (hasAmount.value && !isBalanced.value && !picked.value.some(rowError)) {
-    return '已分配加總要等於收款金額'
+    return '沖銷金額合計須等於收款金額'
   }
   return ''
 })
@@ -182,7 +183,7 @@ defineExpose({ open: openDialog })
     <template #header>
       <h2 class="title">{{ step === 'edit' ? '登錄收款' : '確認登錄收款' }}</h2>
       <p v-if="step === 'edit'" class="lead">
-        選擇客戶後勾選這筆收款要沖銷的應收；勾選時帶入未收餘額，部分收款請修改本次沖帳金額。
+        請先選擇客戶，再勾選欲沖銷的應收帳款。勾選後將帶入未收餘額；若為部分收款，請修改本次沖銷金額。
       </p>
       <p v-else class="lead">請確認以下內容。</p>
     </template>
@@ -269,7 +270,7 @@ defineExpose({ open: openDialog })
             :controls="false"
             :disabled="isSubmitting"
             :class="{ invalid: fieldErrors.amount }"
-            placeholder="實際收到的金額"
+            placeholder="實際收款金額"
             aria-label="收款金額"
             class="amount"
           />
@@ -282,26 +283,26 @@ defineExpose({ open: openDialog })
       <div class="table-wrap">
         <table class="table entry">
           <caption class="sr-only">
-            勾選要沖銷的應收
+            勾選欲沖銷的應收帳款
           </caption>
           <thead>
             <tr>
               <th scope="col" class="w-check"><span class="sr-only">選取</span></th>
               <th scope="col">應收編號</th>
               <th scope="col">發票號碼</th>
-              <th scope="col">到期日</th>
+              <th scope="col">收款期限</th>
               <th scope="col" class="text-right">含稅總額</th>
               <th scope="col" class="text-right">已收</th>
               <th scope="col" class="text-right">未收餘額</th>
-              <th scope="col" class="w-input">本次沖帳</th>
+              <th scope="col" class="w-input">本次沖銷</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="!customerId">
-              <td colspan="8" class="state">先選擇客戶，才會列出未收的應收帳款</td>
+              <td colspan="8" class="state">請先選擇客戶，系統將列出未收的應收帳款</td>
             </tr>
             <tr v-else-if="isLoadingRows">
-              <td colspan="8" class="state">載入中…</td>
+              <td colspan="8" class="state loading-hint">載入中…</td>
             </tr>
             <tr v-else-if="rowsError">
               <td colspan="8" class="state error">
@@ -313,7 +314,7 @@ defineExpose({ open: openDialog })
             </tr>
             <tr v-else-if="!rows.length">
               <td colspan="8" class="state">
-                這位客戶沒有未收的應收帳款；待確認的應收要先確認才能收款。
+                此客戶沒有未收的應收帳款；待確認的應收帳款須經財務確認後才能收款。
               </td>
             </tr>
             <template v-else>
@@ -350,7 +351,7 @@ defineExpose({ open: openDialog })
                     :controls="false"
                     :disabled="!row.checked || isSubmitting"
                     :class="{ invalid: shownRowError(row) }"
-                    :aria-label="`${row.receivable.receivableNumber} 本次沖帳`"
+                    :aria-label="`${row.receivable.receivableNumber} 本次沖銷`"
                     class="allocated"
                   />
                   <p v-if="shownRowError(row)" class="row-error" role="alert">
@@ -409,15 +410,15 @@ defineExpose({ open: openDialog })
       <div class="table-wrap">
         <table class="table review">
           <caption class="sr-only">
-            這次要沖銷的應收
+            本次沖銷的應收帳款
           </caption>
           <thead>
             <tr>
               <th scope="col">應收編號</th>
               <th scope="col">發票號碼</th>
-              <th scope="col">到期日</th>
+              <th scope="col">收款期限</th>
               <th scope="col" class="text-right">未收餘額</th>
-              <th scope="col" class="text-right">本次沖帳</th>
+              <th scope="col" class="text-right">本次沖銷</th>
             </tr>
           </thead>
           <tbody>
@@ -446,7 +447,7 @@ defineExpose({ open: openDialog })
           <AppIcon
             name="alert"
             :size="15"
-          />登錄後收款單不能修改；登錄錯誤只能由財務主管作廢。金額有誤請回上一步修改。
+          />登錄後收款單無法修改；如登錄有誤，僅能由財務主管作廢。金額有誤請回上一步修改。
         </p>
         <el-button text :disabled="isSubmitting" @click="step = 'edit'">上一步</el-button>
         <el-button type="primary" :loading="isSubmitting" @click="submit">確認登錄</el-button>
@@ -464,7 +465,7 @@ defineExpose({ open: openDialog })
 
 .lead {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -486,7 +487,7 @@ defineExpose({ open: openDialog })
 }
 
 .label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -498,7 +499,7 @@ defineExpose({ open: openDialog })
 
 .opt {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -520,7 +521,7 @@ defineExpose({ open: openDialog })
 }
 
 .field-error {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--danger);
 }
 
@@ -587,7 +588,7 @@ defineExpose({ open: openDialog })
 
 .row-error {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--danger);
 }
 
@@ -599,12 +600,12 @@ defineExpose({ open: openDialog })
   align-items: baseline;
   gap: 8px;
   margin-top: 10px;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink-2);
 }
 
 .totals b {
-  font-size: 16px;
+  font-size: 16.5px;
   color: var(--ink);
 }
 
@@ -639,13 +640,13 @@ defineExpose({ open: openDialog })
 }
 
 .facts dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
 .facts dd {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -661,7 +662,7 @@ defineExpose({ open: openDialog })
 
 .sub {
   margin-left: 4px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -671,7 +672,7 @@ defineExpose({ open: openDialog })
   align-items: flex-start;
   gap: 6px;
   margin-bottom: 10px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   line-height: 1.5;
   text-align: left;
 }
@@ -691,6 +692,6 @@ defineExpose({ open: openDialog })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
 }
 </style>

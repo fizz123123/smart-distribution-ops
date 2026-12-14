@@ -12,7 +12,7 @@ import { formatDate, formatDateTime } from '@/utils/format'
 
 // 待收明細對話框（WH-01）：從待收貨清單點 PO 編號打開；父元件用 ref 呼叫 open(po)。
 // 採購單的資料直接用待收貨清單那一列（後端沒有查單一張待收貨的 API，倉管也不能查看採購單），
-// 不含單價。下面列出這張採購單的收貨紀錄；倉管可以從這裡按［驗收入庫］。
+// 不含單價。下面列出此採購單的收貨紀錄；倉管可以從這裡按［驗收入庫］。
 defineProps({
   units: { type: Array, default: () => [] },
 })
@@ -83,7 +83,7 @@ defineExpose({ open: openDialog })
       <div class="table-wrap">
         <table class="table lines-table">
           <caption class="sr-only">
-            這張採購單的明細與未結數量
+            此採購單的明細與未結數量
           </caption>
           <thead>
             <tr>
@@ -126,7 +126,7 @@ defineExpose({ open: openDialog })
       <div v-else class="table-wrap" :aria-busy="isLoadingReceipts">
         <table class="table">
           <caption class="sr-only">
-            這張採購單的收貨紀錄
+            此採購單的收貨紀錄
           </caption>
           <thead>
             <tr>
@@ -151,10 +151,10 @@ defineExpose({ open: openDialog })
               <td class="mono">{{ formatDateTime(r.postedAt) }}</td>
             </tr>
             <tr v-if="isLoadingReceipts && !receiptPage">
-              <td colspan="4" class="state">載入中…</td>
+              <td colspan="4" class="state loading-hint">載入中…</td>
             </tr>
             <tr v-else-if="receiptPage && !receiptPage.content.length">
-              <td colspan="4" class="state">還沒有收貨紀錄</td>
+              <td colspan="4" class="state">尚無收貨紀錄</td>
             </tr>
           </tbody>
         </table>
@@ -180,7 +180,7 @@ defineExpose({ open: openDialog })
 }
 
 .title .code {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -199,7 +199,7 @@ defineExpose({ open: openDialog })
 }
 
 .pairs dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -209,7 +209,7 @@ defineExpose({ open: openDialog })
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -236,7 +236,7 @@ defineExpose({ open: openDialog })
 
 .sub {
   margin-left: 8px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -252,7 +252,7 @@ defineExpose({ open: openDialog })
 
 .sub-title {
   margin: 18px 0 8px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -264,7 +264,7 @@ defineExpose({ open: openDialog })
 }
 
 .load-error {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--danger);
 }
 </style>

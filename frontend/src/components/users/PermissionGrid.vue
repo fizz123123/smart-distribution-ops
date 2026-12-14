@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { gridColumnWidths } from '@/config/identity'
 
 // 有效權限表（資料 × 動作）。檢視時顯示勾勾；編輯時可以勾選或取消個別額外授權。
-// 角色本來就有的權限：深藍勾，不能改。個別額外授權：綠色圓點。
+// 角色既有權限的權限：深藍勾，不能改。個別額外授權：綠色圓點。
 // v-model 是編輯中「要有個別授權」的權限代碼；只有 editing 為 true 時才會改動。
 const checked = defineModel({ type: Array, default: () => [] })
 
@@ -43,10 +43,10 @@ function toggle(code, isChecked) {
           <th scope="row">{{ r.label }}</th>
           <td v-for="(c, i) in r.cells" :key="i" class="cell">
             <span v-if="c" class="slot" :style="slotStyle(i)">
-              <!-- 角色本來就有：深藍勾，不能改 -->
-              <span v-if="c.kind === 'role'" class="mark role" title="角色本來就有">
-                <input v-if="editing" type="checkbox" checked disabled aria-label="角色本來就有" />
-                <template v-else>✓<span class="sr-only">角色本來就有</span></template>
+              <!-- 角色既有權限：深藍勾，不能改 -->
+              <span v-if="c.kind === 'role'" class="mark role" title="角色既有權限">
+                <input v-if="editing" type="checkbox" checked disabled aria-label="角色既有權限" />
+                <template v-else>✓<span class="sr-only">角色既有權限</span></template>
               </span>
               <!-- 可以個別授權 -->
               <template v-else-if="c.kind === 'grant' || c.kind === 'open'">
@@ -61,14 +61,14 @@ function toggle(code, isChecked) {
                 <span v-else-if="c.kind === 'grant'" class="mark grant" title="個別額外授權">
                   <span class="sr-only">個別額外授權</span>
                 </span>
-                <span v-else class="mark missing">—<span class="sr-only">沒有</span></span>
+                <span v-else class="mark missing">—<span class="sr-only">無此權限</span></span>
               </template>
-              <span v-else class="mark missing">—<span class="sr-only">沒有</span></span>
+              <span v-else class="mark missing">—<span class="sr-only">無此權限</span></span>
             </span>
           </td>
         </tr>
         <tr v-if="!grid.rows.length">
-          <td :colspan="grid.actions.length + 1" class="state">沒有任何權限</td>
+          <td :colspan="grid.actions.length + 1" class="state">無任何權限</td>
         </tr>
       </tbody>
     </table>
@@ -91,7 +91,7 @@ function toggle(code, isChecked) {
 
 .perm-table th[scope='row'] {
   background: transparent;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
   text-align: left;
@@ -148,7 +148,7 @@ input[type='checkbox']:disabled {
   display: flex;
   gap: 18px;
   padding: 10px 20px 14px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 

@@ -42,7 +42,7 @@ const open = computed({
 const rules = {
   name: [{ required: true, message: '請輸入客戶名稱', trigger: 'blur' }],
   taxId: [
-    { pattern: /^\d{8}$/, message: '統一編號是 8 碼數字；個人客戶可以不填', trigger: 'blur' },
+    { pattern: /^\d{8}$/, message: '統一編號須為 8 碼數字；個人客戶可不填', trigger: 'blur' },
   ],
   email: [{ type: 'email', message: 'Email 格式不正確', trigger: 'blur' }],
 }
@@ -138,8 +138,8 @@ defineExpose({ openCreate, openEdit })
       <p class="lead">
         {{
           customer
-            ? '修改後會寫入異動紀錄，保存修改前後的值。'
-            : '先存成草稿，送審並經主管核准後，才能在訂單中選用這位客戶。'
+            ? '修改前後的內容將記錄於異動紀錄。'
+            : '可先儲存為草稿，或直接送審；經主管核准後，即可在訂單中選用。'
         }}
       </p>
     </template>
@@ -179,7 +179,7 @@ defineExpose({ openCreate, openEdit })
           placeholder="8 碼數字"
           :disabled="isIdentityLocked"
         />
-        <div class="help">個人客戶可以不填</div>
+        <div class="help">個人客戶可不填</div>
       </el-form-item>
 
       <el-form-item for="customer-payment-term">
@@ -190,7 +190,7 @@ defineExpose({ openCreate, openEdit })
           disabled
         />
         <div class="help">
-          {{ customer ? '由財務主管在詳情頁另外修改' : '新客戶預設現結，核准後由財務主管調整' }}
+          {{ customer ? '由財務主管於詳情頁另行修改' : '新客戶預設為現結，核准後可由財務主管調整' }}
         </div>
       </el-form-item>
 
@@ -200,7 +200,7 @@ defineExpose({ openCreate, openEdit })
           id="customer-contact"
           v-model="form.contactName"
           maxlength="50"
-          placeholder="例如 王先生"
+          placeholder="例如：王先生"
         />
       </el-form-item>
 
@@ -211,7 +211,7 @@ defineExpose({ openCreate, openEdit })
           v-model="form.phone"
           type="tel"
           maxlength="30"
-          placeholder="例如 05-2233-4455"
+          placeholder="例如：05-2233-4455"
         />
       </el-form-item>
 
@@ -244,11 +244,11 @@ defineExpose({ openCreate, openEdit })
 
     <p v-if="isIdentityLocked" class="note" role="note">
       <AppIcon name="info" :size="16" />
-      <span>客戶已啟用，名稱與統一編號不能修改；聯絡人、電話、Email、地址可以直接修改。</span>
+      <span>客戶已啟用，名稱與統一編號無法修改；聯絡人、電話、Email、地址可直接修改。</span>
     </p>
     <p v-else-if="!customer" class="note" role="note">
       <AppIcon name="info" :size="16" />
-      <span>客戶編號會在儲存後由系統產生。</span>
+      <span>客戶編號將於儲存後由系統產生。</span>
     </p>
 
     <p v-if="error && !error.fieldErrors?.length" class="error" role="alert">
@@ -277,14 +277,14 @@ defineExpose({ openCreate, openEdit })
 
 .code {
   margin-left: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
 
 .lead {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -300,7 +300,7 @@ defineExpose({ openCreate, openEdit })
 
 .opt {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -308,7 +308,7 @@ defineExpose({ openCreate, openEdit })
 .help {
   width: 100%;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--ink-3);
 }
@@ -321,7 +321,7 @@ defineExpose({ openCreate, openEdit })
   padding: 12px 14px;
   border-radius: var(--r-lg);
   background: rgba(105, 176, 172, 0.14);
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.6;
   color: var(--ink-2);
 }
@@ -337,7 +337,7 @@ defineExpose({ openCreate, openEdit })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 

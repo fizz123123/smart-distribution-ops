@@ -63,6 +63,17 @@ export async function closePurchaseOrderShort(id, { reason, version }) {
   return data
 }
 
+/**
+ * 依供應商批次建立草稿：POST /purchase-orders/batch-drafts（最多 100 筆）。
+ * 一家供應商一張草稿，每筆都關聯原本的訂單明細；單價帶入最近一次核准單價。回傳建立的草稿（PO 詳情）。
+ * 錯誤訊息的「第 N 行」是送出的第 N 筆。
+ * @param {Array<{ salesOrderLineId, supplierId, quantity }>} lines supplierId 不填就用偏好供應商；數量是基準單位
+ */
+export async function createPurchaseOrderBatchDrafts(lines) {
+  const { data } = await http.post('/purchase-orders/batch-drafts', { lines })
+  return data
+}
+
 // 下載正式 PDF：GET /purchase-orders/{id}/document（核准後才有；作廢的檔名結尾是 -voided）
 // 後端的 CORS 沒有開放 Content-Disposition 給瀏覽器讀，讀不到檔名時用 fallbackName
 export async function downloadPurchaseOrderDocument(id, fallbackName) {

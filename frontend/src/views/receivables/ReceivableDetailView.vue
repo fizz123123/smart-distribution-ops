@@ -47,10 +47,10 @@ const statusNotice = computed(() =>
 const dueNotice = computed(() => {
   const r = receivable.value
   if (r?.dueStatus === 'OVERDUE') {
-    return { tone: 'danger', text: `已逾期：到期日 ${formatDate(r.dueDate)}，還有未收餘額。` }
+    return { tone: 'danger', text: `已逾期：收款期限 ${formatDate(r.dueDate)}，尚有未收餘額。` }
   }
   if (r?.dueStatus === 'DUE_SOON') {
-    return { tone: 'warning', text: `即將到期：到期日 ${formatDate(r.dueDate)}。` }
+    return { tone: 'warning', text: `即將到期：收款期限 ${formatDate(r.dueDate)}。` }
   }
   return null
 })
@@ -205,7 +205,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
               <td class="mono">{{ formatDate(receivable.deliveryOrder.actualShipmentDate) }}</td>
             </tr>
             <tr>
-              <th scope="row">銷售單</th>
+              <th scope="row">銷售訂單</th>
               <td>
                 <RouterLink
                   v-if="canViewOrders"
@@ -216,7 +216,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
                 </RouterLink>
                 <span v-else class="mono">{{ receivable.salesOrder.soNumber }}</span>
               </td>
-              <th scope="row">到期日</th>
+              <th scope="row">收款期限</th>
               <td class="mono" :class="dueNotice?.tone">{{ formatDate(receivable.dueDate) }}</td>
             </tr>
             <tr>
@@ -234,7 +234,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
           </tbody>
         </table>
 
-        <p class="head-note">數量為銷售單的單位；明細金額未稅</p>
+        <p class="head-note">數量以銷售訂單單位顯示；明細金額為未稅</p>
         <div class="sheet-wrap">
           <table class="sheet">
             <caption class="sr-only">
@@ -296,7 +296,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
               <tr>
                 <th scope="col">收款編號</th>
                 <th scope="col">收款日</th>
-                <th scope="col" class="num">核銷金額</th>
+                <th scope="col" class="num">沖銷金額</th>
                 <th scope="col">狀態</th>
               </tr>
             </thead>
@@ -329,7 +329,9 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
       </section>
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 
   <ReceivableConfirmDialog ref="confirmDialog" @saved="handleConfirmed" />
@@ -340,7 +342,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 
@@ -349,15 +351,15 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   padding: 0 var(--tools-w) 0 4px;
 }
 
-/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
+/* 頁面位置：和右上角的重新整理、通知同一個高度；下面緊接標題，卡片和清單頁的卡片同高 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: 36px;
   padding-top: 12px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink-3);
 }
 
@@ -376,9 +378,8 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 8px;
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   color: var(--accent-strong);
 }
 
@@ -388,7 +389,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -418,7 +419,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .section-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -489,7 +490,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
   border: 2px solid var(--line);
   border-radius: 50%;
   background: var(--card);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--ink-3);
 }
@@ -506,7 +507,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .step-name {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -516,7 +517,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .step-time {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -539,7 +540,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .amount-label {
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
@@ -556,7 +557,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 }
 
 .amount-note {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -572,7 +573,7 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 .sheet {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .sheet th,
@@ -647,13 +648,13 @@ const qty = (value) => (value === null || value === undefined ? '—' : formatFa
 
 .head-note {
   margin: 16px 0 6px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
 .sub {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--ink-3);
 }

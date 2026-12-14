@@ -51,7 +51,7 @@ const remove = (index) => rows.value.splice(index, 1)
           :controls="false"
           placeholder="數量"
           :disabled="disabled"
-          :aria-label="`第 ${index + 1} 列等於幾個${baseText}`"
+          :aria-label="`第 ${index + 1} 列換算為${baseText}的數量`"
         />
         <span class="base">{{ baseText }}</span>
         <button
@@ -66,10 +66,13 @@ const remove = (index) => rows.value.splice(index, 1)
       </li>
     </ul>
 
-    <button type="button" class="add" :disabled="disabled || !baseUnit" @click="add">
-      <AppIcon name="plus" :size="15" />新增換算
-    </button>
-    <span v-if="!baseUnit" class="hint">請先選擇庫存基準單位</span>
+    <!-- 按鈕和提示放同一列，垂直置中對齊 -->
+    <div class="add-row">
+      <button type="button" class="add" :disabled="disabled || !baseUnit" @click="add">
+        <AppIcon name="plus" :size="15" />新增換算
+      </button>
+      <span v-if="!baseUnit" class="hint">請先選擇庫存基準單位</span>
+    </div>
   </div>
 </template>
 
@@ -95,7 +98,7 @@ const remove = (index) => rows.value.splice(index, 1)
 
 .fixed,
 .base {
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink-2);
 }
 
@@ -127,6 +130,14 @@ const remove = (index) => rows.value.splice(index, 1)
   color: var(--danger);
 }
 
+.add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  line-height: 1.5;
+}
+
 .add {
   display: inline-flex;
   align-items: center;
@@ -134,7 +145,7 @@ const remove = (index) => rows.value.splice(index, 1)
   padding: 0;
   border: 0;
   background: none;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--accent);
   cursor: pointer;
@@ -146,8 +157,7 @@ const remove = (index) => rows.value.splice(index, 1)
 }
 
 .hint {
-  margin-left: 10px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 </style>

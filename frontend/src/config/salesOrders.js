@@ -1,9 +1,6 @@
 // 銷售訂單的顯示設定：代碼中文、清單設定、可用操作。
 import { formatDate } from '@/utils/format'
 
-// 建立管道（後端 SalesOrderChannel）
-export const CHANNEL_LABELS = { WEB: '網頁', LINE_AI: 'LINE AI' }
-
 // 交貨方式（後端 DeliveryMethod，文件稱「外送」）：貨運時送審要有地址、收貨聯絡人與電話
 export const DELIVERY_METHOD_LABELS = { DELIVERY: '貨運', CUSTOMER_PICKUP: '客戶自取' }
 
@@ -27,13 +24,12 @@ export const toSalesOrderRow = (order) => ({
   customerCodeText: order.customerCode,
   orderNumberText: order.customerOrderNumber ? `客戶單號 ${order.customerOrderNumber}` : '',
   salesText: order.responsibleSalesName ?? '—',
-  // 清單給的是明細中最早的交期（earliestDeliveryDate）；還沒有明細交期時是表頭的要求交期
+  // 清單給的是明細中最早的交期（earliestDeliveryDate）；尚無明細交期時是表頭的要求交期
   requestedDateText: order.earliestDeliveryDate ? formatDate(order.earliestDeliveryDate) : '—',
 })
 
 export const salesOrdersList = {
-  title: '銷售管理',
-  description: '銷售訂單（SO）。業務主管核准後才會預留庫存。',
+  title: '銷售訂單',
   searchPlaceholder: 'SO 編號或客戶單號',
   primaryAction: '新增訂單',
   statusMap: 'so',
@@ -43,6 +39,10 @@ export const salesOrdersList = {
   keepPaginationVisible: true,
   minTableWidth: '1050px',
   paged: true, // 分頁、搜尋、狀態交給後端（一個分頁籤一個狀態）
+  // 點欄位標題排序，由後端排。沒點時用後端預設：下單日新的在前（清單沒有下單日這欄）。
+  // 要求交期是後端算的「明細中最早的交期」，後端不能依它排序
+  sortPlacement: 'header',
+  sortFields: [{ key: 'soNumber', label: 'SO 編號' }],
   tabs: [
     { label: '全部' },
     { label: '已核准', status: 'APPROVED', groupStart: true },
@@ -53,12 +53,13 @@ export const salesOrdersList = {
     { label: '待核准', status: 'PENDING_APPROVAL' },
   ],
   columns: [
-    { key: 'soNumber', label: 'SO 編號', type: 'doc', sub: 'orderNumberText', width: '170px' },
-    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '28%' },
-    { key: 'salesText', label: '負責業務', type: 'text' },
-    { key: 'requestedDateText', label: '要求交期', type: 'mono', width: '130px' },
-    { key: 'totalAmount', label: '含稅總額', type: 'money', width: '140px' },
-    { key: 'status', label: '狀態', type: 'status', width: '110px' },
+    { key: 'soNumber', label: 'SO 編號', type: 'doc', sub: 'orderNumberText', width: '156px' },
+    // 負責業務放在金額後面、狀態前面，跟金額一樣靠右
+    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '250px' },
+    { key: 'requestedDateText', label: '要求交期', type: 'mono', align: 'right', width: '126px' },
+    { key: 'totalAmount', label: '含稅總額', type: 'money', width: '136px' },
+    { key: 'salesText', label: '負責業務', type: 'text', align: 'right', width: '110px' },
+    { key: 'status', label: '狀態', type: 'status', width: '100px' },
   ],
   rowLink: (row) => ({ name: 'salesOrderDetail', params: { id: row.id } }),
 }
@@ -80,6 +81,8 @@ export function salesOrderActions(order, authStore) {
     approve: status === 'PENDING_APPROVAL' && can('SO_APPROVE'),
     reviewCancellation: status === 'APPROVED' && can('SO_CANCELLATION_APPROVE'),
     requestCancellation: status === 'APPROVED' && can('SO_CANCELLATION_CREATE'),
+    // 訂單確認單（PDF）：後端只給已核准、已結案的訂單，看得到詳情（SO_VIEW）就能下載
+    confirmation: ['APPROVED', 'CLOSED'].includes(status),
     // 通知出貨由業務負責（docs/11 §7），只限已核准的訂單
     notifyDelivery: status === 'APPROVED' && can('DO_CREATE'),
     // 轉採購單由採購負責（docs/11：建立關聯 PO 草稿），還要有尚待規劃的數量
@@ -93,13 +96,14 @@ export function salesOrderActions(order, authStore) {
 /**
  * 詳情頁上方的進度條：建立 → 送審 → 核准 → 結案（SAL-02）。
  * state：done 已完成、current 進行中、bad 退回或放棄、off 不會再走到、todo 還沒到。
- * 後端只有建立、送審、核准時間；退回與結案沒有時間，只顯示說明文字。
+ * 建立、送審、核准的時間來自訂單；退回時間由頁面從核准紀錄取最近一次退回（returnedAt），
+ * 結案後端沒有時間，只顯示說明文字。
  */
-export function salesOrderSteps(order) {
+export function salesOrderSteps(order, { returnedAt = null } = {}) {
   const status = order.status
   const submitStep = {
     DRAFT: { label: '送審', state: 'current', note: '資料確認後送審' },
-    RETURNED: { label: '已退回', state: 'bad', note: '請修改後重新送審' },
+    RETURNED: { label: '已退回', state: 'bad', time: returnedAt, note: '請修改後重新送審' },
     CANCELLED: { label: '已放棄', state: 'bad' },
   }[status] ?? { label: '送審', state: 'done', time: order.submittedAt }
   const approveStep = {
@@ -121,14 +125,10 @@ export function salesOrderSteps(order) {
   ]
 }
 
-// 金額換成「分」的整數再算，避免小數誤差；四捨五入同後端 HALF_UP（金額都是正數）
-const toCents = (value) => Math.round(Number(value) * 100)
-const lineCents = (quantity, price) =>
-  Math.round((Math.round(Number(quantity) * 1000) * Math.round(Number(price) * 10000)) / 1e5)
-
 /**
  * 已核准的餘量取消，在訂單內容的明細下面用紅字列出（SAL-02），依核准時間排序。
- * 取消數量的單位是該筆明細的訂購單位，單價用訂單的價格快照。
+ * 取消數量的單位是該筆明細的訂購單位，單價是訂單的價格快照。
+ * 金額不在前端算：取消後的金額用後端的有效金額（effective*），見訂單詳情頁的合計。
  */
 export function cancelledRows(order, cancellations) {
   const lines = new Map(order.lines.map((l) => [l.id, l]))
@@ -138,7 +138,6 @@ export function cancelledRows(order, cancellations) {
     .flatMap((c) =>
       c.lines.map((cl) => {
         const line = lines.get(cl.salesOrderLineId)
-        const price = line?.unitPriceExcludingTax
         return {
           key: `${c.id}-${cl.id}`,
           cancellationNumber: c.cancellationNumber,
@@ -149,30 +148,10 @@ export function cancelledRows(order, cancellations) {
           unit: cl.unit,
           baseQty: cl.baseQty,
           baseUnit: line?.baseUnit,
-          unitPrice: price,
-          amount: price == null ? null : lineCents(cl.quantity, price) / 100,
+          unitPrice: line?.unitPriceExcludingTax,
         }
       }),
     )
-}
-
-/**
- * 扣掉已核准取消後的金額。後端沒有提供，這裡依後端 SalesOrderAmounts 的規則試算：
- * 明細小計到分，表頭未稅加總後四捨五入到元，稅額 ＝ 未稅 × 5% 四捨五入到元。
- * 實際應收依每次出貨計算，可能和這裡差到 1 元。
- */
-export function amountsAfterCancellation(order, rows) {
-  const cancelledCents = rows.reduce(
-    (sum, r) => sum + (r.amount == null ? 0 : toCents(r.amount)),
-    0,
-  )
-  const lineSumCents = order.lines.reduce(
-    (sum, l) => sum + (l.lineAmountExcludingTax == null ? 0 : toCents(l.lineAmountExcludingTax)),
-    0,
-  )
-  const untaxed = Math.round((lineSumCents - cancelledCents) / 100)
-  const tax = Math.round((untaxed * 5) / 100)
-  return { cancelled: cancelledCents / 100, untaxed, tax, total: untaxed + tax }
 }
 
 // 清單「⋯」選單的項目（編輯要用詳情資料，所以在詳情頁做）

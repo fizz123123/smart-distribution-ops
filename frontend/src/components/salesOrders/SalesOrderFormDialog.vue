@@ -142,7 +142,7 @@ const rules = {
     { required: true, message: '請選擇訂單日期', trigger: 'change' },
     {
       validator: (rule, value, callback) =>
-        value && value > todayDate() ? callback(new Error('訂單日期不能是未來的日期')) : callback(),
+        value && value > todayDate() ? callback(new Error('訂單日期不可為未來日期')) : callback(),
       trigger: 'change',
     },
   ],
@@ -263,7 +263,7 @@ function openEdit(target) {
 function checkLines() {
   const seen = new Set()
   for (const [i, l] of form.lines.entries()) {
-    const no = `第 ${i + 1} 行`
+    const no = `明細 #${i + 1}：`
     if (!l.customerItemMappingId) return `${no}請選擇客戶料號`
     if (!(Number(l.quantity) > 0)) return `${no}數量必須大於 0`
     if (!l.unit) return `${no}請選擇單位`
@@ -271,11 +271,11 @@ function checkLines() {
     if ((String(l.quantity).split('.')[1]?.length ?? 0) > decimals) {
       return decimals
         ? `${no}「${unitLabel(props.units, l.unit)}」最多 ${decimals} 位小數`
-        : `${no}「${unitLabel(props.units, l.unit)}」不能有小數`
+        : `${no}「${unitLabel(props.units, l.unit)}」不可有小數`
     }
     const deliveryDate = l.requestedDeliveryDate || form.requestedDeliveryDate || ''
     const key = `${l.customerItemMappingId}-${l.unit}-${deliveryDate}`
-    if (seen.has(key)) return `${no}與前面的料號、單位、交期都相同，請合併成一行`
+    if (seen.has(key)) return `${no}與前述明細的料號、單位、交期皆相同，請合併為一行`
     seen.add(key)
   }
   return ''
@@ -360,8 +360,8 @@ defineExpose({ openCreate, openEdit })
       <p class="lead">
         {{
           order
-            ? '修改完成後請送審，經業務主管核准後才會預留庫存。'
-            : '先存成草稿；交貨資料與明細可以之後再補，送審時才會檢查。'
+            ? '修改完成後請送審，經業務主管核准後將預留庫存。'
+            : '可先儲存為草稿；交貨資料與明細可稍後補填，送審時將進行檢查。'
         }}
       </p>
     </template>
@@ -396,7 +396,7 @@ defineExpose({ openCreate, openEdit })
             :value="c.id"
           />
         </el-select>
-        <div class="help">只能選已啟用的客戶；換客戶會清空明細。</div>
+        <div class="help">僅能選擇已啟用的客戶；更換客戶將清空明細。</div>
       </el-form-item>
 
       <el-form-item label="負責業務" for="so-sales" :error="fieldErrorOf('responsibleSalesUserId')">
@@ -405,7 +405,7 @@ defineExpose({ openCreate, openEdit })
           v-model="form.responsibleSalesUserId"
           filterable
           clearable
-          placeholder="不指定時由建立者負責"
+          placeholder="未指定時由建立者負責"
           :loading="isLoadingSales"
           style="width: 100%"
         >
@@ -422,12 +422,12 @@ defineExpose({ openCreate, openEdit })
           <button type="button" class="link-btn" @click="loadSalesOptions">重新載入</button>
         </div>
         <div v-else class="help">
-          可以選啟用中的業務；不指定時由建立者負責，建立者不是業務時必須指定。
+          可選擇啟用中的業務人員；未指定時由建立者負責，若建立者非業務人員則必須指定。
         </div>
       </el-form-item>
 
       <el-form-item for="so-order-number" :error="fieldErrorOf('customerOrderNumber')">
-        <template #label>客戶訂單編號<span class="opt">選填</span></template>
+        <template #label>客戶單號<span class="opt">選填</span></template>
         <el-input id="so-order-number" v-model="form.customerOrderNumber" maxlength="50" />
       </el-form-item>
 
@@ -448,7 +448,7 @@ defineExpose({ openCreate, openEdit })
           style="width: 100%"
           @change="changeOrderDate"
         />
-        <div class="help">明細的價格依這一天取價，不能選未來的日期。</div>
+        <div class="help">明細價格依此日期取價，不可選擇未來日期。</div>
       </el-form-item>
 
       <el-form-item for="so-date" :error="fieldErrorOf('requestedDeliveryDate')">
@@ -461,7 +461,7 @@ defineExpose({ openCreate, openEdit })
           placeholder="選擇日期"
           style="width: 100%"
         />
-        <div class="help">明細沒有另外填交期的行會沿用這個日期；送審時每一行都要有交期。</div>
+        <div class="help">未另填交期的明細將沿用此日期；送審時每一行皆須有交期。</div>
       </el-form-item>
 
       <el-form-item label="交貨方式">
@@ -493,9 +493,9 @@ defineExpose({ openCreate, openEdit })
       </el-form-item>
 
       <el-form-item class="full">
-        <template #label>明細<span class="opt">送審時至少一行</span></template>
+        <template #label>明細<span class="opt">送審時須至少一行</span></template>
         <div class="help top">
-          單價依訂單日期帶入：客戶價格不能修改；沒有客戶價格時帶入標準售價，可以往上調整、不能低於帶入的價格。送審時保存，核准後不受之後調價影響。
+          單價依訂單日期帶入：客戶價格無法修改；無客戶價格時帶入標準售價，可向上調整，但不得低於帶入價格。單價於送審時保存，核准後不受日後調價影響。
         </div>
         <SalesOrderLinesEditor
           v-model="form.lines"
@@ -505,9 +505,9 @@ defineExpose({ openCreate, openEdit })
           :loading="isLoadingItems"
           :disabled="isSubmitting || !form.customerId"
         />
-        <div v-if="!form.customerId" class="help">先選客戶，才能加入明細。</div>
+        <div v-if="!form.customerId" class="help">請先選擇客戶，再加入明細。</div>
         <div v-else-if="!isLoadingItems && !itemOptions.length" class="help">
-          這位客戶還沒有啟用中的客戶料號，請先到「客戶料號與價格」建立。
+          此客戶尚無啟用中的客戶料號，請先至「客戶料號與價格」建立。
         </div>
         <div v-if="lineMessage" class="field-error" role="alert">{{ lineMessage }}</div>
       </el-form-item>
@@ -539,14 +539,14 @@ defineExpose({ openCreate, openEdit })
 
 .code {
   margin-left: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
 
 .lead {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -562,7 +562,7 @@ defineExpose({ openCreate, openEdit })
 
 .opt {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -573,7 +573,7 @@ defineExpose({ openCreate, openEdit })
   padding: 0;
   border: 0;
   background: none;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--accent);
 }
@@ -585,7 +585,7 @@ defineExpose({ openCreate, openEdit })
 .help {
   width: 100%;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--ink-3);
 }
@@ -597,7 +597,7 @@ defineExpose({ openCreate, openEdit })
 .field-error {
   width: 100%;
   margin-top: 6px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--danger);
 }
 
@@ -607,7 +607,7 @@ defineExpose({ openCreate, openEdit })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 

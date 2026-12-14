@@ -5,6 +5,7 @@ import { createStandardPrice } from '@/api/standardPrices'
 import AppIcon from '@/components/AppIcon.vue'
 import { isValidUnitPrice } from '@/config/companyItems'
 import { pricingUnitOptions } from '@/config/customerItemMappings'
+import { todayDate } from '@/utils/format'
 
 // 新增標準售價對話框。父元件用 ref 呼叫 openCreate()，新增成功後收到 saved 事件。
 // 價格沒有草稿：新增後直接送業務主管覆核；核准後在生效日取代同單位的舊價格。
@@ -29,6 +30,19 @@ const isSubmitting = ref(false)
 const error = shallowRef(null)
 
 const unitOptions = computed(() => pricingUnitOptions(props.item, props.units))
+
+// 日期限制同後端 PricePeriods：價格不溯及既往，生效日不能早於今天；
+// 截止日不能早於生效日（沒填生效日時是核准當日，最早就是今天）
+const dateText = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+const isBeforeToday = (date) => dateText(date) < todayDate()
+const isBeforeEffectiveFrom = (date) => dateText(date) < (form.effectiveFrom || todayDate())
+// 生效日改到截止日之後時，清掉截止日請使用者重選
+function changeEffectiveFrom() {
+  if (form.effectiveFrom && form.effectiveTo && form.effectiveTo < form.effectiveFrom) {
+    form.effectiveTo = ''
+  }
+}
 
 // 送出中不能關閉
 const open = computed({
@@ -100,7 +114,7 @@ defineExpose({ openCreate })
         新增標準售價
         <span v-if="item" class="mono code">{{ item.itemCode }}</span>
       </h2>
-      <p class="lead">新增後直接送業務主管覆核，核准後在生效日取代同單位的舊價格。</p>
+      <p class="lead">新增後將直接送交業務主管覆核；核准後自生效日起取代同一計價單位的現行價格。</p>
     </template>
 
     <el-form
@@ -124,11 +138,11 @@ defineExpose({ openCreate })
             <span class="option-hint">{{ o.hint }}</span>
           </el-option>
         </el-select>
-        <div class="help">只能選庫存基準單位，或已設定換算的單位。</div>
+        <div class="help">僅能選擇庫存基準單位，或已設定換算的單位。</div>
       </el-form-item>
 
       <el-form-item
-        label="未稅單價（新台幣）"
+        label="未稅單價（新臺幣）"
         prop="unitPriceExcludingTax"
         for="standard-price-amount"
         :error="fieldErrorOf('unitPriceExcludingTax')"
@@ -138,7 +152,7 @@ defineExpose({ openCreate })
           v-model="form.unitPriceExcludingTax"
           :min="0"
           :controls="false"
-          placeholder="例如 118"
+          placeholder="例如：118"
           style="width: 100%"
         />
       </el-form-item>
@@ -150,10 +164,12 @@ defineExpose({ openCreate })
           v-model="form.effectiveFrom"
           type="date"
           value-format="YYYY-MM-DD"
-          placeholder="核准當天"
+          placeholder="核准當日"
+          :disabled-date="isBeforeToday"
           style="width: 100%"
+          @change="changeEffectiveFrom"
         />
-        <div class="help">不填就是核准當天生效；可以填未來日期預先排定調價。</div>
+        <div class="help">未指定時，自核准當日起生效。</div>
       </el-form-item>
 
       <el-form-item for="standard-price-to" :error="fieldErrorOf('effectiveTo')">
@@ -164,15 +180,16 @@ defineExpose({ openCreate })
           type="date"
           value-format="YYYY-MM-DD"
           placeholder="不限期"
+          :disabled-date="isBeforeEffectiveFrom"
           style="width: 100%"
         />
-        <div class="help">不填就一直有效，直到下一個價格接手。</div>
+        <div class="help">未指定時，持續有效至下一個價格生效。</div>
       </el-form-item>
     </el-form>
 
     <p class="note" role="note">
       <AppIcon name="info" :size="16" />
-      <span>同一個計價單位已有價格在等待覆核時，要等主管處理完才能再新增。</span>
+      <span>同一計價單位若已有價格待覆核，須待主管覆核完成後才能再新增。</span>
     </p>
 
     <p v-if="error && !error.fieldErrors?.length" class="error" role="alert">
@@ -195,14 +212,14 @@ defineExpose({ openCreate })
 
 .code {
   margin-left: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
 
 .lead {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -214,7 +231,7 @@ defineExpose({ openCreate })
 
 .opt {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 400;
   color: var(--ink-3);
 }
@@ -222,14 +239,14 @@ defineExpose({ openCreate })
 .option-hint {
   float: right;
   margin-left: 16px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
 .help {
   width: 100%;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--ink-3);
 }
@@ -242,7 +259,7 @@ defineExpose({ openCreate })
   padding: 12px 14px;
   border-radius: var(--r-lg);
   background: rgba(105, 176, 172, 0.14);
-  font-size: 12.5px;
+  font-size: 13.5px;
   line-height: 1.6;
   color: var(--ink-2);
 }
@@ -258,7 +275,7 @@ defineExpose({ openCreate })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 

@@ -305,7 +305,7 @@ const dialogProps = (name) => ({
             <p>
               使用者尚未設定密碼，目前無法登入。啟用連結已寄至
               <b>{{ user.email }}</b
-              >，連結於 24 小時內有效。如使用者未收到信件，或連結已過期，可重新發送。
+              >，連結於 24 小時內有效。如使用者未收到信件，或連結已過期，可重新寄送。
             </p>
           </div>
         </div>
@@ -324,7 +324,7 @@ const dialogProps = (name) => ({
               {{ r.label }} <small class="mono">{{ r.roleCode }}</small>
             </li>
           </ul>
-          <p v-else class="empty">還沒有指派角色，這位使用者登入後沒有任何功能可以用。</p>
+          <p v-else class="empty">尚未指派角色，此使用者登入後將無法使用任何功能。</p>
         </div>
       </section>
 
@@ -428,14 +428,16 @@ const dialogProps = (name) => ({
       </section>
     </template>
 
-    <p v-else-if="isLoading" class="card state">載入中…</p>
+    <p v-else-if="isLoading" class="card state page-placeholder">
+      <span class="loading-hint">載入中…</span>
+    </p>
   </div>
 
   <UserFormDialog ref="formDialog" @saved="handleSaved" />
   <ReasonDialog
     v-bind="dialogProps('disable')"
     title="停用帳號"
-    :description="`停用後「${user?.name ?? ''}」就不能登入，資料都會保留，之後可以重新啟用。`"
+    :description="`停用後「${user?.name ?? ''}」即無法登入；資料均會保留，日後可重新啟用。`"
     confirm-label="確認停用"
     danger
     :is-submitting="isSubmitting"
@@ -445,7 +447,7 @@ const dialogProps = (name) => ({
   <ReasonDialog
     v-bind="dialogProps('activate')"
     title="重新啟用帳號"
-    description="啟用後這位使用者就可以再登入；尚未設定過密碼的帳號會回到待啟用。"
+    description="啟用後，此使用者即可再次登入；尚未設定過密碼的帳號將回到待啟用。"
     confirm-label="確認啟用"
     :is-submitting="isSubmitting"
     :error="commandError"
@@ -500,9 +502,7 @@ const dialogProps = (name) => ({
     v-bind="dialogProps('grantRemove')"
     title="移除授權"
     :description="
-      targetGrant
-        ? `移除「${permissionLabel(targetGrant.permission)}」後，這項權限會立即收回。`
-        : ''
+      targetGrant ? `移除「${permissionLabel(targetGrant.permission)}」後，此權限將立即收回。` : ''
     "
     confirm-label="確認移除"
     danger
@@ -516,7 +516,7 @@ const dialogProps = (name) => ({
 .page {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap);
   padding-top: 2px;
 }
 
@@ -525,15 +525,15 @@ const dialogProps = (name) => ({
   padding: 0 var(--tools-w) 0 4px;
 }
 
-/* 頁面位置：和右上角的重新整理、通知同一個高度（工具列高 --bar-h，圖示置中），字也放大到差不多 */
+/* 頁面位置：和右上角的重新整理、通知同一個高度；下面緊接標題，卡片和清單頁的卡片同高 */
 .crumb {
   display: flex;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  min-height: 44px;
+  min-height: 36px;
   padding-top: 12px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink-3);
 }
 
@@ -547,9 +547,8 @@ const dialogProps = (name) => ({
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 8px;
-  font-size: 24px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 700;
   color: var(--accent-strong);
 }
 
@@ -565,7 +564,7 @@ const dialogProps = (name) => ({
 }
 
 .section-title {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
 }
 
@@ -585,7 +584,7 @@ const dialogProps = (name) => ({
 }
 
 .head-note {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -620,7 +619,7 @@ const dialogProps = (name) => ({
 
 .facts dt {
   margin-bottom: 4px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -628,7 +627,7 @@ const dialogProps = (name) => ({
   margin: 0;
   padding-right: 8px;
   overflow-wrap: anywhere;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 
@@ -655,13 +654,13 @@ const dialogProps = (name) => ({
 
 .role-chip small {
   margin-left: 6px;
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 400;
   color: var(--ink-3);
 }
 
 .empty {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -674,7 +673,7 @@ const dialogProps = (name) => ({
   margin-top: 8px;
   gap: 8px;
   align-items: flex-start;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.7;
   color: var(--warning);
 }
@@ -685,7 +684,7 @@ const dialogProps = (name) => ({
 
 .banner .icon {
   flex: none;
-  /* 行高 14px × 1.7 ≈ 24px，16px 圖示上下各留 4px，和第一行字置中 */
+  /* 行高 15px × 1.7 ≈ 25px，16px 圖示上下各留 4px，和第一行字置中 */
   margin-top: 4px;
   color: var(--warning);
 }
@@ -697,7 +696,7 @@ const dialogProps = (name) => ({
 }
 
 .changes {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -707,7 +706,7 @@ const dialogProps = (name) => ({
 
 .grants h4 {
   padding: 14px 20px 6px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--ink);
 }
@@ -728,7 +727,7 @@ const dialogProps = (name) => ({
 /* 權限名稱和上面權限表的資料名稱同樣式 */
 .grant-table th[scope='row'] {
   background: transparent;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
   text-align: left;

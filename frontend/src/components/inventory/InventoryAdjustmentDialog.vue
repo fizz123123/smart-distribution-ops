@@ -1,69 +1,39 @@
 <script setup>
 import { computed, ref, shallowRef } from 'vue'
+import { RouterLink } from 'vue-router'
 
-import { reverseInventoryAdjustment } from '@/api/inventory'
-import ReasonDialog from '@/components/ReasonDialog.vue'
 import StatusTag from '@/components/StatusTag.vue'
 import { unitLabel } from '@/config/companyItems'
 import { ADJUSTMENT_REASON_LABELS, formatChange } from '@/config/inventory'
-import { useAuthStore } from '@/stores/auth'
 import { formatDateTime } from '@/utils/format'
 
-// 庫存調整詳情對話框：從商品的異動歷程點調整編號打開；父元件用 ref 呼叫 open(adjustment)。
-// 調整過帳後不能修改；登錄錯誤時由倉管主管「更正」：整張反向，原調整變成已更正（D-010）。
-// 更正紀錄本身不能再更正，要另建一張新的調整。
+// 庫存調整詳情對話框（只能看）：從商品的異動歷程點調整編號打開；父元件用 ref 呼叫 open(adjustment, companyItemId)。
+// 列出整張調整的明細，料號連到那個商品的庫存頁；已被沖銷的明細標出更正單編號。
+// 更正從異動歷程的「更正」開始（InventoryAdjustmentReverseDialog），這裡不放更正按鈕。
 const props = defineProps({
   // 庫存清單的餘額列，用來把明細的商品 id 換成料號與品名
   balances: { type: Array, default: () => [] },
   units: { type: Array, default: () => [] },
 })
 
-const emit = defineEmits(['reversed'])
-
-const authStore = useAuthStore()
-
 const isOpen = ref(false)
 const adjustment = shallowRef(null)
-
-const isReversing = ref(false)
-const reverseOpen = ref(false)
-const reverseError = shallowRef(null)
-
-const canReverse = computed(
-  () =>
-    authStore.hasPermission('INVENTORY_ADJUSTMENT_POST') &&
-    adjustment.value?.status === 'POSTED' &&
-    !adjustment.value?.reversalOfId,
-)
+const currentItemId = ref(null)
 
 const itemOf = (companyItemId) => props.balances.find((b) => b.companyItemId === companyItemId)
 
-function openDialog(value) {
+// 部分更正時，列出還沒更正的商品
+const pendingItems = computed(() =>
+  (adjustment.value?.lines ?? [])
+    .filter((l) => !l.reversedByAdjustmentId)
+    .map((l) => [itemOf(l.companyItemId)?.itemCode, itemOf(l.companyItemId)?.name].join(' ').trim())
+    .filter(Boolean),
+)
+
+function openDialog(value, companyItemId = null) {
   adjustment.value = value
+  currentItemId.value = companyItemId
   isOpen.value = true
-}
-
-function openReverse() {
-  reverseError.value = null
-  reverseOpen.value = true
-}
-
-async function confirmReverse(reason) {
-  isReversing.value = true
-  reverseError.value = null
-  try {
-    const created = await reverseInventoryAdjustment(adjustment.value.id, {
-      reason,
-      version: adjustment.value.version,
-    })
-    reverseOpen.value = false
-    isOpen.value = false
-    emit('reversed', adjustment.value, created)
-  } catch (e) {
-    reverseError.value = e
-  } finally {
-    isReversing.value = false
-  }
 }
 
 defineExpose({ open: openDialog })
@@ -107,10 +77,28 @@ defineExpose({ open: openDialog })
             </tr>
           </thead>
           <tbody>
-            <tr v-for="l in adjustment.lines" :key="l.companyItemId">
+            <tr
+              v-for="l in adjustment.lines"
+              :key="l.id"
+              :class="{ current: l.companyItemId === currentItemId }"
+            >
               <td>
-                <span class="mono">{{ itemOf(l.companyItemId)?.itemCode ?? '—' }}</span>
+                <!-- 目前這個商品不用再連到自己 -->
+                <span v-if="l.companyItemId === currentItemId" class="mono">{{
+                  itemOf(l.companyItemId)?.itemCode ?? '—'
+                }}</span>
+                <RouterLink
+                  v-else
+                  class="mono item-link"
+                  :to="{ name: 'inventoryItem', params: { id: l.companyItemId } }"
+                  @click="isOpen = false"
+                >
+                  {{ itemOf(l.companyItemId)?.itemCode ?? '查看商品' }}
+                </RouterLink>
                 <span class="sub">{{ itemOf(l.companyItemId)?.name }}</span>
+                <span v-if="l.reversedByAdjustmentNumber" class="note">
+                  已由 <span class="mono">{{ l.reversedByAdjustmentNumber }}</span> 更正
+                </span>
               </td>
               <td class="num">
                 <span class="mono" :class="Number(l.quantityChangeBase) > 0 ? 'plus' : 'minus'">{{
@@ -123,29 +111,20 @@ defineExpose({ open: openDialog })
         </table>
       </div>
 
-      <p v-if="adjustment.status === 'REVERSED'" class="note">
-        這張調整已經更正過，數量已由更正單反向扣回。
+      <p v-if="adjustment.status === 'REVERSED'" class="note-text">
+        此調整單已全部更正，數量已由更正單沖回。
+      </p>
+      <p v-else-if="adjustment.status === 'PARTIALLY_REVERSED'" class="note-text">
+        部分明細已更正。尚未更正：{{
+          pendingItems.join('、') || '—'
+        }}，可至異動歷程點選「更正」繼續處理。
       </p>
     </template>
 
     <template #footer>
       <el-button @click="isOpen = false">關閉</el-button>
-      <el-button v-if="canReverse" type="danger" plain @click="openReverse">更正</el-button>
     </template>
   </el-dialog>
-
-  <ReasonDialog
-    v-model:open="reverseOpen"
-    :title="`更正 ${adjustment?.adjustmentNumber ?? ''}`"
-    description="更正會新增一張數量相反的調整，這張調整變成「已更正」。過帳後的調整不能直接修改。"
-    confirm-label="確認更正"
-    placeholder="請說明為什麼要更正，例如數量登錄錯誤"
-    danger
-    :maxlength="400"
-    :is-submitting="isReversing"
-    :error="reverseError"
-    @confirm="confirmReverse"
-  />
 </template>
 
 <style scoped>
@@ -160,7 +139,7 @@ defineExpose({ open: openDialog })
 }
 
 .title .code {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -179,13 +158,13 @@ defineExpose({ open: openDialog })
 }
 
 .pairs dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
 .pairs dd {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
@@ -199,9 +178,29 @@ defineExpose({ open: openDialog })
   border-radius: var(--r-md);
 }
 
+/* 目前這個商品淡底色 */
+.current td {
+  background: var(--accent-soft);
+}
+
+.item-link {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.item-link:hover {
+  text-decoration: underline;
+}
+
 .sub {
   margin-left: 8px;
-  font-size: 12px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.note {
+  display: block;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -213,9 +212,9 @@ defineExpose({ open: openDialog })
   color: var(--danger);
 }
 
-.note {
+.note-text {
   margin-top: 12px;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 </style>

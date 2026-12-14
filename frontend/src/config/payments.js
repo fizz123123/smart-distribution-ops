@@ -24,7 +24,6 @@ export const toPaymentRow = (payment) => ({
 // 收款單清單（FIN-02）：搜尋比對收款編號與參考號碼；登錄收款按鈕依權限顯示
 export const paymentsList = {
   title: '收款單',
-  description: '財務登錄客戶的付款並沖銷應收帳款；登錄後不能修改，錯誤由財務主管作廢。',
   searchPlaceholder: '收款編號或參考號碼',
   primaryAction: '登錄收款',
   statusMap: 'payment',
@@ -38,19 +37,20 @@ export const paymentsList = {
     { label: '已確認', status: 'CONFIRMED', groupStart: true },
     { label: '已作廢', status: 'VOIDED' },
   ],
+  // 點欄位標題排序，交給後端；只開放編號與日期
+  sortPlacement: 'header',
   sortFields: [
-    { label: '收款日', key: 'receivedDate', asc: '早→晚', desc: '晚→早' },
-    { label: '收款編號', key: 'paymentNumber', asc: '舊→新', desc: '新→舊' },
-    { label: '金額', key: 'amount', asc: '小→大', desc: '大→小' },
+    { key: 'paymentNumber', label: '收款編號' },
+    { key: 'receivedText', label: '收款日', apiKey: 'receivedDate' },
   ],
-  defaultSort: { key: 'receivedDate', direction: 'desc' },
+  defaultSort: { key: 'receivedText', direction: 'desc' },
   columns: [
-    { key: 'paymentNumber', label: '收款編號', type: 'doc', sub: 'referenceText', width: '180px' },
-    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '26%' },
-    { key: 'receivedText', label: '收款日', type: 'mono', width: '130px' },
-    { key: 'methodText', label: '收款方式', type: 'text' },
-    { key: 'amount', label: '金額', type: 'money', width: '150px' },
-    { key: 'status', label: '狀態', type: 'status', width: '110px' },
+    { key: 'paymentNumber', label: '收款編號', type: 'doc', sub: 'referenceText', width: '156px' },
+    { key: 'customerText', label: '客戶', type: 'text', sub: 'customerCodeText', width: '250px' },
+    { key: 'receivedText', label: '收款日', type: 'mono', align: 'right', width: '126px' },
+    { key: 'methodText', label: '收款方式', type: 'text', align: 'right', width: '104px' },
+    { key: 'amount', label: '金額', type: 'money', width: '136px' },
+    { key: 'status', label: '狀態', type: 'status', width: '100px' },
   ],
   rowLink: (row) => ({ name: 'paymentDetail', params: { id: row.id } }),
 }

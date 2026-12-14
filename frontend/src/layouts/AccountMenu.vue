@@ -167,14 +167,14 @@ onBeforeUnmount(() => {
 
 .head b {
   display: block;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 /* 只套用在 Email 那行，不要影響左邊的大頭像（大頭像也是 span） */
 .head .mono {
   display: block;
   overflow-wrap: anywhere;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -183,7 +183,7 @@ onBeforeUnmount(() => {
   margin-top: 4px;
   padding: 1px 8px;
   font-style: normal;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--accent);
   background: var(--accent-soft);
@@ -197,6 +197,9 @@ onBeforeUnmount(() => {
 }
 
 .item {
+  transition:
+    background-color 0.12s ease-out,
+    color 0.12s ease-out;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -204,7 +207,7 @@ onBeforeUnmount(() => {
   padding: 11px 18px;
   border: 0;
   background: transparent;
-  font-size: 14px;
+  font-size: 15px;
   text-align: left;
 }
 

@@ -38,10 +38,10 @@ watch(open, (isOpen) => {
 
 const problems = computed(() => ({
   reason: form.reason.trim() ? '' : '請說明原因',
-  validFrom: !needsPeriod.value || form.validFrom ? '' : '請選開始時間',
+  validFrom: !needsPeriod.value || form.validFrom ? '' : '請選擇開始時間',
   validTo:
     needsPeriod.value && form.validTo && form.validFrom && form.validTo <= form.validFrom
-      ? '結束時間要晚於開始時間'
+      ? '結束時間須晚於開始時間'
       : '',
 }))
 
@@ -80,7 +80,7 @@ function confirm() {
           id="grant-reason"
           v-model="form.reason"
           maxlength="500"
-          placeholder="例如 主管休假代理"
+          placeholder="例如：主管休假代理"
         />
       </el-form-item>
       <div v-if="needsPeriod" class="pair">
@@ -118,7 +118,7 @@ function confirm() {
   padding: 12px 14px;
   border-radius: var(--r-md);
   background: var(--subtle);
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.8;
 }
 
@@ -132,7 +132,7 @@ function confirm() {
   padding: 0 8px;
   border-radius: var(--r-sm);
   background: var(--info-soft);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--accent-strong);
 }
@@ -157,7 +157,7 @@ function confirm() {
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 </style>

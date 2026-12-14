@@ -25,7 +25,7 @@ const setOpen = (name, open) => (openDialog.value = open ? name : '')
   <ReasonDialog
     :open="isOpen('deactivate')"
     title="停用商品"
-    :description="`停用後，新的訂單與採購單不能選用「${item?.name ?? ''}」，舊單據與歷史資料都會保留。之後可以重新啟用。`"
+    :description="`停用後，新的訂單與採購單將無法選用「${item?.name ?? ''}」；既有單據與歷史資料均會保留，日後可重新啟用。`"
     confirm-label="確認停用"
     danger
     :is-submitting="isSubmitting"
@@ -37,7 +37,7 @@ const setOpen = (name, open) => (openDialog.value = open ? name : '')
   <ReasonDialog
     :open="isOpen('activate')"
     title="重新啟用商品"
-    description="啟用後，新的訂單與採購單就能選用這項商品。"
+    description="啟用後，新的訂單與採購單即可選用此商品。"
     confirm-label="確認啟用"
     :is-submitting="isSubmitting"
     :error="error"
@@ -48,9 +48,9 @@ const setOpen = (name, open) => (openDialog.value = open ? name : '')
   <ReasonDialog
     :open="isOpen('revokePrice')"
     title="撤銷標準售價"
-    :description="`撤銷「${priceLabel}」後，沒有客戶價格的新訂單不能再用這個價格，要等新的標準售價核准才能送審；已核准的訂單不受影響。`"
+    :description="`撤銷「${priceLabel}」後，沒有客戶價格的新訂單將無法再使用此價格，須待新的標準售價核准後才能送審；已核准的訂單不受影響。`"
     confirm-label="確認撤銷"
-    placeholder="例如 單價少打一個 0"
+    placeholder="例如：單價輸入錯誤"
     danger
     :is-submitting="isSubmitting"
     :error="error"
@@ -61,7 +61,7 @@ const setOpen = (name, open) => (openDialog.value = open ? name : '')
   <ReasonDialog
     :open="isOpen('safetyStock')"
     title="修改安全庫存"
-    description="修改前後的值與原因會寫入異動紀錄。"
+    description="修改前後的內容與原因將記錄於異動紀錄。"
     confirm-label="儲存安全庫存"
     :is-submitting="isSubmitting"
     :error="error"
@@ -88,7 +88,7 @@ const setOpen = (name, open) => (openDialog.value = open ? name : '')
 .help {
   width: 100%;
   margin-top: 4px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 </style>

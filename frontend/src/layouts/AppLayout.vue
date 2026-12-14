@@ -12,8 +12,7 @@ const { isCollapsed } = useSidebar()
   <div class="blobs" aria-hidden="true">
     <i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i>
   </div>
-
-  <a class="skip" href="#main">跳到主要內容</a>
+  <a class="skip" href="#main">跳至主要內容</a>
 
   <!-- 兩區版面：左側（Logo＋選單＋狀態），右側（工作區）。
        右上角工具不再是一整條頂部列，而是疊在工作區右上角，和頁面標題同一排。 -->
@@ -28,6 +27,7 @@ const { isCollapsed } = useSidebar()
 </template>
 
 <style scoped>
+/* 背景光暈：濃度調淡（約原本的一半），只留隱約的藍綠色調，不和內容搶注意力 */
 .blobs i {
   position: fixed;
   border-radius: 50%;
@@ -42,7 +42,7 @@ const { isCollapsed } = useSidebar()
   left: -240px;
   top: -260px;
   background: var(--brand-teal);
-  opacity: 0.38;
+  opacity: 0.18;
 }
 
 .b2 {
@@ -51,7 +51,7 @@ const { isCollapsed } = useSidebar()
   right: -260px;
   top: 180px;
   background: var(--brand-ocean);
-  opacity: 0.26;
+  opacity: 0.12;
 }
 
 .b3 {
@@ -60,7 +60,7 @@ const { isCollapsed } = useSidebar()
   left: 40%;
   bottom: -320px;
   background: var(--brand-cyan);
-  opacity: 0.22;
+  opacity: 0.1;
 }
 
 .b4 {
@@ -69,7 +69,7 @@ const { isCollapsed } = useSidebar()
   left: 28%;
   top: -120px;
   background: var(--brand-sage);
-  opacity: 0.28;
+  opacity: 0.12;
 }
 
 .skip {
@@ -128,6 +128,29 @@ const { isCollapsed } = useSidebar()
 
 .area-main:focus {
   outline: none;
+}
+
+/* 標題列的背景裝飾：一條水管從標題右邊延伸到右上角工具的前面，貼著卡片上緣。
+   放在內容的最底層（z-index -1），被卡片蓋住的部分不會露出來；左端淡出，不和標題重疊。
+   標題列放不下的寬度（視窗窄）從左邊開始截掉，再窄就不顯示 */
+@media (min-width: 901px) {
+  .area-main {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .area-main::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    top: -14px;
+    right: 155px;
+    width: min(819px, calc(100% - 155px - 220px));
+    height: 96px;
+    background: url('@/assets/page-decoration.webp') no-repeat right top / 819px auto;
+    mask-image: linear-gradient(to right, transparent, #000 25%);
+    pointer-events: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -64,7 +64,7 @@ async function findNotifications() {
   const returned = (type, label, record, title, to) =>
     found.push({
       key: `${type}:${record.id}:${record.updatedAt}`,
-      kind: '被退回',
+      kind: '已退回',
       label,
       title,
       to,
@@ -131,7 +131,7 @@ async function findNotifications() {
         page.content.filter(mine).forEach((p) =>
           found.push({
             key: `PRICE:${p.id}`,
-            kind: '被駁回',
+            kind: '已駁回',
             label: '客戶價格',
             title: `${p.customerItemCode} ${unitLabel(units, p.pricingUnit)} ${formatMoney(p.unitPriceExcludingTax)}`,
             to: { name: 'customerItemMappingDetail', params: { id: p.customerItemMappingId } },
@@ -254,7 +254,7 @@ onBeforeUnmount(() => {
           </button>
         </li>
       </ul>
-      <p v-else class="empty">{{ isLoading ? '檢查中…' : '目前沒有被退回或被駁回的資料' }}</p>
+      <p v-else class="empty">{{ isLoading ? '檢查中…' : '目前沒有遭退回或駁回的資料' }}</p>
     </div>
   </div>
 </template>
@@ -282,7 +282,7 @@ onBeforeUnmount(() => {
   background: var(--danger);
   color: #fff;
   font-style: normal;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -309,11 +309,11 @@ onBeforeUnmount(() => {
 }
 
 .head b {
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .head span {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -354,7 +354,7 @@ onBeforeUnmount(() => {
 }
 
 .line {
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .label {
@@ -362,18 +362,18 @@ onBeforeUnmount(() => {
   padding: 1px 6px;
   border-radius: var(--r-xs);
   background: var(--accent-soft);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--accent);
 }
 
 .title {
-  font-size: 13.5px;
+  font-size: 14.5px;
   overflow-wrap: anywhere;
 }
 
 .time {
-  font-size: 11.5px;
+  font-size: 12.5px;
   color: var(--ink-3);
 }
 
@@ -386,7 +386,7 @@ onBeforeUnmount(() => {
 .empty {
   padding: 24px 18px;
   text-align: center;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 </style>

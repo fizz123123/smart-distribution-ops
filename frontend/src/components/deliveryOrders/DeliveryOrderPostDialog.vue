@@ -87,14 +87,14 @@ defineExpose({ open: openDialog })
         aria-label="實際出貨日"
         class="date"
       />
-      <span class="help">貨交給司機的日期；可以補填以前的日期，不能選未來。</span>
+      <span class="help">貨物交付司機的日期；可補登過去日期，不可選擇未來日期。</span>
     </label>
 
     <p class="notice danger" role="note">
       <AppIcon
         name="alert"
         :size="15"
-      />過帳後扣減庫存並產生應收，不能作廢。請確認貨和出貨單已交給司機。
+      />過帳後將扣減庫存並產生應收帳款，且無法作廢。請確認貨物與出貨單已交付司機。
     </p>
 
     <p v-if="error" class="error" role="alert">{{ error.message }}</p>
@@ -115,7 +115,7 @@ defineExpose({ open: openDialog })
 
 .code {
   margin-left: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
@@ -126,7 +126,7 @@ defineExpose({ open: openDialog })
 }
 
 .label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
 }
@@ -136,7 +136,7 @@ defineExpose({ open: openDialog })
 }
 
 .help {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -145,7 +145,7 @@ defineExpose({ open: openDialog })
   align-items: flex-start;
   gap: 6px;
   margin-top: 16px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   line-height: 1.5;
 }
 
@@ -164,6 +164,6 @@ defineExpose({ open: openDialog })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
 }
 </style>

@@ -12,6 +12,7 @@ import {
 import { fetchSuppliers } from '@/api/suppliers'
 import StatusTag from '@/components/StatusTag.vue'
 import { formatFactor, unitLabel } from '@/config/companyItems'
+import { purchaseLinesForUpdate } from '@/config/purchaseOrders'
 import { formatDate } from '@/utils/format'
 
 // 訂單缺料轉採購單（SAL-02「轉 PO」）。父元件用 ref 呼叫 open()，建立或加入草稿後收到 saved 事件。
@@ -37,7 +38,8 @@ const error = shallowRef(null)
 
 const suppliers = shallowRef([])
 const items = shallowRef([])
-const editablePos = shallowRef([]) // 草稿與已退回的採購單
+const candidates = shallowRef([]) // 選定供應商的草稿與已退回採購單（後端依供應商、狀態查）
+const isLoadingCandidates = ref(false)
 const candidateDetails = shallowRef({}) // 這家供應商可加入的採購單詳情
 
 // 送出中不能關閉
@@ -78,11 +80,9 @@ const supplierOptions = computed(() =>
     .sort((a, b) => b.preferred - a.preferred),
 )
 
-const candidates = computed(() =>
-  editablePos.value.filter((po) => po.supplierId === supplierId.value),
+const canNext = computed(
+  () => supplierId.value && checked.value.length > 0 && !isLoadingCandidates.value,
 )
-
-const canNext = computed(() => supplierId.value && checked.value.length > 0)
 
 async function openDialog() {
   step.value = 'pick'
@@ -90,18 +90,17 @@ async function openDialog() {
   checked.value = []
   targetId.value = 0
   error.value = null
+  candidates.value = []
   candidateDetails.value = {}
   isOpen.value = true
   isLoading.value = true
   try {
-    const [supplierPage, itemPage, poPage] = await Promise.all([
+    const [supplierPage, itemPage] = await Promise.all([
       fetchSuppliers({ status: 'ACTIVE', page: 0, size: 100 }),
       fetchCompanyItems({ status: 'ACTIVE', page: 0, size: 100 }),
-      fetchPurchaseOrders({ page: 0, size: 100 }),
     ])
     suppliers.value = supplierPage.content
     items.value = itemPage.content
-    editablePos.value = poPage.content.filter((po) => ['DRAFT', 'RETURNED'].includes(po.status))
   } catch (e) {
     error.value = e
   } finally {
@@ -109,13 +108,29 @@ async function openDialog() {
   }
 }
 
-// 選供應商：偏好供應商是它的商品自動勾選
-function changeSupplier(id) {
+// 選供應商：偏好供應商是它的商品自動勾選；再向後端查這家供應商可以加入的草稿與已退回採購單
+async function changeSupplier(id) {
   supplierId.value = id
   checked.value = shortLines.value
     .filter((l) => preferredOf(l.companyItemId) === id)
     .map((l) => l.salesOrderLineId)
   targetId.value = 0
+  candidates.value = []
+  isLoadingCandidates.value = true
+  error.value = null
+  try {
+    const pages = await Promise.all(
+      ['DRAFT', 'RETURNED'].map((status) =>
+        fetchPurchaseOrders({ supplierId: id, status, page: 0, size: 100 }),
+      ),
+    )
+    // 查詢期間又換了供應商：用最後選的那家
+    if (supplierId.value === id) candidates.value = pages.flatMap((p) => p.content)
+  } catch (e) {
+    error.value = e
+  } finally {
+    if (supplierId.value === id) isLoadingCandidates.value = false
+  }
 }
 
 function toggle(id, value) {
@@ -162,15 +177,7 @@ async function newLines() {
   )
 }
 
-// 加入草稿：修改是整份取代，所以原本的明細也要一起送
-const existingLines = (po) =>
-  po.lines.map((l) => ({
-    companyItemId: l.companyItemId,
-    salesOrderLineId: l.source?.salesOrderLineId ?? null,
-    quantity: Number(l.quantity),
-    unit: l.unit,
-    unitPriceExcludingTax: l.unitPriceExcludingTax == null ? null : Number(l.unitPriceExcludingTax),
-  }))
+// 加入草稿：修改是整份取代，所以原本的明細也要一起送（purchaseLinesForUpdate）
 
 async function save() {
   isSubmitting.value = true
@@ -183,7 +190,7 @@ async function save() {
           supplierId: target.supplier.id,
           expectedArrivalDate: target.expectedArrivalDate,
           remark: target.remark,
-          lines: [...existingLines(target), ...lines],
+          lines: [...purchaseLinesForUpdate(target), ...lines],
           version: target.version,
         })
       : await createPurchaseOrder({
@@ -222,13 +229,15 @@ defineExpose({ open: openDialog })
       <p class="lead">
         {{
           step === 'pick'
-            ? '一張採購單只有一個供應商。沒勾的缺料會留在「尚待規劃」，可以再轉給別家。'
-            : '這家供應商已有可以修改的採購單，可以加進去，或開一張新的。'
+            ? '每張採購單僅限一家供應商。未勾選的缺料將保留在「尚待規劃」，可另行轉給其他供應商。'
+            : '此供應商已有可修改的採購單，可將缺料加入既有採購單，或開立新採購單。'
         }}
       </p>
     </template>
 
-    <p v-if="isLoading && step === 'pick' && !suppliers.length" class="state">載入中…</p>
+    <p v-if="isLoading && step === 'pick' && !suppliers.length" class="state loading-hint">
+      載入中…
+    </p>
 
     <!-- 第一步：選供應商、勾要轉的缺料 -->
     <div v-else-if="step === 'pick'" class="body">
@@ -249,16 +258,16 @@ defineExpose({ open: openDialog })
           </span>
         </el-option>
       </el-select>
-      <p class="help">偏好供應商是它的商品會自動勾選，其他的可以自己勾。</p>
+      <p class="help">偏好供應商為此供應商的商品將自動勾選，其餘可自行勾選。</p>
 
       <div class="table-wrap">
         <table class="table pick-table">
           <caption class="sr-only">
-            這張訂單還沒有採購單的缺料
+            此訂單目前沒有尚待規劃的缺料
           </caption>
           <thead>
             <tr>
-              <th scope="col" class="check"><span class="sr-only">要轉</span></th>
+              <th scope="col" class="check"><span class="sr-only">選取</span></th>
               <th scope="col">#</th>
               <th scope="col">商品</th>
               <th scope="col" class="num">尚待規劃</th>
@@ -284,7 +293,9 @@ defineExpose({ open: openDialog })
           </tbody>
         </table>
       </div>
-      <p class="help">數量是尚待規劃的全部數量（庫存基準單位）；想少買，建好草稿後到採購單修改。</p>
+      <p class="help">
+        數量為尚待規劃的全部數量（庫存基準單位）；如需減少數量，請於建立草稿後至採購單修改。
+      </p>
     </div>
 
     <!-- 第二步：開新的，或加入這家供應商的草稿 -->
@@ -302,16 +313,16 @@ defineExpose({ open: openDialog })
               <span class="sub">
                 {{
                   l.source
-                    ? `${l.source.salesOrderNumber} 第 ${l.source.salesOrderLineNo} 行`
+                    ? `${l.source.salesOrderNumber} #${l.source.salesOrderLineNo}`
                     : '一般補庫'
                 }}
               </span>
             </li>
-            <li v-if="!candidateDetails[po.id].lines.length" class="sub">還沒有明細</li>
+            <li v-if="!candidateDetails[po.id].lines.length" class="sub">尚無明細</li>
           </ul>
         </div>
         <div class="target">
-          <el-radio :value="0">開新的採購單</el-radio>
+          <el-radio :value="0">開立新採購單</el-radio>
         </div>
       </el-radio-group>
     </div>
@@ -351,14 +362,14 @@ defineExpose({ open: openDialog })
 
 .code {
   margin-left: 10px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--ink-3);
 }
 
 .lead {
   margin-top: 6px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-3);
 }
 
@@ -368,14 +379,14 @@ defineExpose({ open: openDialog })
 }
 
 .field-label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
 }
 
 .help {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--ink-3);
 }
@@ -386,7 +397,7 @@ defineExpose({ open: openDialog })
   padding: 0 8px;
   border-radius: var(--r-xs);
   background: var(--accent-soft);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--accent-strong);
 }
@@ -401,7 +412,7 @@ defineExpose({ open: openDialog })
 
 .sub {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-3);
 }
 
@@ -429,7 +440,7 @@ defineExpose({ open: openDialog })
   margin: 6px 0 0 24px;
   padding: 0;
   list-style: none;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ink-2);
 }
 
@@ -445,7 +456,7 @@ defineExpose({ open: openDialog })
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 </style>

@@ -20,9 +20,9 @@ export const statusMaps = {
     REPLACED: { label: '已取代', tone: 'neutral' },
     REVOKED: { label: '已撤銷', tone: 'danger' },
     // 以下是清單上「價格審核」欄的衍生狀態（依這筆對應的所有價格版本算出）
-    NONE: { label: '沒有任何價格', tone: 'danger' },
-    STANDARD: { label: '用標準售價', tone: 'neutral' },
-    NO_CUSTOMER_PRICE: { label: '沒有客戶價格', tone: 'neutral' },
+    NONE: { label: '無任何價格', tone: 'danger' },
+    STANDARD: { label: '採用標準售價', tone: 'neutral' },
+    NO_CUSTOMER_PRICE: { label: '無客戶價格', tone: 'neutral' },
     ACTIVE_WITH_PENDING: { label: '新價格待覆核', tone: 'warning' },
     INACTIVE_MAPPING: { label: '—', tone: 'neutral' },
   },
@@ -41,7 +41,7 @@ export const statusMaps = {
   },
   po: {
     ...common,
-    APPROVED: { label: '已下單', tone: 'info' },
+    APPROVED: { label: '已下單', tone: 'success' },
     PARTIALLY_RECEIVED: { label: '部分到貨', tone: 'info' },
     CLOSED: { label: '已結案', tone: 'strong' },
     CANCELLED: { label: '已取消', tone: 'neutral' },
@@ -64,6 +64,8 @@ export const statusMaps = {
   },
   adjustment: {
     POSTED: { label: '已過帳', tone: 'strong' },
+    // 只沖銷部分明細；剩下的明細還能再更正
+    PARTIALLY_REVERSED: { label: '部分更正', tone: 'info' },
     REVERSED: { label: '已更正', tone: 'neutral' },
   },
   receivable: {

@@ -22,7 +22,7 @@ const { credentials, rules, isSubmitting, loginError, canSubmit, submitLogin } =
   <AuthLayout>
     <section class="card login-card" aria-labelledby="login-title">
       <h1 id="login-title">登入</h1>
-      <p class="sub">請輸入你的 Email 和密碼</p>
+      <p class="sub">請輸入您的 Email 與密碼</p>
 
       <div v-if="loginError" class="error" role="alert">
         <b>{{ loginError.message }}</b>
@@ -73,7 +73,7 @@ const { credentials, rules, isSubmitting, loginError, canSubmit, submitLogin } =
         </el-button>
       </el-form>
 
-      <p class="help">忘記密碼或帳號被停用，請聯絡系統管理員。</p>
+      <p class="help">如忘記密碼或帳號遭停用，請聯絡系統管理員。</p>
     </section>
   </AuthLayout>
 </template>
@@ -92,7 +92,7 @@ const { credentials, rules, isSubmitting, loginError, canSubmit, submitLogin } =
 
 .login-card > .sub {
   margin: 4px 0 24px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .error {
@@ -104,7 +104,7 @@ const { credentials, rules, isSubmitting, loginError, canSubmit, submitLogin } =
   border-radius: var(--r-md);
   background: var(--danger-soft);
   color: var(--danger);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .submit {
@@ -116,7 +116,7 @@ const { credentials, rules, isSubmitting, loginError, canSubmit, submitLogin } =
   margin-top: 20px;
   padding-top: 16px;
   border-top: 1px solid var(--line-soft);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--ink-3);
   text-align: center;
 }

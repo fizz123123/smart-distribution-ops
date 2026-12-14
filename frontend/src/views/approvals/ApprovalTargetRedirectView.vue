@@ -52,7 +52,7 @@ async function go() {
       router.replace(target)
       return
     }
-    message.value = `「${targetTypeLabel(type)}」目前還沒有可以查看的畫面。`
+    message.value = `「${targetTypeLabel(type)}」沒有可以查看的詳情頁面。`
   } catch (e) {
     message.value = e.message
   }
@@ -64,7 +64,7 @@ watch(() => route.fullPath, go, { immediate: true })
 <template>
   <p v-if="!message" class="card state">正在前往申請的資料…</p>
   <section v-else class="card notice" role="alert">
-    <h1>無法開啟這筆資料</h1>
+    <h1>無法開啟此筆資料</h1>
     <p class="sub">{{ message }}</p>
     <RouterLink to="/" class="btn btn-primary">回到工作台</RouterLink>
   </section>

@@ -55,7 +55,7 @@ const usesHistory = (row) =>
         <span class="fixed">
           <template v-if="row.source">
             <span class="mono">{{ row.source.salesOrderNumber }}</span>
-            <span class="sub">第 {{ row.source.salesOrderLineNo }} 行</span>
+            <span class="sub mono">#{{ row.source.salesOrderLineNo }}</span>
           </template>
           <template v-else>一般補庫</template>
         </span>
@@ -140,10 +140,12 @@ const usesHistory = (row) =>
   margin-bottom: 8px;
 }
 
+/* 明細欄位標題：字級與粗細同表格標題列 */
 .row.head {
   margin-bottom: 4px;
-  font-size: 12px;
-  color: var(--ink-3);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
 }
 
 /* 輸入框跟著欄寬，不會互相重疊 */
@@ -153,26 +155,26 @@ const usesHistory = (row) =>
 
 .fixed {
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--ink);
 }
 
 .sub {
   margin-left: 6px;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--ink-3);
 }
 
 .row-hint {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: 14px;
   text-align: right;
   color: var(--ink-3);
 }
 
 .row-error {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: 14px;
   text-align: right;
   color: var(--danger);
 }
@@ -203,7 +205,7 @@ const usesHistory = (row) =>
   padding: 0;
   border: 0;
   background: none;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--accent);
   cursor: pointer;

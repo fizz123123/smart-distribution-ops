@@ -42,7 +42,7 @@ const lastReturn = computed(() => {
 <style scoped>
 .return-notice {
   margin-top: 6px;
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--danger);
 }
 

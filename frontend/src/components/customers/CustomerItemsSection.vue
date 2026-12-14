@@ -6,7 +6,7 @@ import { fetchCustomerItemMappings } from '@/api/customerItemMappings'
 import StatusTag from '@/components/StatusTag.vue'
 import { useAsync } from '@/composables/useAsync'
 
-// 客戶詳情 →「客戶料號」分頁籤：只列這位客戶的客戶料號對應（GET /customer-item-mappings?customerId=）。
+// 客戶詳情 →「客戶料號」分頁籤：只列此客戶的客戶料號對應（GET /customer-item-mappings?customerId=）。
 // 這裡只看不新增；點客戶料號進入詳情，價格在那裡看與新增。
 // 標題和筆數顯示在分頁籤上，所以這裡不畫卡片與標題；查到的總筆數用 total-change 回報給父元件。
 const props = defineProps({
@@ -32,7 +32,7 @@ watch(
     <div v-else class="table-wrap" :aria-busy="isLoading">
       <table class="table">
         <caption class="sr-only">
-          這位客戶的客戶料號
+          此客戶的客戶料號
         </caption>
         <thead>
           <tr>
@@ -44,7 +44,7 @@ watch(
         </thead>
         <tbody>
           <tr v-if="isLoading && !data">
-            <td colspan="4" class="state">載入中…</td>
+            <td colspan="4" class="state loading-hint">載入中…</td>
           </tr>
           <tr v-for="m in data?.content ?? []" :key="m.id">
             <td class="mono">
@@ -60,7 +60,7 @@ watch(
             <td><StatusTag map="master" :code="m.status" /></td>
           </tr>
           <tr v-if="!isLoading && data && !data.content.length">
-            <td colspan="4" class="state">這位客戶還沒有建立客戶料號</td>
+            <td colspan="4" class="state">此客戶尚未建立客戶料號</td>
           </tr>
         </tbody>
       </table>

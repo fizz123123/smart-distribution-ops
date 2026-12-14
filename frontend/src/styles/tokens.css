@@ -33,12 +33,16 @@
   --warning: #b54708;
   --warning-strong: #c4560c;
   --warning-soft: #fff4e0;
+  --caution: #e3a535; /* 琥珀色：比紅色輕一級的提醒，例如圖表裡「有風險但已有安排」的部分 */
   --success: #067647;
   --success-soft: #e5f1dc;
   --success-line: #86c166;
   --info: var(--brand-peacock);
   --info-soft: #e3f0f5;
   --due: #9a6b12;
+  /* 職務色：工作台裡和「我的職務」有關的筆數（追蹤事項、職務類分頁籤）；紫色在系統裡沒有狀態意思 */
+  --role: #4a3d8f;
+  --role-soft: #ddd8f2;
 
   /* 線條 */
   --line: rgba(43, 95, 117, 0.14);
@@ -50,7 +54,7 @@
   --page-bg: #e9f2f2;
   --glass: rgba(255, 255, 255, 0.62);
   --glass-edge: rgba(255, 255, 255, 0.8);
-  --card: rgba(255, 255, 255, 0.93);
+  --card: #ffffff; /* 不透明：背景顏色不會透到卡片上，每張卡片的底色一致 */
   --card-edge: rgba(255, 255, 255, 0.9);
   --subtle: #f6fafa;
   --cell: rgba(255, 255, 255, 0.7);
@@ -61,12 +65,12 @@
   --shadow-pop: 0 16px 40px rgba(15, 42, 61, 0.18), 0 0 0 1px rgba(43, 95, 117, 0.08);
   --shadow-active: 0 8px 18px rgba(11, 52, 110, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 
-  /* 圓角 */
-  --r-xs: 6px;
-  --r-sm: 8px;
-  --r-md: 10px;
-  --r-lg: 12px;
-  --r-xl: 16px;
+  /* 圓角：整體偏小，比較方正 */
+  --r-xs: 4px;
+  --r-sm: 5px;
+  --r-md: 6px;
+  --r-lg: 8px;
+  --r-xl: 10px;
 
   /* 字型 */
   --font-sans: 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
@@ -74,11 +78,13 @@
   --font-display: 'Helvetica Neue', 'Arial Narrow', Arial, sans-serif;
 
   /* 版面 */
-  --gap: 14px;
+  --gap: 12px; /* 卡片與卡片之間（左右、上下都用這個） */
   --side-w: 220px;
   --side-w-collapsed: 72px;
   --rail-w: 340px;
   --bar-h: 56px;
+  --head-gap: 8px; /* 頁面標題與卡片之間，除了 --gap 再多留的距離 */
+  --title-space: 16px; /* 清單、工作台的標題上方再多留的高度：標題和卡片都和詳情頁同高 */
   /* 右上角工具（搜尋、重新整理、通知、頭像）的寬度；頁面標題右邊要讓出這段空間 */
   --tools-w: 240px;
 }
