@@ -15,6 +15,7 @@ import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
@@ -44,18 +45,22 @@ public class AssistantAnswerGenerator {
     /**
      * 注入的 builder 已經套好所有 AI 功能共用的設定（AiConfig），這裡再加上工具
      *
-     * @param builder      Spring AI 自動設定的 builder，每次注入都是新的一個
-     * @param systemPrompt 系統提示詞檔；帶著今天的日期當參數，每一輪設定一次
+     * @param builder         Spring AI 自動設定的 builder，每次注入都是新的一個
+     * @param systemPrompt    系統提示詞檔；帶著今天的日期當參數，每一輪設定一次
+     * @param reasoningEffort 營運助理的 reasoning_effort；有些模型在 Chat Completions 不接受「工具＋推理」
      */
     public AssistantAnswerGenerator(
             ChatClient.Builder builder,
             AnalyticsTools analyticsTools,
             SalesSourceTools salesSourceTools,
             LookupTools lookupTools,
-            @Value("classpath:prompts/assistant-system.st") Resource systemPrompt
+            @Value("classpath:prompts/assistant-system.st") Resource systemPrompt,
+            @Value("${app.ai.assistant.reasoning-effort}") String reasoningEffort
     ) {
         this.chatClient = builder
                 .defaultTools(analyticsTools, salesSourceTools, lookupTools)
+                //只覆寫 reasoning_effort：ChatClient 以全域設定為底，只疊上有值的欄位，模型與輸出上限不變
+                .defaultOptions(OpenAiChatOptions.builder().reasoningEffort(reasoningEffort))
                 .build();
         this.systemPrompt = systemPrompt;
     }

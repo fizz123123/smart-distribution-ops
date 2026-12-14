@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.model.tool.StructuredOutputChatOptions;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -134,6 +135,8 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
         assertThat(prompt.getUserMessage().getText()).contains("\"包含的區塊\"", customerCode);
         assertThat(((StructuredOutputChatOptions) prompt.getOptions()).getOutputSchema())
                 .contains("recommendedActions", "ownerRole");
+        //營運助理的 reasoning_effort 覆寫不影響營運摘要
+        assertThat(((OpenAiChatOptions) prompt.getOptions()).getReasoningEffort()).isNotEqualTo("none");
     }
 
     @Test

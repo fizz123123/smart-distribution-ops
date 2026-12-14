@@ -16,6 +16,7 @@ import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.ToolResponseMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -113,6 +114,11 @@ class AssistantApiIntegrationTest extends SalesOrderTestSupport {
         Prompt lastPrompt = chatModel.prompts().getLast();
         assertThat(lastPrompt.getSystemMessage().getText()).contains("今天是 " + LocalDate.now(TAIPEI));
         assertThat(toolResponsesOf(lastPrompt)).anyMatch(response -> response.contains("應收總額"));
+
+        //工具和 reasoning_effort 不能同時用：營運助理只覆寫 reasoning_effort，模型仍沿用全域設定
+        OpenAiChatOptions options = (OpenAiChatOptions) chatModel.prompts().getFirst().getOptions();
+        assertThat(options.getReasoningEffort()).isEqualTo("none");
+        assertThat(options.getModel()).isEqualTo(ScriptedChatModel.MODEL_NAME);
 
         //完整的工具結果只存在紀錄裡，不放進回應
         String toolCallsJson = jdbcTemplate.queryForObject(
