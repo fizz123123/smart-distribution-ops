@@ -74,6 +74,8 @@ public class SecurityConfig {
                         ).permitAll()
                         //Swagger 頁面與 API 文件；部署環境關閉 springdoc 後這些路徑會是 404
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                        //ALB 的健康檢查不帶 token；只開放 health，其他 actuator 端點沒有對外開放
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated()
