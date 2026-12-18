@@ -24,6 +24,7 @@
 | [13-system-architecture.md](13-system-architecture.md) | 系統架構 | AWS 部署、系統元件、後端模組、外部整合、安全與部署流程 |
 | [14-implementation-plan.md](14-implementation-plan.md) | 實作規劃 | 垂直切片、開發順序、前後端協作、階段完成條件與里程碑 |
 | [15-acceptance-test-plan.md](15-acceptance-test-plan.md) | 測試與驗收計畫 | 測試資料、權限與交易案例、端到端腳本、證據及通過條件 |
+| [16-deployment-runbook.md](16-deployment-runbook.md) | 部署手冊 | AWS 建置步驟、匯入 demo 資料、更新版本、更換展示週與收掉環境 |
 
 ## 文件控管方式
 
