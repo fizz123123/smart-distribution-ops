@@ -10,6 +10,8 @@ import org.springframework.mail.javamail.JavaMailSenderImpl;
 import java.io.IOException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -17,12 +19,14 @@ import java.util.regex.Pattern;
 /**
  * 測試用的寄信元件：只把信記下來，不會真的寄出
  * 測試可以檢查寄給誰、標題與 HTML 內容，並從信裡取出設定密碼的 token
+ * 也能指定寄給某些 Email 時失敗，模擬 SMTP 連不上
  */
 public class RecordingMailSender extends JavaMailSenderImpl {
 
     private static final Pattern TOKEN_PATTERN = Pattern.compile("token=([A-Za-z0-9_-]+)");
 
     private final List<RecordedMail> mails = new CopyOnWriteArrayList<>();
+    private final Set<String> unreachable = ConcurrentHashMap.newKeySet();
 
     public record RecordedMail(List<String> to, String subject, String html) {
     }
@@ -31,12 +35,26 @@ public class RecordingMailSender extends JavaMailSenderImpl {
     @Override
     protected void doSend(MimeMessage[] mimeMessages, Object[] originalMessages) {
         for (MimeMessage message : mimeMessages) {
-            mails.add(toRecordedMail(message));
+            RecordedMail mail = toRecordedMail(message);
+            if (mail.to().stream().anyMatch(unreachable::contains)) {
+                throw new MailSendException("模擬 SMTP 失敗：" + mail.to());
+            }
+            mails.add(mail);
         }
     }
 
     public void clear() {
         mails.clear();
+        unreachable.clear();
+    }
+
+    /**
+     * 之後寄給這個 Email 的信都會失敗，直到 clear() 為止
+     *
+     * @param email 要模擬寄送失敗的收件人
+     */
+    public void failFor(String email) {
+        unreachable.add(email);
     }
 
     public List<RecordedMail> messagesTo(String email) {
