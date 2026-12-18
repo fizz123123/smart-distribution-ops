@@ -8,6 +8,10 @@ import com.smartdistribution.ai.summary.entity.SummarySection;
 import com.smartdistribution.ai.summary.repository.OperationalSummaryRepository;
 import com.smartdistribution.ai.summary.worker.InterruptedSummaryCleaner;
 import com.smartdistribution.ai.summary.worker.OperationalSummaryGenerator;
+import com.smartdistribution.analytics.cooling.service.CoolingAnalyticsService;
+import com.smartdistribution.analytics.receivable.service.ReceivableAnalyticsService;
+import com.smartdistribution.analytics.sales.service.SalesAnalyticsService;
+import com.smartdistribution.analytics.shortage.service.ShortageAnalyticsService;
 import com.smartdistribution.identity.entity.AppUser;
 import com.smartdistribution.masterdata.customer.entity.Customer;
 import com.smartdistribution.masterdata.customer.entity.PaymentTerm;
@@ -23,6 +27,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
@@ -35,6 +40,11 @@ import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -59,6 +69,19 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
 
     @Autowired
     private InterruptedSummaryCleaner interruptedSummaryCleaner;
+
+    //Spy 保留真實的分析邏輯，只多記錄有沒有被呼叫，用來驗證沒有權限的數字連查都不查
+    @MockitoSpyBean
+    private SalesAnalyticsService salesAnalyticsService;
+
+    @MockitoSpyBean
+    private ShortageAnalyticsService shortageAnalyticsService;
+
+    @MockitoSpyBean
+    private CoolingAnalyticsService coolingAnalyticsService;
+
+    @MockitoSpyBean
+    private ReceivableAnalyticsService receivableAnalyticsService;
 
     @BeforeEach
     void clearChatModel() {
@@ -208,6 +231,29 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
         generate(login(createUser("manager", "MANAGER")), "{\"from\": \"2026-11-01\"}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("ANALYTICS_PERIOD_INVALID"));
+    }
+
+    @Test
+    void analyticsOutsidePermissionsAreNeverQueried() throws Exception {
+        //財務主管只能看應收：其他區塊不是查完再拿掉，而是根本不查
+        assertSections(login(createUser("finance-only", "FINANCE_MANAGER")), "RECEIVABLE");
+
+        verify(receivableAnalyticsService).findReceivableAnalysis(any(), any());
+        verify(salesAnalyticsService, never()).findSalesAnalysis(any(), any(), any(), any(), any());
+        verify(shortageAnalyticsService, never()).findShortageAnalysis(any());
+        verify(coolingAnalyticsService, never()).findCoolingAnalysis(any(), any(), any(), any(), any());
+
+        //沒有產生權限：在進入服務前就被擋下，不查任何分析，也不呼叫 AI
+        clearInvocations(salesAnalyticsService, shortageAnalyticsService, coolingAnalyticsService,
+                receivableAnalyticsService);
+        chatModel.clear();
+
+        generate(login(createUser("no-summary", "WAREHOUSE_MANAGER")), "{}")
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(salesAnalyticsService, shortageAnalyticsService, coolingAnalyticsService,
+                receivableAnalyticsService);
+        assertThat(chatModel.prompts()).isEmpty();
     }
 
     @Test
