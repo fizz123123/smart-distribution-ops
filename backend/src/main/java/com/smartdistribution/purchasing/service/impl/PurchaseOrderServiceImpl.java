@@ -45,6 +45,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -68,6 +69,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     private final ApprovalService approvalService;
     private final DocumentService documentService;
     private final CurrentUserProvider currentUserProvider;
+    private final Clock clock;
 
     @Override
     @PreAuthorize("hasAuthority('PO_VIEW')")
@@ -170,7 +172,12 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         //明細整批取代：先刪除舊明細再寫入，行號才不會和舊資料的唯一約束衝突
         purchaseOrderLineRepository.deleteAllByPurchaseOrderId(purchaseOrderId);
         saveLines(purchaseOrder, lines);
-        purchaseOrder.updateDraft(supplier.getId(), request.expectedArrivalDate(), request.remark(), Instant.now());
+        purchaseOrder.updateDraft(
+                supplier.getId(),
+                request.expectedArrivalDate(),
+                request.remark(),
+                Instant.now(clock)
+        );
         purchaseOrderRepository.flush();
 
         return purchaseOrderAssembler.toDetail(purchaseOrder);
@@ -208,7 +215,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
                 PurchaseOrderAmounts.untaxedTotal(
                         lines.stream().map(PurchaseOrderLine::getLineAmountExcludingTax).toList()
                 ),
-                Instant.now()
+                Instant.now(clock)
         );
         approvalService.submit(
                 ApprovalTargetType.PURCHASE_ORDER,
@@ -242,7 +249,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         verifyVersion(purchaseOrder, request.version());
 
         Long actorId = currentUserProvider.getCurrentUserId();
-        purchaseOrder.cancelApproved(actorId, request.reason(), Instant.now());
+        purchaseOrder.cancelApproved(actorId, request.reason(), Instant.now(clock));
         purchaseOrderLineRepository.findAllByPurchaseOrderIdOrderByLineNoAsc(purchaseOrderId)
                 .forEach(PurchaseOrderLine::cancel);
 
@@ -259,7 +266,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         PurchaseOrder purchaseOrder = findPurchaseOrderForUpdate(purchaseOrderId);
         verifyVersion(purchaseOrder, request.version());
 
-        purchaseOrder.closeShort(currentUserProvider.getCurrentUserId(), request.reason(), Instant.now());
+        purchaseOrder.closeShort(currentUserProvider.getCurrentUserId(), request.reason(), Instant.now(clock));
         purchaseOrderLineRepository.findAllByPurchaseOrderIdOrderByLineNoAsc(purchaseOrderId)
                 .forEach(PurchaseOrderLine::closeShort);
         purchaseOrderRepository.flush();

@@ -11,6 +11,7 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -23,6 +24,7 @@ public class CustomUserDetailsService implements UserDetailsService {
     private final AppUserRepository appUserRepository;
     private final UserRoleRepository userRoleRepository;
     private final EffectivePermissionResolver effectivePermissionResolver;
+    private final Clock clock;
 
     @Override
     public CustomUserDetails loadUserByUsername(String email) {
@@ -49,7 +51,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         Set<String> permissionCodes = effectivePermissionResolver.resolve(
                 user,
-                Instant.now()
+                Instant.now(clock)
         );
 
         Set<SimpleGrantedAuthority> authorities =

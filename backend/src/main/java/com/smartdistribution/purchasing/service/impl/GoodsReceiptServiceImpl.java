@@ -34,6 +34,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -63,6 +64,7 @@ public class GoodsReceiptServiceImpl implements GoodsReceiptService {
     private final SalesOrderDemandService salesOrderDemandService;
     private final InventoryService inventoryService;
     private final CurrentUserProvider currentUserProvider;
+    private final Clock clock;
 
     @Override
     @PreAuthorize("hasAuthority('GOODS_RECEIPT_VIEW')")
@@ -109,7 +111,7 @@ public class GoodsReceiptServiceImpl implements GoodsReceiptService {
         List<CheckedReceipt> checkedReceipts = checkLines(request.lines(), purchaseOrderLines);
 
         Long actorId = currentUserProvider.getCurrentUserId();
-        GoodsReceipt receipt = new GoodsReceipt(purchaseOrder, request.receivedDate(), actorId, Instant.now());
+        GoodsReceipt receipt = new GoodsReceipt(purchaseOrder, request.receivedDate(), actorId, Instant.now(clock));
 
         //收貨單號依 ID 產生，所以要先 insert 取得 id 再回填
         goodsReceiptRepository.saveAndFlush(receipt);

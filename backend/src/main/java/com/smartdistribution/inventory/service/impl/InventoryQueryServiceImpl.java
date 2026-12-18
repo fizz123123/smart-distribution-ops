@@ -29,6 +29,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -45,6 +46,7 @@ public class InventoryQueryServiceImpl implements InventoryQueryService {
     private final InventoryReservationRepository inventoryReservationRepository;
     private final InventoryReservationEventRepository inventoryReservationEventRepository;
     private final InventoryMapper inventoryMapper;
+    private final Clock clock;
 
     @Override
     @PreAuthorize("hasAuthority('INVENTORY_VIEW')")
@@ -138,7 +140,7 @@ public class InventoryQueryServiceImpl implements InventoryQueryService {
             }
         }
 
-        return new InventoryConsistencyResponse(Instant.now(), balances.size(), issues);
+        return new InventoryConsistencyResponse(Instant.now(clock), balances.size(), issues);
     }
 
     //每個公司料號都有餘額列，找不到就代表料號不存在

@@ -36,6 +36,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -57,6 +58,7 @@ public class CompanyItemServiceImpl implements CompanyItemService {
     private final AuditService auditService;
     private final CurrentUserProvider currentUserProvider;
     private final CompanyItemMapper companyItemMapper;
+    private final Clock clock;
 
     @Override
     @PreAuthorize("hasAuthority('COMPANY_ITEM_VIEW')")
@@ -201,7 +203,7 @@ public class CompanyItemServiceImpl implements CompanyItemService {
         }
 
         //讓料號版本加 1，同時檢查狀態，待核准與停用期間不能改
-        item.markUnitConversionsChanged(Instant.now());
+        item.markUnitConversionsChanged(Instant.now(clock));
 
         List<ItemUnitConversion> existing =
                 itemUnitConversionRepository.findAllByCompanyItemIdOrderByUnitAsc(companyItemId);

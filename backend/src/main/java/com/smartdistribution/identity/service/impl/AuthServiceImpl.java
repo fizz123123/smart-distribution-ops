@@ -28,6 +28,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 
@@ -45,12 +46,13 @@ public class AuthServiceImpl implements AuthService {
     private final AppUserRepository appUserRepository;
     private final PasswordTokenRepository passwordTokenRepository;
     private final PasswordEncoder passwordEncoder;
+    private final Clock clock;
 
     @Override
     @Transactional
     public LoginResponse login(LoginRequest request) {
         CustomUserDetails userDetails = authenticate(request);
-        appUserRepository.updateLastActivityAt(userDetails.getUserId(), Instant.now());
+        appUserRepository.updateLastActivityAt(userDetails.getUserId(), Instant.now(clock));
 
         String accessToken = jwtProvider.generateAccessToken(userDetails.getUserId());
 
@@ -72,7 +74,7 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public void setPassword(SetPasswordRequest request) {
-        Instant now = Instant.now();
+        Instant now = Instant.now(clock);
 
         //不存在、用過、過期、帳號狀態不符，一律回同一個錯誤，不透露是哪一種
         PasswordToken token = passwordTokenRepository.findByTokenHash(PasswordTokenIssuer.hash(request.token()))

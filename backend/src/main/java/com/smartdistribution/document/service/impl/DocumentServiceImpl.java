@@ -92,7 +92,7 @@ public class DocumentServiceImpl implements DocumentService {
     @Transactional
     public void voidDocument(DocumentType documentType, Long sourceId, Long actorId, String reason) {
         findDocument(documentType, sourceId)
-                .voidDocument(actorId, reason, Instant.now());
+                .voidDocument(actorId, reason, Instant.now(clock));
     }
 
     private DocumentFile findDocument(DocumentType documentType, Long sourceId) {

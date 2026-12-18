@@ -30,6 +30,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -52,6 +53,7 @@ public class SalesOrderCancellationServiceImpl implements SalesOrderCancellation
     private final SalesOrderCancellationMapper salesOrderCancellationMapper;
     private final ApprovalService approvalService;
     private final CurrentUserProvider currentUserProvider;
+    private final Clock clock;
 
     @Override
     @PreAuthorize("hasAuthority('SO_VIEW')")
@@ -125,7 +127,7 @@ public class SalesOrderCancellationServiceImpl implements SalesOrderCancellation
         //明細整批取代：先刪除舊明細再寫入，做法同 SO 草稿
         salesOrderCancellationLineRepository.deleteAllByCancellationId(cancellationId);
         saveLines(cancellation, lines);
-        cancellation.updateDraft(request.reason(), Instant.now());
+        cancellation.updateDraft(request.reason(), Instant.now(clock));
         salesOrderCancellationRepository.flush();
 
         return toResponse(cancellation);

@@ -168,7 +168,12 @@ public class ReceivableServiceImpl implements ReceivableService {
         }
 
         String invoiceNumber = checkInvoice(receivableId, request.externalInvoiceNumber(), request.externalInvoiceDate());
-        receivable.confirm(invoiceNumber, request.externalInvoiceDate(), currentUserProvider.getCurrentUserId(), Instant.now());
+        receivable.confirm(
+                invoiceNumber,
+                request.externalInvoiceDate(),
+                currentUserProvider.getCurrentUserId(),
+                Instant.now(clock)
+        );
         receivableRepository.flush();
 
         return receivableAssembler.toDetail(receivable);

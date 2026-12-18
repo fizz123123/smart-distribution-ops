@@ -27,6 +27,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -49,6 +50,7 @@ public class InventoryAdjustmentServiceImpl implements InventoryAdjustmentServic
     private final CompanyItemRepository companyItemRepository;
     private final CurrentUserProvider currentUserProvider;
     private final InventoryMapper inventoryMapper;
+    private final Clock clock;
 
     @Override
     @PreAuthorize("hasAnyAuthority('INVENTORY_TRANSACTION_VIEW', 'INVENTORY_ADJUSTMENT_POST')")
@@ -74,7 +76,7 @@ public class InventoryAdjustmentServiceImpl implements InventoryAdjustmentServic
                 request.description(),
                 null,
                 currentUserProvider.getCurrentUserId(),
-                Instant.now()
+                Instant.now(clock)
         );
 
         return post(adjustment, changes, Map.of(), items, balances);
@@ -117,7 +119,7 @@ public class InventoryAdjustmentServiceImpl implements InventoryAdjustmentServic
                 "更正 " + original.getAdjustmentNumber() + "：" + request.reason().strip(),
                 original.getId(),
                 currentUserProvider.getCurrentUserId(),
-                Instant.now()
+                Instant.now(clock)
         );
 
         InventoryAdjustmentResponse response = post(reversal, changes, reversalOfLineIds, items, balances);
