@@ -31,6 +31,8 @@ import java.util.Locale;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -269,6 +271,136 @@ class CustomerItemMappingApiIntegrationTest {
 
         assertThat(countAudit(mapping.id(), "CUSTOMER_ITEM_MAPPING_DEACTIVATE")).isEqualTo(1);
         assertThat(countAudit(mapping.id(), "CUSTOMER_ITEM_MAPPING_ACTIVATE")).isEqualTo(1);
+    }
+
+    @Test
+    void draftUpdateChecksDuplicatesOnlyWhenCustomerOrCodeChanges() throws Exception {
+        String sales = login(createUser("draft-update", "SALES"));
+        Customer customer = createActiveCustomer();
+        Customer otherCustomer = createActiveCustomer();
+        CompanyItem item = createActiveItem();
+
+        createMapping(sales, customer.getId(), "B-100", item.getId());
+        MappingVersion mapping = createMapping(sales, customer.getId(), "B-200", item.getId());
+
+        //客戶與客戶料號都沒變（大小寫不同視為相同），不必檢查重複
+        Long version = readLong(updateMapping(sales, mapping.id(),
+                customer.getId(), "b-200", item.getId(), mapping.version())
+                .andExpect(status().isOk())
+                .andReturn(), "$.version");
+
+        //改成同一客戶已使用的客戶料號
+        updateMapping(sales, mapping.id(), customer.getId(), "B-100", item.getId(), version)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CUSTOMER_ITEM_MAPPING_ALREADY_EXISTS"));
+
+        //換成另一個客戶，客戶料號在那個客戶底下沒有用過
+        version = readLong(updateMapping(sales, mapping.id(),
+                otherCustomer.getId(), "B-100", item.getId(), version)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customer.id").value(otherCustomer.getId()))
+                .andReturn(), "$.version");
+
+        //改成新的客戶料號
+        updateMapping(sales, mapping.id(), otherCustomer.getId(), "B-300", item.getId(), version)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customerItemCode").value("B-300"));
+    }
+
+    @Test
+    void draftUpdateNeedsActiveReferencesAndCurrentVersion() throws Exception {
+        String sales = login(createUser("update-reference", "SALES"));
+        Customer customer = createActiveCustomer();
+        CompanyItem item = createActiveItem();
+        MappingVersion mapping = createMapping(sales, customer.getId(), "C-100", item.getId());
+
+        updateMapping(sales, mapping.id(), Long.MAX_VALUE, "C-100", item.getId(), mapping.version())
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CUSTOMER_ITEM_MAPPING_REFERENCE_INACTIVE"));
+        updateMapping(sales, mapping.id(), customer.getId(), "C-100", Long.MAX_VALUE, mapping.version())
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CUSTOMER_ITEM_MAPPING_REFERENCE_INACTIVE"));
+        updateMapping(sales, mapping.id(), customer.getId(), "C-100", item.getId(), mapping.version() + 1)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("VERSION_CONFLICT"));
+    }
+
+    @Test
+    void pendingMappingCannotBeUpdated() throws Exception {
+        String sales = login(createUser("pending-update", "SALES"));
+        Customer customer = createActiveCustomer();
+        CompanyItem item = createActiveItem();
+        MappingVersion mapping = submit(sales, createMapping(sales, customer.getId(), "D-100", item.getId()));
+
+        updateMapping(sales, mapping.id(), customer.getId(), "D-200", item.getId(), mapping.version())
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("MASTER_DATA_STATUS_CONFLICT"));
+    }
+
+    @Test
+    void submitIsBlockedWhenCustomerWasDeactivated() throws Exception {
+        String sales = login(createUser("submit-inactive", "SALES"));
+        Customer customer = createActiveCustomer();
+        MappingVersion mapping = createMapping(sales, customer.getId(), "E-100", createActiveItem().getId());
+
+        Customer storedCustomer = customerRepository.findById(customer.getId()).orElseThrow();
+        storedCustomer.deactivate();
+        customerRepository.saveAndFlush(storedCustomer);
+
+        mockMvc.perform(post("/api/v1/customer-item-mappings/{id}/submit", mapping.id())
+                        .header("Authorization", bearer(sales))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"version\": %d}".formatted(mapping.version())))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CUSTOMER_ITEM_MAPPING_REFERENCE_INACTIVE"));
+    }
+
+    @Test
+    void listFiltersByCustomerAndTrimmedKeyword() throws Exception {
+        String sales = login(createUser("search", "SALES"));
+        Customer customer = createActiveCustomer();
+        MappingVersion mapping = createMapping(sales, customer.getId(), "F-100", createActiveItem().getId());
+
+        mockMvc.perform(get("/api/v1/customer-item-mappings")
+                        .header("Authorization", bearer(sales))
+                        .param("customerId", customer.getId().toString())
+                        .param("keyword", "  F-100  "))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].id", hasItem(mapping.id().intValue())));
+
+        //空白關鍵字等於不篩選
+        mockMvc.perform(get("/api/v1/customer-item-mappings")
+                        .header("Authorization", bearer(sales))
+                        .param("customerId", customer.getId().toString())
+                        .param("keyword", " "))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].id", hasItem(mapping.id().intValue())));
+        mockMvc.perform(get("/api/v1/customer-item-mappings")
+                        .header("Authorization", bearer(sales))
+                        .param("customerId", customer.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[*].id", hasItem(mapping.id().intValue())));
+    }
+
+    private ResultActions updateMapping(
+            String token,
+            Long mappingId,
+            Long customerId,
+            String customerItemCode,
+            Long companyItemId,
+            Long version
+    ) throws Exception {
+        return mockMvc.perform(put("/api/v1/customer-item-mappings/{id}", mappingId)
+                .header("Authorization", bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {
+                          "customerId": %d,
+                          "customerItemCode": "%s",
+                          "companyItemId": %d,
+                          "version": %d
+                        }
+                        """.formatted(customerId, customerItemCode, companyItemId, version)));
     }
 
     private MappingVersion createMapping(

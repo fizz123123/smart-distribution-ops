@@ -260,6 +260,55 @@ class SupplierApiIntegrationTest {
                 .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
     }
 
+    @Test
+    void draftUpdateChecksTaxIdOnlyWhenItChanges() throws Exception {
+        String creator = login(createUser("draft-tax-id", "PURCHASING"));
+        String usedTaxId = randomTaxId();
+        createSupplier(creator, usedTaxId);
+        String ownTaxId = randomTaxId();
+        SupplierVersion supplier = createSupplier(creator, ownTaxId);
+
+        //統編沒變，不必檢查重複
+        Long version = updateDraft(creator, supplier, ownTaxId, supplier.version());
+        //清空統編：統編是選填
+        version = updateDraft(creator, supplier, null, version);
+        //改成新的統編
+        version = updateDraft(creator, supplier, randomTaxId(), version);
+
+        //改成別人已使用的統編
+        mockMvc.perform(put("/api/v1/suppliers/{id}", supplier.id())
+                        .header("Authorization", bearer(creator))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody(supplier.name(), usedTaxId, null, version)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("MASTER_DATA_TAX_ID_ALREADY_EXISTS"));
+    }
+
+    @Test
+    void staleVersionIsRejected() throws Exception {
+        String creator = login(createUser("stale-version", "PURCHASING"));
+        SupplierVersion supplier = createSupplier(creator, null);
+
+        mockMvc.perform(put("/api/v1/suppliers/{id}", supplier.id())
+                        .header("Authorization", bearer(creator))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody(supplier.name(), null, null, supplier.version() + 1)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("VERSION_CONFLICT"));
+    }
+
+    private Long updateDraft(String token, SupplierVersion supplier, String taxId, Long version) throws Exception {
+        MvcResult result = mockMvc.perform(put("/api/v1/suppliers/{id}", supplier.id())
+                        .header("Authorization", bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(updateBody(supplier.name(), taxId, null, version)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andReturn();
+
+        return readVersion(result);
+    }
+
     private SupplierVersion createActiveSupplier(
             String creatorToken,
             String approverToken,

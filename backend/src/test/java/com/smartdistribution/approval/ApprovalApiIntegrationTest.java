@@ -18,6 +18,8 @@ import com.smartdistribution.support.RecordingMailSender;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -420,6 +422,39 @@ class ApprovalApiIntegrationTest {
                 .andExpect(status().isOk());
 
         assertThat(mailSender.messagesTo(creator.getEmail()))
+                .singleElement()
+                .satisfies(mail -> assertThat(mail.subject()).startsWith("【智慧營運系統】已核准："));
+    }
+
+    //收件人的寄送順序不固定，兩人輪流當失敗的那一位，確保不論誰先寄，失敗都不會擋到另一位
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void mailFailureDoesNotUndoApprovalOrBlockOtherRecipients(boolean creatorUnreachable) throws Exception {
+        AppUser creator = createUser("notify-smtp-creator", "PURCHASING");
+        AppUser submitter = createUser("notify-smtp-submitter", "PURCHASING");
+        AppUser approver = createUser("notify-smtp-approver", "PURCHASING_MANAGER");
+        Supplier supplier = createPendingSupplier(creator.getId());
+        Long approvalRequestId = submitAndGetRequestId(
+                ApprovalTargetType.SUPPLIER,
+                supplier.getId(),
+                submitter.getId()
+        );
+        mailSender.clear();
+        //SMTP 寄給其中一位時失敗：通知信在核准提交後才寄，失敗也不能讓核准回滾
+        AppUser unreachable = creatorUnreachable ? creator : submitter;
+        AppUser reachable = creatorUnreachable ? submitter : creator;
+        mailSender.failFor(unreachable.getEmail());
+
+        mockMvc.perform(post("/api/v1/approval-requests/{id}/approve", approvalRequestId)
+                        .header("Authorization", bearer(login(approver.getEmail())))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isOk());
+
+        assertThat(supplierStatus(supplier)).isEqualTo(MasterDataStatus.ACTIVE);
+        assertThat(mailSender.messagesTo(unreachable.getEmail())).isEmpty();
+        //一位收件人寄送失敗，不影響其他收件人
+        assertThat(mailSender.messagesTo(reachable.getEmail()))
                 .singleElement()
                 .satisfies(mail -> assertThat(mail.subject()).startsWith("【智慧營運系統】已核准："));
     }
