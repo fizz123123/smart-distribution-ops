@@ -1,0 +1,1 @@
+web: java -XX:MaxRAMPercentage=70 -Duser.timezone=Asia/Taipei -jar app.jar
