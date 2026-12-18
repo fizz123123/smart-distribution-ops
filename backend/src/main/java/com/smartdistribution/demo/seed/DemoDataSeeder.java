@@ -1,9 +1,11 @@
 package com.smartdistribution.demo.seed;
 
 import com.smartdistribution.demo.plan.DemoPlan;
+import com.smartdistribution.demo.plan.DemoPlanDates;
 import com.smartdistribution.identity.repository.AppUserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.ApplicationContext;
@@ -11,6 +13,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.context.event.EventListener;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
@@ -37,6 +40,10 @@ public class DemoDataSeeder {
     private final TransactionSeeder transactionSeeder;
     private final DemoTimeline timeline;
     private final DemoSelfCheck selfCheck;
+
+    //計畫的日期整體往後平移幾週，配合展示的日期；0 代表照計畫原本的日期
+    @Value("${app.demo.shift-weeks:0}")
+    private int shiftWeeks;
 
     /**
      * 建立展示資料後結束程式；資料庫已經有資料時不建立
@@ -75,14 +82,17 @@ public class DemoDataSeeder {
         log.info("交易：{} 筆事件", plan.events().size());
 
         timeline.apply();
-        selfCheck.check(plan.expected());
+        selfCheck.check(plan.expected(), shiftWeeks);
 
         log.info("demo 資料建立完成，花了 {} 秒", (System.currentTimeMillis() - start) / 1000);
     }
 
     private DemoPlan readPlan() {
         try (InputStream input = new ClassPathResource(PLAN).getInputStream()) {
-            return jsonMapper.readValue(input, DemoPlan.class);
+            JsonNode plan = jsonMapper.readTree(input);
+            DemoPlanDates.shift(plan, shiftWeeks);
+            log.info("計畫日期平移 {} 週", shiftWeeks);
+            return jsonMapper.treeToValue(plan, DemoPlan.class);
         } catch (IOException exception) {
             throw new IllegalStateException("讀不到 " + PLAN, exception);
         }

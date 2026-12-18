@@ -50,9 +50,10 @@ public class DemoSelfCheck {
     /**
      * 對照預期數字並印出結果，有不一致時丟出例外
      *
-     * @param expected 計畫的預期數字
+     * @param expected   計畫的預期數字
+     * @param shiftWeeks 計畫日期平移的週數；預期數字是平移前的整個 10 月與 11 月，對照的期間跟著平移
      */
-    public void check(DemoPlan.Expected expected) {
+    public void check(DemoPlan.Expected expected, int shiftWeeks) {
         Map<String, Object[]> results = new LinkedHashMap<>();
 
         expected.counts().forEach((name, count) -> results.put(
@@ -62,22 +63,21 @@ public class DemoSelfCheck {
                 )}
         ));
 
-        //期間選整個 11 月，前期就是整個 10 月
-        SalesAnalysisResponse sales = actors.as(MANAGER, () -> salesAnalyticsService.findSalesAnalysis(
-                LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), null, null, null
-        ));
-        SalesAnalysisResponse.Comparison comparison = sales.comparison();
-        results.put("營收 2026-10", pair(expected.revenue().get("2026-10"), comparison.revenue().previous()));
-        results.put("營收 2026-11", pair(expected.revenue().get("2026-11"), comparison.revenue().current()));
+        //10 月與 11 月各查一次：平移後不是整個月，前期不一定剛好是平移後的 10 月
+        long shiftDays = shiftWeeks * 7L;
+        SalesAnalysisResponse october = sales(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31), shiftDays);
+        SalesAnalysisResponse november = sales(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30), shiftDays);
+        results.put("營收 2026-10", pair(expected.revenue().get("2026-10"), october.comparison().revenue().current()));
+        results.put("營收 2026-11", pair(expected.revenue().get("2026-11"), november.comparison().revenue().current()));
         results.put("新增接單 2026-10",
-                pair(expected.newOrders().get("2026-10"), comparison.newOrderAmount().previous()));
+                pair(expected.newOrders().get("2026-10"), october.comparison().newOrderAmount().current()));
         results.put("新增接單 2026-11",
-                pair(expected.newOrders().get("2026-11"), comparison.newOrderAmount().current()));
+                pair(expected.newOrders().get("2026-11"), november.comparison().newOrderAmount().current()));
         results.put("取消額 2026-10",
-                pair(expected.cancellations().get("2026-10"), comparison.cancellationAmount().previous()));
+                pair(expected.cancellations().get("2026-10"), october.comparison().cancellationAmount().current()));
         results.put("取消額 2026-11",
-                pair(expected.cancellations().get("2026-11"), comparison.cancellationAmount().current()));
-        results.put("已接單未出貨", pair(expected.backlog(), sales.backlog().amount()));
+                pair(expected.cancellations().get("2026-11"), november.comparison().cancellationAmount().current()));
+        results.put("已接單未出貨", pair(expected.backlog(), november.backlog().amount()));
 
         Map<String, BigDecimal> available = new LinkedHashMap<>();
         jdbcTemplate.query("""
@@ -113,6 +113,12 @@ public class DemoSelfCheck {
         if (mismatches > 0) {
             throw new IllegalStateException("自我檢查有 " + mismatches + " 項和計畫不一致");
         }
+    }
+
+    private SalesAnalysisResponse sales(LocalDate from, LocalDate to, long shiftDays) {
+        return actors.as(MANAGER, () -> salesAnalyticsService.findSalesAnalysis(
+                from.plusDays(shiftDays), to.plusDays(shiftDays), null, null, null
+        ));
     }
 
     private static Object[] pair(Object expected, Object actual) {
