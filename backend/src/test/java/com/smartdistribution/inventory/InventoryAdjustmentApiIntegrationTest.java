@@ -34,6 +34,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -58,6 +59,9 @@ class InventoryAdjustmentApiIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private Clock clock;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -566,7 +570,7 @@ class InventoryAdjustmentApiIntegrationTest {
                     ReservationSourceType.SO_APPROVAL,
                     fakeId,
                     1L,
-                    Instant.now()
+                    Instant.now(clock)
             ));
         }
 

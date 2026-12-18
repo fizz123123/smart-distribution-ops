@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import javax.crypto.SecretKey;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
@@ -47,6 +48,9 @@ class IdentityApiIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private Clock clock;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -677,7 +681,7 @@ class IdentityApiIntegrationTest {
     }
 
     private String expiredToken() {
-        Instant now = Instant.now();
+        Instant now = Instant.now(clock);
         SecretKey signingKey = Keys.hmacShaKeyFor(
                 Decoders.BASE64.decode(securityProperties.jwt().secret())
         );

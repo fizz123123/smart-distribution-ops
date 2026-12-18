@@ -13,7 +13,6 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -203,8 +202,8 @@ public abstract class DeliveryOrderTestSupport extends PurchaseOrderTestSupport 
                         """.formatted(actualShipmentDate, deliveryOrderVersion(token, deliveryOrderId))));
     }
 
-    protected static LocalDate today() {
-        return LocalDate.now(ZoneId.of("Asia/Taipei"));
+    protected LocalDate today() {
+        return LocalDate.now(clock);
     }
 
     /**

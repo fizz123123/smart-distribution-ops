@@ -219,7 +219,7 @@ class ReceivableConfirmationApiIntegrationTest extends ReceivableTestSupport {
                 .andExpect(status().isOk());
     }
 
-    private static String correctionBody(String invoiceNumber, String reason, Long version) {
+    private String correctionBody(String invoiceNumber, String reason, Long version) {
         return """
                 {"externalInvoiceNumber": "%s", "externalInvoiceDate": "%s", "reason": "%s", "version": %d}
                 """.formatted(invoiceNumber, today(), reason, version);

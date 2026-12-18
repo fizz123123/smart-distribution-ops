@@ -312,7 +312,7 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
         AppUser user = createUser("manager", "MANAGER");
         OperationalSummary interrupted = operationalSummaryRepository.save(generatingSummary(user.getId()));
         OperationalSummary completed = generatingSummary(user.getId());
-        completed.complete(Instant.now());
+        completed.complete(Instant.now(clock));
         completed = operationalSummaryRepository.save(completed);
 
         interruptedSummaryCleaner.failInterruptedSummaries();
@@ -360,8 +360,8 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
     }
 
     //直接存一筆產生中的摘要，模擬背景還沒做完或應用程式中途重啟
-    private static OperationalSummary generatingSummary(Long requestedBy) {
-        LocalDate today = LocalDate.now(TAIPEI);
+    private OperationalSummary generatingSummary(Long requestedBy) {
+        LocalDate today = LocalDate.now(clock);
         return new OperationalSummary(
                 today.withDayOfMonth(1),
                 today,
@@ -375,7 +375,7 @@ class OperationalSummaryApiIntegrationTest extends SalesOrderTestSupport {
                 "[]",
                 "v1",
                 requestedBy,
-                Instant.now()
+                Instant.now(clock)
         );
     }
 

@@ -102,7 +102,7 @@ class SalesOrderApprovalApiIntegrationTest extends SalesOrderTestSupport {
         String salesManager = login(createUser("backdated-manager", "SALES_MANAGER"));
         Customer customer = createActiveCustomer(PaymentTerm.DUE_0);
         CustomerItemMapping mapping = createActiveMapping(customer, createActiveItem(UnitOfMeasure.PCS));
-        LocalDate today = LocalDate.now(TAIPEI);
+        LocalDate today = LocalDate.now(clock);
 
         //200 元到 3 天前為止，250 元從前天開始
         CustomerPrice oldPrice = createActivePrice(mapping, UnitOfMeasure.PCS, "200");
@@ -137,7 +137,7 @@ class SalesOrderApprovalApiIntegrationTest extends SalesOrderTestSupport {
         //送審後價格過期：照送審時的快照核准
         jdbcTemplate.update(
                 "UPDATE customer_price SET effective_to = ? WHERE id = ?",
-                LocalDate.now(TAIPEI).minusDays(1),
+                LocalDate.now(clock).minusDays(1),
                 price.getId()
         );
 
@@ -159,7 +159,7 @@ class SalesOrderApprovalApiIntegrationTest extends SalesOrderTestSupport {
         Long salesOrderId = createSubmittedOrder(sales, draftBody(customer, line(mapping, "1", UnitOfMeasure.PCS)));
 
         // 送審後正常換價：舊版截到昨天轉 REPLACED、新版今天起生效
-        replacePrice(price, "250", LocalDate.now(TAIPEI));
+        replacePrice(price, "250", LocalDate.now(clock));
 
         mockMvc.perform(get("/api/v1/approval-requests/{id}", findPendingApprovalId(salesOrderId))
                         .header("Authorization", bearer(salesManager)))
@@ -183,7 +183,7 @@ class SalesOrderApprovalApiIntegrationTest extends SalesOrderTestSupport {
 
         Long salesOrderId = createSubmittedOrder(sales, draftBody(customer, line(mapping, "1", UnitOfMeasure.PCS)));
 
-        price.revoke(1L, "單價登錄錯誤", Instant.now());
+        price.revoke(1L, "單價登錄錯誤", Instant.now(clock));
         standardPriceRepository.saveAndFlush(price);
 
         approve(salesManager, salesOrderId)
@@ -204,7 +204,7 @@ class SalesOrderApprovalApiIntegrationTest extends SalesOrderTestSupport {
 
         Long salesOrderId = createSubmittedOrder(sales, draftBody(customer, line(mapping, "3", UnitOfMeasure.PCS)));
 
-        price.revoke(1L, "單價登錄錯誤", Instant.now());
+        price.revoke(1L, "單價登錄錯誤", Instant.now(clock));
         customerPriceRepository.saveAndFlush(price);
 
         // 價格撤銷時拒絕核准，不建立預留，SO 維持待核准
@@ -244,7 +244,7 @@ class SalesOrderApprovalApiIntegrationTest extends SalesOrderTestSupport {
         Long salesOrderId = createSubmittedOrder(sales, draftBody(customer, line(mapping, "1", UnitOfMeasure.PCS)));
         approve(salesManager, salesOrderId).andExpect(status().isOk());
 
-        price.revoke(1L, "單價登錄錯誤", Instant.now());
+        price.revoke(1L, "單價登錄錯誤", Instant.now(clock));
         customerPriceRepository.saveAndFlush(price);
 
         // 已核准 SO 不回溯修改

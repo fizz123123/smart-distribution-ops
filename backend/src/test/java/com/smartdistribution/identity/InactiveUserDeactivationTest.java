@@ -10,6 +10,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.LocalDateTime;
+import java.time.Duration;
+import java.time.Clock;
 import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -29,6 +32,9 @@ class InactiveUserDeactivationTest extends AccountTestSupport {
     @Autowired
     InactiveUserDeactivationJob job;
 
+    @Autowired
+    private Clock clock;
+
     @Test
     void activeUserInactiveForMoreThan90DaysIsDisabled() throws Exception {
         String admin = login(ADMIN_EMAIL, ADMIN_PASSWORD);
@@ -39,7 +45,7 @@ class InactiveUserDeactivationTest extends AccountTestSupport {
         setLastActivityDaysAgo(idleUser, 91);
         setLastActivityDaysAgo(recentUser, 89);
 
-        job.deactivateInactiveUsers(Instant.now());
+        job.deactivateInactiveUsers(Instant.now(clock));
 
         assertThat(statusOf(idleUser)).isEqualTo("DISABLED");
         assertThat(statusOf(recentUser)).isEqualTo("ACTIVE");
@@ -62,7 +68,7 @@ class InactiveUserDeactivationTest extends AccountTestSupport {
         String admin = login(ADMIN_EMAIL, ADMIN_PASSWORD);
         Long userId = createActiveUser(admin, testEmail("reactivate"));
         setLastActivityDaysAgo(userId, 120);
-        job.deactivateInactiveUsers(Instant.now());
+        job.deactivateInactiveUsers(Instant.now(clock));
 
         mockMvc.perform(post("/api/v1/users/{id}/activate", userId)
                         .header("Authorization", bearer(admin))
@@ -73,7 +79,7 @@ class InactiveUserDeactivationTest extends AccountTestSupport {
                 .andExpect(status().isOk());
 
         // 重新啟用後從當下重新起算，隔天的排程不會又停用它
-        job.deactivateInactiveUsers(Instant.now());
+        job.deactivateInactiveUsers(Instant.now(clock));
 
         assertThat(statusOf(userId)).isEqualTo("ACTIVE");
     }
@@ -87,7 +93,7 @@ class InactiveUserDeactivationTest extends AccountTestSupport {
         try {
             setLastActivityDaysAgo(adminId, 365);
 
-            job.deactivateInactiveUsers(Instant.now());
+            job.deactivateInactiveUsers(Instant.now(clock));
 
             assertThat(statusOf(adminId)).isEqualTo("ACTIVE");
         } finally {
@@ -107,16 +113,18 @@ class InactiveUserDeactivationTest extends AccountTestSupport {
 
         // 登入不能讓版本號加 1，否則管理員正在編輯的畫面會變成舊版本
         assertThat(versionOf(admin, userId)).isEqualTo(versionBefore);
-        Integer daysAgo = jdbcTemplate.queryForObject(
-                "SELECT DATEDIFF(NOW(), last_activity_at) FROM app_user WHERE id = ?", Integer.class, userId
+        //資料庫存的是台北時間，和測試時鐘比較，不用資料庫的 NOW()
+        LocalDateTime lastActivityAt = jdbcTemplate.queryForObject(
+                "SELECT last_activity_at FROM app_user WHERE id = ?", LocalDateTime.class, userId
         );
-        assertThat(daysAgo).isLessThan(2);
+        assertThat(Duration.between(lastActivityAt, LocalDateTime.now(clock)).toDays()).isLessThan(2);
     }
 
     private void setLastActivityDaysAgo(Long userId, int days) {
+        //從測試時鐘往回推，不用資料庫的 NOW()：兩者的「現在」不同
         jdbcTemplate.update(
-                "UPDATE app_user SET last_activity_at = DATE_SUB(NOW(), INTERVAL ? DAY) WHERE id = ?",
-                days,
+                "UPDATE app_user SET last_activity_at = ? WHERE id = ?",
+                LocalDateTime.now(clock).minusDays(days),
                 userId
         );
     }
