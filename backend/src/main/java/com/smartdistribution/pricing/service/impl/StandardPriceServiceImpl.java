@@ -124,7 +124,7 @@ public class StandardPriceServiceImpl implements StandardPriceService {
             throw new BusinessException(ErrorCode.VERSION_CONFLICT);
         }
 
-        price.revoke(currentUserProvider.getCurrentUserId(), request.reason(), Instant.now());
+        price.revoke(currentUserProvider.getCurrentUserId(), request.reason(), Instant.now(clock));
         standardPriceRepository.flush();
 
         return standardPriceMapper.toResponse(price);

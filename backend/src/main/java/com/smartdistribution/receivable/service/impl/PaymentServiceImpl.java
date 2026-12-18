@@ -135,7 +135,7 @@ public class PaymentServiceImpl implements PaymentService {
                         .toList()
         );
 
-        payment.voidPayment(request.reason(), currentUserProvider.getCurrentUserId(), Instant.now());
+        payment.voidPayment(request.reason(), currentUserProvider.getCurrentUserId(), Instant.now(clock));
         refreshStatuses(receivables);
 
         return paymentAssembler.toDetail(payment);

@@ -222,7 +222,7 @@ class CoolingAnalyticsApiIntegrationTest extends ReceivableTestSupport {
         );
     }
 
-    private static LocalDate daysAgo(int days) {
+    private LocalDate daysAgo(int days) {
         return today().minusDays(days);
     }
 

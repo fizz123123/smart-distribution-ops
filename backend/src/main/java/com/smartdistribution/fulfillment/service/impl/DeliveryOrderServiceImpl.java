@@ -147,7 +147,7 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
             throw new BusinessException(ErrorCode.DO_WITHDRAW_FORBIDDEN);
         }
 
-        deliveryOrder.withdraw(actorId, Instant.now());
+        deliveryOrder.withdraw(actorId, Instant.now(clock));
         deliveryOrderRepository.flush();
 
         return deliveryOrderAssembler.toDetail(deliveryOrder);
@@ -162,7 +162,7 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
 
         Long actorId = currentUserProvider.getCurrentUserId();
 
-        deliveryOrder.voidOrder(request.reason(), actorId, Instant.now());
+        deliveryOrder.voidOrder(request.reason(), actorId, Instant.now(clock));
         //完成揀貨過就有出貨單，要一起作廢
         if (deliveryOrder.getReadyAt() != null) {
             documentService.voidDocument(DocumentType.DELIVERY_ORDER, deliveryOrderId, actorId, deliveryOrder.getVoidReason());
@@ -188,7 +188,7 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
         List<DeliveryOrderLine> lines = deliveryOrderLineRepository.findAllByDeliveryOrderIdOrderByLineNoAsc(deliveryOrderId);
         recordActualQuantities(lines, request.lines());
 
-        deliveryOrder.markReady(actorId, Instant.now());
+        deliveryOrder.markReady(actorId, Instant.now(clock));
 
         //出貨單依實際量產生，交給司機與客戶的就是這一份
         SalesOrderForDelivery salesOrder = findSalesOrder(deliveryOrder.getSalesOrderId());
@@ -244,7 +244,7 @@ public class DeliveryOrderServiceImpl implements DeliveryOrderService {
                 actorId
         );
 
-        deliveryOrder.post(request.actualShipmentDate(), actorId, Instant.now());
+        deliveryOrder.post(request.actualShipmentDate(), actorId, Instant.now(clock));
 
         //應收的數量用 SO 明細的單位，也就是 DO 明細的實際量，不是基準量
         receivableService.createForDelivery(new PostedDelivery(

@@ -21,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -35,6 +36,7 @@ public class SalesOrderCancellationApprovalHandler implements ApprovalHandler {
     private final SalesOrderLineRepository salesOrderLineRepository;
     private final SalesOrderQuantities salesOrderQuantities;
     private final InventoryService inventoryService;
+    private final Clock clock;
 
     @Override
     public ApprovalTargetType targetType() {
@@ -104,7 +106,7 @@ public class SalesOrderCancellationApprovalHandler implements ApprovalHandler {
                 approverId
         );
 
-        cancellation.approve(Instant.now());
+        cancellation.approve(Instant.now(clock));
 
         if (salesOrderQuantities.isFulfilled(salesOrderLines, cancelledAfter, shipmentsByLine)) {
             salesOrder.close();

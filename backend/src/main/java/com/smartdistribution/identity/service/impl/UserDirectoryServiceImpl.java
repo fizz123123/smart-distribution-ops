@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -23,6 +24,7 @@ public class UserDirectoryServiceImpl implements UserDirectoryService {
 
     private final AppUserRepository userRepository;
     private final EffectivePermissionResolver effectivePermissionResolver;
+    private final Clock clock;
 
     @Override
     @Transactional(readOnly = true)
@@ -48,7 +50,8 @@ public class UserDirectoryServiceImpl implements UserDirectoryService {
     public boolean isActiveSalesUser(Long userId) {
         return userRepository.findById(userId)
                 //停用的帳號有效權限一律是空的，所以這裡也一併排除停用帳號
-                .map(user -> effectivePermissionResolver.resolve(user, Instant.now()).contains(SO_CREATE_PERMISSION))
+                .map(user -> effectivePermissionResolver.resolve(user, Instant.now(clock))
+                        .contains(SO_CREATE_PERMISSION))
                 .orElse(false);
     }
 
@@ -61,7 +64,7 @@ public class UserDirectoryServiceImpl implements UserDirectoryService {
     @Override
     @Transactional(readOnly = true)
     public List<UserContact> findActiveUsersWithPermission(String permissionCode) {
-        return userRepository.findAllWithPermission(permissionCode, AppUserStatus.ACTIVE, Instant.now())
+        return userRepository.findAllWithPermission(permissionCode, AppUserStatus.ACTIVE, Instant.now(clock))
                 .stream()
                 .map(this::toContact)
                 .toList();

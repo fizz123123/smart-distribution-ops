@@ -119,7 +119,7 @@ public class SalesOrderApprovalHandler implements ApprovalHandler {
                 approverId
         );
 
-        salesOrder.approve(Instant.now());
+        salesOrder.approve(Instant.now(clock));
     }
 
     @Override

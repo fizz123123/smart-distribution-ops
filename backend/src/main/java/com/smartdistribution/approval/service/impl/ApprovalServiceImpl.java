@@ -30,6 +30,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -48,6 +49,7 @@ public class ApprovalServiceImpl implements ApprovalService {
     private final ApprovalMapper approvalMapper;
     private final ApplicationEventPublisher eventPublisher;
     private final Map<ApprovalTargetType, ApprovalHandler> handlers;
+    private final Clock clock;
 
     public ApprovalServiceImpl(
             ApprovalRequestRepository approvalRequestRepository,
@@ -56,7 +58,8 @@ public class ApprovalServiceImpl implements ApprovalService {
             UserDirectoryService userDirectoryService,
             ApprovalMapper approvalMapper,
             ApplicationEventPublisher eventPublisher,
-            List<ApprovalHandler> approvalHandlers
+            List<ApprovalHandler> approvalHandlers,
+            Clock clock
     ) {
         this.approvalRequestRepository = approvalRequestRepository;
         this.approvalActionRepository = approvalActionRepository;
@@ -64,6 +67,7 @@ public class ApprovalServiceImpl implements ApprovalService {
         this.userDirectoryService = userDirectoryService;
         this.approvalMapper = approvalMapper;
         this.eventPublisher = eventPublisher;
+        this.clock = clock;
         this.handlers = new EnumMap<>(ApprovalTargetType.class);
 
         for (ApprovalHandler handler : approvalHandlers) {
@@ -107,7 +111,7 @@ public class ApprovalServiceImpl implements ApprovalService {
                         target.label(),
                         target.createdBy(),
                         submitterId,
-                        Instant.now()
+                        Instant.now(clock)
                 )
         );
 
@@ -269,7 +273,7 @@ public class ApprovalServiceImpl implements ApprovalService {
                 approvalRequest.getStatus(),
                 actorId,
                 comment == null || comment.isBlank() ? null : comment.strip(),
-                Instant.now()
+                Instant.now(clock)
         ));
     }
 

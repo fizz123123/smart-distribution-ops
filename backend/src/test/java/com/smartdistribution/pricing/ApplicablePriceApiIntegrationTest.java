@@ -80,7 +80,7 @@ class ApplicablePriceApiIntegrationTest extends SalesOrderTestSupport {
                 today.plusDays(3),
                 1L
         );
-        price.approve(1L, Instant.now(), today.minusDays(10));
+        price.approve(1L, Instant.now(clock), today.minusDays(10));
         customerPriceRepository.saveAndFlush(price);
 
         mockMvc.perform(get("/api/v1/prices/applicable")

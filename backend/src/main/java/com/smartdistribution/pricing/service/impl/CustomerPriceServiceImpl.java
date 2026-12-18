@@ -129,7 +129,7 @@ public class CustomerPriceServiceImpl implements CustomerPriceService {
         }
 
         //撤銷者、時間與原因存在價格本身，不另寫稽核紀錄
-        price.revoke(currentUserProvider.getCurrentUserId(), request.reason(), Instant.now());
+        price.revoke(currentUserProvider.getCurrentUserId(), request.reason(), Instant.now(clock));
         customerPriceRepository.flush();
 
         return customerPriceMapper.toResponse(price);

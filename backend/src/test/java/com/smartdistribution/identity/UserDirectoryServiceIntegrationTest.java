@@ -20,6 +20,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -38,6 +39,9 @@ class UserDirectoryServiceIntegrationTest {
 
     @Autowired
     private UserDirectoryService userDirectoryService;
+
+    @Autowired
+    private Clock clock;
 
     @Autowired
     private AppUserRepository userRepository;
@@ -75,7 +79,7 @@ class UserDirectoryServiceIntegrationTest {
 
     @Test
     void activeUsersWithPermissionIncludeRolesAndEffectiveGrants() {
-        Instant now = Instant.now();
+        Instant now = Instant.now(clock);
         AppUser byRole = createUser("by-role", "PURCHASING_MANAGER");
         AppUser byGrant = createUser("by-grant", "WAREHOUSE");
         grant(byGrant, now.minus(Duration.ofDays(1)), null);

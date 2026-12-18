@@ -35,9 +35,9 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -61,6 +61,9 @@ public abstract class SalesOrderTestSupport {
 
     @Autowired
     protected MockMvc mockMvc;
+
+    @Autowired
+    protected Clock clock;
 
     @Autowired
     protected JdbcTemplate jdbcTemplate;
@@ -292,7 +295,7 @@ public abstract class SalesOrderTestSupport {
             LocalDate effectiveFrom
     ) {
         CustomerPrice price = new CustomerPrice(mapping, unit, new BigDecimal(unitPrice), null, null, 1L);
-        price.approve(1L, Instant.now(), effectiveFrom);
+        price.approve(1L, Instant.now(clock), effectiveFrom);
 
         return customerPriceRepository.saveAndFlush(price);
     }
@@ -304,7 +307,7 @@ public abstract class SalesOrderTestSupport {
             LocalDate effectiveFrom
     ) {
         StandardPrice price = new StandardPrice(item, unit, new BigDecimal(unitPrice), null, null, 1L);
-        price.approve(1L, Instant.now(), effectiveFrom);
+        price.approve(1L, Instant.now(clock), effectiveFrom);
 
         return standardPriceRepository.saveAndFlush(price);
     }
@@ -362,8 +365,6 @@ public abstract class SalesOrderTestSupport {
                 {"customerItemMappingId": %d, "quantity": %s, "unit": "%s", "requestedUnitPrice": %s, "requestedDeliveryDate": %s}
                 """.formatted(mapping.getId(), quantity, unit.name(), requestedUnitPrice, deliveryDate);
     }
-
-    protected static final ZoneId TAIPEI = ZoneId.of("Asia/Taipei");
 
     protected String draftBody(Customer customer, String lines) {
         return draftBody(customer, null, lines);

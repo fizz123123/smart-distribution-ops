@@ -226,7 +226,8 @@ class AssistantEvaluationTest extends SalesOrderTestSupport {
     @MockitoBean
     private SalesOrderService salesOrderService;
 
-    @TestBean
+    //取代測試用的 testClock，固定在情境的今天
+    @TestBean(name = "testClock", methodName = "clock")
     private Clock clock;
 
     @Autowired

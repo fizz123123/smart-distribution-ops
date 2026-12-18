@@ -82,13 +82,13 @@ public class StandardPriceApprovalHandler implements ApprovalHandler {
         PricePeriods.ensureAfterLatest(latest.map(StandardPrice::getEffectiveFrom).orElse(null), effectiveFrom);
         latest.ifPresent(previous -> previous.endBefore(effectiveFrom));
 
-        price.approve(approverId, Instant.now(), effectiveFrom);
+        price.approve(approverId, Instant.now(clock), effectiveFrom);
     }
 
     //價格覆核的退回即為拒絕
     @Override
     public void onReturned(Long targetId, Long approverId) {
-        findPrice(targetId).reject(approverId, Instant.now());
+        findPrice(targetId).reject(approverId, Instant.now(clock));
     }
 
     private StandardPrice findPrice(Long priceId) {

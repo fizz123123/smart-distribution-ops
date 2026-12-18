@@ -26,6 +26,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.text.NumberFormat;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,6 +45,7 @@ public class PurchaseOrderApprovalHandler implements ApprovalHandler {
     private final PurchaseOrderPdfLayout purchaseOrderPdfLayout;
     private final SalesOrderDemandService salesOrderDemandService;
     private final DocumentService documentService;
+    private final Clock clock;
 
     @Override
     public ApprovalTargetType targetType() {
@@ -99,7 +101,7 @@ public class PurchaseOrderApprovalHandler implements ApprovalHandler {
             }
         }
 
-        purchaseOrder.approve(Instant.now());
+        purchaseOrder.approve(Instant.now(clock));
 
         byte[] pdf = purchaseOrderPdfLayout.render(purchaseOrder, supplier, lines);
         documentService.store(DocumentType.PURCHASE_ORDER, purchaseOrder.getId(), purchaseOrder.getPoNumber(), pdf, approverId);

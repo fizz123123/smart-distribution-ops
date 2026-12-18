@@ -100,7 +100,7 @@ class SalesOrderApiIntegrationTest extends SalesOrderTestSupport {
         // 送審後修改付款條件、啟用新版價格，既有 SO 的快照都不變
         customer.changePaymentTerm(PaymentTerm.DUE_0);
         customerRepository.saveAndFlush(customer);
-        replacePrice(puPrice, "250", LocalDate.now(TAIPEI));
+        replacePrice(puPrice, "250", LocalDate.now(clock));
 
         getOrder(sales, salesOrderId)
                 .andExpect(jsonPath("$.paymentTerm").value("NET_30"))
@@ -337,7 +337,7 @@ class SalesOrderApiIntegrationTest extends SalesOrderTestSupport {
         Customer customer = createActiveCustomer(PaymentTerm.DUE_0);
         CompanyItem item = createActiveItem(UnitOfMeasure.PCS);
         CustomerItemMapping mapping = createActiveMapping(customer, item);
-        LocalDate today = LocalDate.now(TAIPEI);
+        LocalDate today = LocalDate.now(clock);
         createActiveStandardPrice(item, UnitOfMeasure.PCS, "300", LocalDate.of(2020, 1, 1));
 
         //沒有客戶價格：用標準售價
@@ -452,7 +452,7 @@ class SalesOrderApiIntegrationTest extends SalesOrderTestSupport {
                 .andExpect(jsonPath("$.lines[0].unitPriceExcludingTax").value(200));
 
         //送審前客戶價格生效：業務沒改過價格，所以直接改用客戶價格，不會被擋
-        createActivePrice(mapping, UnitOfMeasure.PCS, "190", LocalDate.now(TAIPEI));
+        createActivePrice(mapping, UnitOfMeasure.PCS, "190", LocalDate.now(clock));
         submit(sales, draft).andExpect(status().isOk());
         getOrder(sales, draft.id())
                 .andExpect(jsonPath("$.lines[0].priceSource").value("CUSTOMER_PRICE"))
@@ -470,7 +470,7 @@ class SalesOrderApiIntegrationTest extends SalesOrderTestSupport {
 
         //草稿時是標準售價，業務往上調；送審前客戶價格核准生效，送審時來源變成客戶價格
         SalesOrderVersion draft = createDraft(sales, draftBody(customer, line(mapping, "2", UnitOfMeasure.PCS, "230")));
-        createActivePrice(mapping, UnitOfMeasure.PCS, "190", LocalDate.now(TAIPEI));
+        createActivePrice(mapping, UnitOfMeasure.PCS, "190", LocalDate.now(clock));
 
         //不自動改掉業務填的單價，擋下並說明，金額不會在業務不知情時改變
         submit(sales, draft)
@@ -538,7 +538,7 @@ class SalesOrderApiIntegrationTest extends SalesOrderTestSupport {
                                 }
                                 """.formatted(
                                 customer.getId(),
-                                LocalDate.now(TAIPEI),
+                                LocalDate.now(clock),
                                 line(mapping, "1", UnitOfMeasure.PCS),
                                 line(mapping, "2", UnitOfMeasure.PCS, null, laterDate),
                                 version
@@ -579,7 +579,7 @@ class SalesOrderApiIntegrationTest extends SalesOrderTestSupport {
         String sales = login(createUser("order-date", "SALES"));
         Customer customer = createActiveCustomer(PaymentTerm.DUE_0);
         CustomerItemMapping mapping = createActiveMapping(customer, createActiveItem(UnitOfMeasure.PCS));
-        LocalDate today = LocalDate.now(TAIPEI);
+        LocalDate today = LocalDate.now(clock);
 
         //沒填就是建立當天
         SalesOrderVersion draft = createDraft(sales, draftBody(customer, line(mapping, "1", UnitOfMeasure.PCS)));
@@ -611,7 +611,7 @@ class SalesOrderApiIntegrationTest extends SalesOrderTestSupport {
     }
 
     private String updateBody(Customer customer, String lines, Long version) {
-        return updateBody(customer, LocalDate.now(TAIPEI), lines, version);
+        return updateBody(customer, LocalDate.now(clock), lines, version);
     }
 
     private String updateBody(Customer customer, LocalDate orderDate, String lines, Long version) {

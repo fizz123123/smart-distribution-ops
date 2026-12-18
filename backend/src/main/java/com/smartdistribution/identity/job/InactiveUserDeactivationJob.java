@@ -13,6 +13,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -33,10 +34,11 @@ public class InactiveUserDeactivationJob {
     private final UserRoleRepository userRoleRepository;
     private final AuditService auditService;
     private final AccountProperties accountProperties;
+    private final Clock clock;
 
     @Scheduled(cron = "${app.account.inactivity-cron}", zone = "Asia/Taipei")
     public void run() {
-        int count = deactivateInactiveUsers(Instant.now());
+        int count = deactivateInactiveUsers(Instant.now(clock));
         log.info("閒置帳號停用完成，共 {} 個", count);
     }
 

@@ -102,7 +102,7 @@ class OverviewAnalyticsApiIntegrationTest extends ReceivableTestSupport {
         }
     }
 
-    private static MockHttpServletRequestBuilder withPeriod(MockHttpServletRequestBuilder request) {
+    private MockHttpServletRequestBuilder withPeriod(MockHttpServletRequestBuilder request) {
         return request
                 .param("from", today().minusDays(9).toString())
                 .param("to", today().toString());

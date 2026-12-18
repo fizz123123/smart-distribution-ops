@@ -202,7 +202,7 @@ public class SalesOrderServiceImpl implements SalesOrderService {
                 customer.getId(),
                 responsibleSalesUserId,
                 request.toDraftFields(orderDate),
-                Instant.now()
+                Instant.now(clock)
         );
         salesOrderRepository.flush();
 
@@ -246,7 +246,7 @@ public class SalesOrderServiceImpl implements SalesOrderService {
         salesOrder.submit(
                 customer.getPaymentTerm(),
                 SalesOrderAmounts.documentAmounts(lineAmounts),
-                Instant.now()
+                Instant.now(clock)
         );
         approvalService.submit(
                 ApprovalTargetType.SALES_ORDER,

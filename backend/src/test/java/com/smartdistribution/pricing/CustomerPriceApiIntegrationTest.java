@@ -474,7 +474,7 @@ class CustomerPriceApiIntegrationTest {
         StandardPrice standardPrice = new StandardPrice(
                 mapping.getCompanyItem(), UnitOfMeasure.PCS, new BigDecimal("130.00"), null, null, 1L
         );
-        standardPrice.approve(1L, Instant.now(), LocalDate.now(clock));
+        standardPrice.approve(1L, Instant.now(clock), LocalDate.now(clock));
         standardPriceRepository.saveAndFlush(standardPrice);
 
         Long priceId = createPrice(sales, mapping.getId(), "PCS", "125.00");

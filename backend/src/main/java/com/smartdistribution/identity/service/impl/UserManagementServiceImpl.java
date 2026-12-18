@@ -40,6 +40,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -59,6 +60,7 @@ public class UserManagementServiceImpl implements UserManagementService {
     private final CurrentUserProvider currentUserProvider;
     private final UserMapper userMapper;
     private final AuditService auditService;
+    private final Clock clock;
 
     private static final String APP_ADMIN_ROLE = "APP_ADMIN";
     private static final Set<String> NON_GRANTABLE_PERMISSION_CODES = Set.of(
@@ -138,7 +140,7 @@ public class UserManagementServiceImpl implements UserManagementService {
                 null
         );
 
-        passwordTokenIssuer.issue(user, PasswordTokenPurpose.INVITE, Instant.now());
+        passwordTokenIssuer.issue(user, PasswordTokenPurpose.INVITE, Instant.now(clock));
 
         return toDetail(user);
     }
@@ -153,7 +155,7 @@ public class UserManagementServiceImpl implements UserManagementService {
             throw new BusinessException(ErrorCode.USER_STATUS_CONFLICT);
         }
 
-        passwordTokenIssuer.issue(user, PasswordTokenPurpose.INVITE, Instant.now());
+        passwordTokenIssuer.issue(user, PasswordTokenPurpose.INVITE, Instant.now(clock));
 
         return toDetail(user);
     }
@@ -169,7 +171,7 @@ public class UserManagementServiceImpl implements UserManagementService {
             throw new BusinessException(ErrorCode.USER_STATUS_CONFLICT);
         }
 
-        passwordTokenIssuer.issue(user, PasswordTokenPurpose.RESET, Instant.now());
+        passwordTokenIssuer.issue(user, PasswordTokenPurpose.RESET, Instant.now(clock));
 
         auditService.record(
                 currentUserProvider.getCurrentUserId(),
@@ -230,7 +232,7 @@ public class UserManagementServiceImpl implements UserManagementService {
 
         String beforeData = userSnapshot(user);
 
-        user.activate(Instant.now());
+        user.activate(Instant.now(clock));
         userRepository.flush();
 
         auditService.record(
@@ -290,7 +292,7 @@ public class UserManagementServiceImpl implements UserManagementService {
             throw new BusinessException(ErrorCode.APP_ADMIN_AUTHORIZATION_IMMUTABLE);
         }
         verifyVersion(user, request.version());
-        user.markAuthorizationChanged(Instant.now());
+        user.markAuthorizationChanged(Instant.now(clock));
 
         Set<String> requestedRoleCodes = request.roleCodes();
 
@@ -342,7 +344,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         ensureTargetIsNotCurrentUser(userId);
         ensureTargetIsNotAppAdmin(userId);
         verifyVersion(user, request.version());
-        user.markAuthorizationChanged(Instant.now());
+        user.markAuthorizationChanged(Instant.now(clock));
 
         Set<String> requestedPermissionCodes = request.grants()
                 .stream()
@@ -403,7 +405,7 @@ public class UserManagementServiceImpl implements UserManagementService {
     }
 
     private UserDetailResponse toDetail(AppUser user) {
-        Instant evaluatedAt = Instant.now();
+        Instant evaluatedAt = Instant.now(clock);
 
         List<Role> roles = userRoleRepository.findAllByUserId(user.getId())
                 .stream()

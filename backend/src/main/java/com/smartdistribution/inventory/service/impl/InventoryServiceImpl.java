@@ -24,6 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
@@ -41,6 +42,7 @@ public class InventoryServiceImpl implements InventoryService {
     private final InventoryReservationEventRepository inventoryReservationEventRepository;
     private final InventoryTransactionRepository inventoryTransactionRepository;
     private final InventoryBalanceLocks inventoryBalanceLocks;
+    private final Clock clock;
 
     @Override
     @Transactional
@@ -61,7 +63,7 @@ public class InventoryServiceImpl implements InventoryService {
                 lines.stream().map(ReservationLine::companyItemId).toList()
         );
 
-        Instant now = Instant.now();
+        Instant now = Instant.now(clock);
 
         for (ReservationLine line : lines) {
             //同一張 SO 有兩行同料號時，第二行看到的是第一行預留之後的可用量
@@ -114,7 +116,7 @@ public class InventoryServiceImpl implements InventoryService {
                 .stream()
                 .collect(Collectors.toMap(InventoryReservation::getSalesOrderLineId, reservation -> reservation));
 
-        Instant now = Instant.now();
+        Instant now = Instant.now(clock);
 
         for (ReservationDemand demand : demands) {
             InventoryReservation reservation = reservations.get(demand.salesOrderLineId());
@@ -157,7 +159,7 @@ public class InventoryServiceImpl implements InventoryService {
                 .stream()
                 .collect(Collectors.toMap(InventoryReservation::getSalesOrderLineId, reservation -> reservation));
 
-        Instant now = Instant.now();
+        Instant now = Instant.now(clock);
 
         for (ReceiptLine line : lines) {
             balances.get(line.companyItemId()).change(line.acceptedBaseQty());
@@ -213,7 +215,7 @@ public class InventoryServiceImpl implements InventoryService {
                 .stream()
                 .collect(Collectors.toMap(InventoryReservation::getSalesOrderLineId, reservation -> reservation));
 
-        Instant now = Instant.now();
+        Instant now = Instant.now(clock);
 
         for (DeliveryLine line : lines) {
             InventoryReservation reservation = reservations.get(line.salesOrderLineId());

@@ -112,7 +112,7 @@ class AssistantApiIntegrationTest extends SalesOrderTestSupport {
 
         //系統提示詞帶著今天的日期；工具的結果接回對話後才請模型回答
         Prompt lastPrompt = chatModel.prompts().getLast();
-        assertThat(lastPrompt.getSystemMessage().getText()).contains("今天是 " + LocalDate.now(TAIPEI));
+        assertThat(lastPrompt.getSystemMessage().getText()).contains("今天是 " + LocalDate.now(clock));
         assertThat(toolResponsesOf(lastPrompt)).anyMatch(response -> response.contains("應收總額"));
 
         //工具和 reasoning_effort 不能同時用：營運助理只覆寫 reasoning_effort，模型仍沿用全域設定
