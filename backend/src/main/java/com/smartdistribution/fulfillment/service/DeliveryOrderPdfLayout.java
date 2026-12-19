@@ -136,13 +136,14 @@ public class DeliveryOrderPdfLayout {
             addRow(
                     table,
                     text,
-                    String.valueOf(itemNo++),
+                    String.valueOf(itemNo),
                     item.getItemCode(),
                     item.getName(),
                     salesOrderLines.get(line.getSalesOrderLineId()).customerItemCode(),
                     line.getActualQuantity().stripTrailingZeros().toPlainString(),
                     line.getUnit().getDisplayName()
             );
+            itemNo++;
         }
 
         return table;

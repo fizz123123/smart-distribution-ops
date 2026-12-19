@@ -5,7 +5,6 @@ import com.smartdistribution.sales.entity.SalesOrderLine;
 import com.smartdistribution.sales.entity.SalesOrderStatus;
 import com.smartdistribution.sales.repository.SalesOrderLineRepository;
 import com.smartdistribution.sales.repository.SalesOrderRepository;
-import com.smartdistribution.sales.service.SalesOrderDeliveryService.SalesOrderForDelivery;
 import com.smartdistribution.sales.service.SalesOrderDeliveryService;
 import com.smartdistribution.sales.service.SalesOrderQuantities;
 import com.smartdistribution.sales.service.ShipmentQuantityProvider.ShipmentQuantity;

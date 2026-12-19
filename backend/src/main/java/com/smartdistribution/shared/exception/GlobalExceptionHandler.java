@@ -30,6 +30,11 @@ public class GlobalExceptionHandler {
     ) {
         ErrorCode errorCode = exception.getErrorCode();
 
+        //業務錯誤是預期中的結果，平常不記錄；由其他例外轉來的才記下原因，例如回 Email 重複其實是別的約束被違反
+        if (exception.getCause() != null) {
+            log.warn("{} caused by {}", errorCode, exception.getCause().toString());
+        }
+
         return buildResponse(
                 errorCode,
                 exception.getMessage(),

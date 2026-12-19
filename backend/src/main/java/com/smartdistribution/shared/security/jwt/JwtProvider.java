@@ -61,8 +61,7 @@ public class JwtProvider {
     private SecretKey createSigningKey(String secret) {
         try {
             byte[] keyBytes = Decoders.BASE64.decode(secret);
-            SecretKey secretKey = Keys.hmacShaKeyFor(keyBytes);
-            return secretKey;
+            return Keys.hmacShaKeyFor(keyBytes);
         } catch (JwtException | IllegalArgumentException exception) {
             throw new IllegalStateException(
                     "JWT secret must be a Base64-encoded key of at least 256 bits",

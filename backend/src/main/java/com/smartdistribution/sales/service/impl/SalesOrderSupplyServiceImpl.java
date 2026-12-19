@@ -5,7 +5,6 @@ import com.smartdistribution.sales.entity.SalesOrderLine;
 import com.smartdistribution.sales.repository.SalesOrderLineRepository;
 import com.smartdistribution.sales.service.SalesOrderSupplyQuantities.Supply;
 import com.smartdistribution.sales.service.SalesOrderSupplyQuantities;
-import com.smartdistribution.sales.service.SalesOrderSupplyService.ApprovedLineSupply;
 import com.smartdistribution.sales.service.SalesOrderSupplyService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

@@ -3,7 +3,6 @@ package com.smartdistribution.sales.service.impl;
 import com.smartdistribution.sales.entity.SalesOrder;
 import com.smartdistribution.sales.repository.SalesOrderLineRepository;
 import com.smartdistribution.sales.repository.SalesOrderRepository;
-import com.smartdistribution.sales.service.SalesOrderBillingService.SalesOrderForBilling;
 import com.smartdistribution.sales.service.SalesOrderBillingService;
 import com.smartdistribution.shared.exception.BusinessException;
 import com.smartdistribution.shared.exception.ErrorCode;
