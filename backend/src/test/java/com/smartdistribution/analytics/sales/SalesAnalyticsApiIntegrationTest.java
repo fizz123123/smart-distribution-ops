@@ -7,6 +7,8 @@ import com.smartdistribution.masterdata.customer.entity.PaymentTerm;
 import com.smartdistribution.masterdata.customeritemmapping.entity.CustomerItemMapping;
 import com.smartdistribution.receivable.ReceivableTestSupport;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
@@ -15,6 +17,10 @@ import org.springframework.test.web.servlet.ResultActions;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -32,6 +38,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class SalesAnalyticsApiIntegrationTest extends ReceivableTestSupport {
+
+    private static final ZoneId TAIPEI = ZoneId.of("Asia/Taipei");
 
     @Test
     void periodComparisonTrendContributionsAndBacklog() throws Exception {
@@ -294,15 +302,27 @@ class SalesAnalyticsApiIntegrationTest extends ReceivableTestSupport {
         analysis(login(createUser("finance", "FINANCE")), order).andExpect(status().isForbidden());
     }
 
-    @Test
-    void approvalsInTheTaipeiEarlyMorningCountOnThatDay() throws Exception {
+    //核准時間以 UTC 存，分析依台北日期歸屬（D-101）：台北 00:00～08:00 前在 UTC 是前一天，最容易算錯
+    @ParameterizedTest(name = "台北日期偏移 {0} 天、{1} 核准 → 算在今天：{2}")
+    @CsvSource({
+            "-1, 23:59, false",
+            "0, 00:00, true",
+            "0, 00:30, true",
+            "0, 07:59, true",
+            "0, 08:00, true"
+    })
+    void approvalsCountOnTheirTaipeiDate(int dayOffset, LocalTime taipeiTime, boolean countedToday) throws Exception {
         String warehouseManager = login(createUser("wh-manager", "WAREHOUSE_MANAGER"));
         String salesManager = login(createUser("sales-manager", "SALES_MANAGER"));
         MainOrder order = createMainOrder(warehouseManager, salesManager, PaymentTerm.NET_30);
-        //核准時間以 UTC 存：昨天 16:30（UTC）就是台北今天 00:30
+        LocalDateTime approvedAtUtc = today().plusDays(dayOffset)
+                .atTime(taipeiTime)
+                .atZone(TAIPEI)
+                .withZoneSameInstant(ZoneOffset.UTC)
+                .toLocalDateTime();
         jdbcTemplate.update(
                 "UPDATE sales_order SET approved_at = ? WHERE id = ?",
-                today().minusDays(1).atTime(16, 30),
+                approvedAtUtc,
                 order.salesOrderId()
         );
 
@@ -312,7 +332,7 @@ class SalesAnalyticsApiIntegrationTest extends ReceivableTestSupport {
                         .param("to", today().toString())
                         .param("customerId", order.customer().getId().toString()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.comparison.newOrderAmount.current").value(2000));
+                .andExpect(jsonPath("$.comparison.newOrderAmount.current").value(countedToday ? 2000 : 0));
     }
 
     @Test
