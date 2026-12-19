@@ -1,0 +1,62 @@
+#每個 PR 與推到 develop、main 時跑後端測試與前端建置；部署維持手動（13 號文件 8.2 節）
+name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+#同一個分支有新的推送時，取消還在跑的舊工作
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend verify
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      #整合測試由 Testcontainers 啟動 MySQL，GitHub 的 Ubuntu runner 內建 Docker
+      #verify 包含 JaCoCo 分支覆蓋率門檻（90%）；會呼叫真 OpenAI 的 ai-eval 預設排除
+      - name: Test and check coverage
+        run: ./mvnw -B verify
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: backend/target/site/jacoco/
+          retention-days: 7
+
+  frontend:
+    name: Frontend lint and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      #npm run lint 會自動修改檔案，CI 只檢查
+      - name: Lint
+        run: npx eslint .
+      - name: Build
+        run: npm run build
