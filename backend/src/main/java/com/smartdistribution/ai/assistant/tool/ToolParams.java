@@ -29,7 +29,7 @@ final class ToolParams {
         try {
             return LocalDate.parse(date.strip());
         } catch (DateTimeParseException exception) {
-            throw new IllegalArgumentException("日期「" + date + "」的格式不對，要像 2026-11-01");
+            throw new IllegalArgumentException("日期「" + date + "」的格式不對，要像 2026-11-01", exception);
         }
     }
 

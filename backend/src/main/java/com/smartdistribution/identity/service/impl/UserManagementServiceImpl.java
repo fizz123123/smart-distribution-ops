@@ -127,7 +127,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         try {
             userRepository.saveAndFlush(user);
         } catch (DataIntegrityViolationException exception) {
-            throw new BusinessException(ErrorCode.USER_EMAIL_ALREADY_EXISTS);
+            throw new BusinessException(ErrorCode.USER_EMAIL_ALREADY_EXISTS, exception);
         }
 
         auditService.record(
@@ -204,7 +204,7 @@ public class UserManagementServiceImpl implements UserManagementService {
         try {
             userRepository.flush();
         } catch (DataIntegrityViolationException exception) {
-            throw new BusinessException(ErrorCode.USER_EMAIL_ALREADY_EXISTS);
+            throw new BusinessException(ErrorCode.USER_EMAIL_ALREADY_EXISTS, exception);
         }
 
         auditService.record(

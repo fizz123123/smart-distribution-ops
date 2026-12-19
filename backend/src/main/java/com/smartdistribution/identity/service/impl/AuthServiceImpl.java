@@ -149,9 +149,9 @@ public class AuthServiceImpl implements AuthService {
         } catch (DisabledException exception) {
             throw new BusinessException(isPending(request.email())
                     ? ErrorCode.USER_PENDING_ACTIVATION
-                    : ErrorCode.USER_DISABLED);
+                    : ErrorCode.USER_DISABLED, exception);
         } catch (AuthenticationException exception) {
-            throw new BusinessException(ErrorCode.AUTH_INVALID_CREDENTIALS);
+            throw new BusinessException(ErrorCode.AUTH_INVALID_CREDENTIALS, exception);
         }
     }
 
