@@ -2,7 +2,7 @@
 
 > 文件版本：v1.0  
 > 建立日期：2026-10-05  
-> 最後更新：2026-12-06  
+> 最後更新：2026-12-19  
 > 文件定位：說明系統元件、部署方式、後端模組邊界、外部整合、安全責任與主要資料流，作為開發、部署及簡報架構圖的共同參考。
 
 ---
@@ -30,8 +30,8 @@
 | 正式文件 | 獨立私有 S3 Bucket | 只保存正式 PO 與 DO PDF；資料庫保存物件位置及文件資訊 |
 | AI | OpenAI API | LINE 訂單解析、營運摘要及營運助理；不部署本機模型 |
 | LINE | LINE Messaging API | Webhook 進入相同 Spring Boot 應用程式 |
-| 寄信 | Gmail SMTP | 寄送設定密碼與重設密碼的 HTML 信件；帳號與應用程式密碼以環境變數提供 |
-| 機密資訊 | AWS Secrets Manager | 保存資料庫密碼、OpenAI API Key、LINE Channel Secret、Gmail 應用程式密碼等 |
+| 寄信 | Gmail SMTP | 寄送設定密碼、重設密碼與核准通知的 HTML 信件；帳號以環境變數、應用程式密碼以 Secrets Manager 提供 |
+| 機密資訊 | AWS Secrets Manager | 保存資料庫帳密、JWT 簽章金鑰、OpenAI API Key、Gmail 應用程式密碼；Elastic Beanstalk 開機時注入環境變數（D-109） |
 | 紀錄與監控 | Amazon CloudWatch | 收集應用程式 Log、部署狀態及環境健康資訊 |
 
 本次架構不使用 ECS、EKS、Kafka、Redis、向量資料庫、Ollama 或微服務。未來若流量、團隊或獨立擴展需求出現，再依實際量測結果評估調整。
@@ -150,8 +150,9 @@ flowchart TB
 - 使用 Java SE Platform 部署單一 Spring Boot executable JAR，不要求 Docker。
 - 採 Load-balanced Environment，ALB 建立 HTTPS Listener 並使用 ACM 憑證。
 - 展示環境的 Auto Scaling 最小與最大執行個體數均設為 1，不代表需要同時運行多台應用主機。
-- 應用程式提供健康檢查端點，例如 `/actuator/health`。
-- ALB 閒置逾時從預設 60 秒調為 120 秒（`aws:elbv2:loadbalancer` 的 `IdleTimeout`）：營運助理同步回答，一輪一般 5～15 秒（D-096）。
+- 健康檢查打 `/actuator/health/liveness`：只看應用程式本身，Gmail 或資料庫短暫異常時不會被判定為不健康；actuator 只開放 health，不顯示細節。
+- ALB 閒置逾時從預設 60 秒調為 120 秒（`aws:elbv2:loadbalancer` 的 `IdleTimeout`）：營運助理同步回答，一輪一般 5～15 秒（D-096）。執行個體上 nginx 的 `proxy_read_timeout` 也調為 130 秒，否則 nginx 會在 60 秒先回 504。
+- 這些設定與 `Procfile`（JVM 記憶體上限 70%、時區台北）放在 `backend/deploy/eb/`，由 `backend/scripts/eb-bundle.sh` 和 JAR 壓成部署包；實際建置步驟見 [16-deployment-runbook.md](16-deployment-runbook.md)。
 - ALB 到 EC2 先採 VPC 內 HTTP；EC2 的入站規則只允許 ALB Security Group 存取應用連接埠。
 - 單一執行個體仍可能在部署、重啟或主機異常期間暫時無法服務；未來可將最小與最大數量提高以增加可用性。
 - RDS 必須獨立建立，不與 Beanstalk 環境生命週期綁定。
@@ -426,7 +427,7 @@ sequenceDiagram
 - RDS 關閉 Public Access，只允許 Beanstalk EC2 Security Group 連線 MySQL Port。
 - ALB 對 Internet 只開放 HTTPS；Beanstalk EC2 應用連接埠只允許 ALB Security Group。
 - Web S3 與 Document S3 均禁止公開存取。
-- Beanstalk EC2 Instance Profile 只取得必要的 S3、Secrets Manager 及 CloudWatch 權限。
+- Beanstalk EC2 Instance Profile 只取得文件 bucket 的 `GetObject`、`PutObject`，`smartdist-ops/prod` 的 `GetSecretValue`，以及 EB 基本權限與 Session Manager；不開 SSH，也不能刪除文件。
 - OpenAI、LINE、資料庫與 AWS 金鑰不得出現在原始碼、前端 Bundle、Git 或一般 Log。
 - 正式 PDF 的下載必須先驗證系統使用者及文件查看權限。
 
@@ -442,7 +443,9 @@ sequenceDiagram
 
 ### 8.1 先完成手動部署
 
-先完成可重複的手動部署：前端建置後上傳 S3，後端測試與打包後上傳 Elastic Beanstalk。GitHub Actions 不作為核心功能驗收的前置條件，待主要資料流及手動部署穩定後，再依下圖自動化。
+先完成可重複的手動部署：前端建置後上傳 S3，後端測試與打包後上傳 Elastic Beanstalk，步驟見 [16-deployment-runbook.md](16-deployment-runbook.md)。
+
+GitHub Actions（`.github/workflows/ci.yml`）已在 PR 與推送到 develop、main 時執行後端 `mvn verify`（Testcontainers MySQL、JaCoCo 門檻）與前端 lint、建置；部署仍是手動。之後要自動部署時，依下圖擴充。
 
 ### 8.2 後續部署自動化
 
@@ -478,7 +481,7 @@ flowchart LR
 | Beanstalk 單一應用執行個體 | 部署或主機異常時可能短暫中斷 | 調高 Auto Scaling 最小與最大數量，由既有 ALB 分流 |
 | ALB 到 EC2 採 VPC 內 HTTP | 不是端到端 TLS | 若未來出現合規要求，在執行個體配置 HTTPS 並將 Target Group 改為 HTTPS |
 | 單一 MySQL | 所有模組共享同一資料庫 | 先以模組邊界與權限隔離；有實際瓶頸後再評估拆分 |
-| 業務上的「今天」由注入的台北時區 `Clock` 取得（`shared/config/ClockConfig`）；時間戳記仍用 `Instant.now()` | 測試目前用真實的今天；寫死的測試日期都已在過去，結果不受執行日影響 | 需要測試「某一天」的情境時，以 `@TestBean` 換成 `Clock.fixed`；營運助理的手動驗收已這樣做 |
+| 所有「現在」都由注入的台北時區 `Clock` 取得（`shared/config/ClockConfig`）：業務日期、時間戳記、JWT 與 JPA Auditing；demo 建資料程式除外 | 測試以固定起點的時鐘執行（台北 2026-11-18 10:00，可用 `-Dtest.clock.start` 改），結果不受執行日影響；新程式直接呼叫 `Instant.now()` 時測試抓不到 | 用 PMD 或 ArchUnit 規則禁止直接呼叫無參數的 `now()` |
 | `Instant` 欄位由 Hibernate 以 UTC 存進 `datetime` | SQL 直接用 `DATE()` 取日期會差 8 小時 | 分析的 SQL 取日期前一律先 `CONVERT_TZ(欄位, '+00:00', '+08:00')`（D-101） |
 | 即時計算儀表板，不加快取（D-082） | 資料量大時查詢成本可能上升 | 依量測結果先增加索引，再考慮 View、排程彙總或快照 |
 | OpenAI 外部 API | 受網路、供應商限流與費用影響；已設定單次 120 秒逾時、重試 1 次與輸出上限，每筆保存 token 數 | 依保存的 token 數做使用量監控；需要時接 Spring AI 的 Observability |
@@ -486,13 +489,13 @@ flowchart LR
 | 營運助理同步回答，ALB 閒置逾時 120 秒（D-096） | OpenAI 單次 120 秒逾時再加重試，最壞情況前端會看到 504；那一輪仍會存檔 | 實際使用量變大或回答變慢時，改成背景產生加輪詢，比照摘要 |
 | 不使用向量資料庫 | 不提供文件語意搜尋或 RAG | 只有出現明確知識檢索需求時才評估向量儲存 |
 
-## 10. 待確認事項
+## 10. 部署定案
 
-下列項目不改變目前架構方向，於實際部署前確認：
+原待確認事項已於 2026-12-19 部署時定案：
 
-1. AWS Region、正式前端與 API 網域、DNS 服務及 ACM 憑證配置。
-2. Beanstalk EC2 與 RDS 的實際規格、備份天數及展示環境啟停策略。
-3. EC2 子網與對外連線方式：展示環境採受 Security Group 限制的公有子網，或私有子網搭配 NAT。
-4. Java、Spring Boot 與 Node.js 的固定版本；Spring AI 已固定為 2.0.x（D-094）。
+1. **Region 與網域**：東京 `ap-northeast-1`；網域 `smartdist-ops.com` 在 Route 53 註冊，前端 `app.smartdist-ops.com`、API `api.smartdist-ops.com`。ACM 憑證兩張：CloudFront 用的建在 `us-east-1`，ALB 用的建在東京。
+2. **規格與啟停**：EC2 `t3.small` 一台；RDS `db.t4g.micro`、gp3 20 GiB、Single-AZ、備份 1 天。1/4 展示結束後刪除環境（16 號文件第 14 節）。
+3. **網路**：預設 VPC 的公有子網，以 Security Group 限制，不使用 NAT：RDS 只接受後端執行個體的安全群組，執行個體只接受 ALB。
+4. **版本**：Java 21（EB 為 Corretto 21、CI 為 Temurin 21）、Spring Boot 4.1.1、Spring AI 2.0.x（D-094）、Node.js 22（`engines` 要求 20 以上）。
 
-上述項目定案後，應更新本文件並同步反映至部署設定；不得在程式碼中以硬編碼繞過環境差異。
+部署設定都以環境變數提供，不在程式碼中以硬編碼繞過環境差異。
