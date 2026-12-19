@@ -12,7 +12,6 @@ import com.smartdistribution.inventory.entity.InventoryTransaction;
 import com.smartdistribution.inventory.repository.InventoryBalanceProjection;
 import org.springframework.stereotype.Component;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 

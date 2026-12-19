@@ -4,8 +4,6 @@ import com.smartdistribution.purchasing.entity.PurchaseOrder;
 import com.smartdistribution.purchasing.entity.PurchaseOrderLine;
 import com.smartdistribution.purchasing.repository.PurchaseOrderLineRepository;
 import com.smartdistribution.purchasing.service.PurchaseOrderQuantities;
-import com.smartdistribution.sales.service.PurchaseSupplyProvider.LinkedPurchaseOrder;
-import com.smartdistribution.sales.service.PurchaseSupplyProvider.PurchaseSupply;
 import com.smartdistribution.sales.service.PurchaseSupplyProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

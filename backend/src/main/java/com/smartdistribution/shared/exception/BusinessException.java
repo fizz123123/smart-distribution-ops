@@ -1,6 +1,5 @@
 package com.smartdistribution.shared.exception;
 
-import java.util.Objects;
 
 public class BusinessException extends RuntimeException {
 

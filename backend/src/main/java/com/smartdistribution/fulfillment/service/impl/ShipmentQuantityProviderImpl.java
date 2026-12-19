@@ -2,7 +2,6 @@ package com.smartdistribution.fulfillment.service.impl;
 
 import com.smartdistribution.fulfillment.repository.DeliveryOrderLineRepository;
 import com.smartdistribution.fulfillment.repository.ShipmentQuantityProjection;
-import com.smartdistribution.sales.service.ShipmentQuantityProvider.ShipmentQuantity;
 import com.smartdistribution.sales.service.ShipmentQuantityProvider;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
